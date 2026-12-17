@@ -382,22 +382,23 @@ function bulk(doc, replace) {
   )
   attachCsv()
 }
-function proof(doc, replace) {
+function proof(doc, replace, back) {
   modal(
     'Entwurf prüfen',
     '<div id="proof"></div><p>' +
-      esc(doc.name) +
-      ' · ' +
-      doc.pages.length +
-      (doc.pages.length === 1 ? ' Seite · ' : ' Seiten · ') +
+      (back ? '' : esc(doc.name) + ' · ') +
+      (doc.pages.length === 1 ? '' : doc.pages.length + ' Seiten · ') +
       doc.width +
       ' × ' +
       doc.height +
-      ' px</p><p>Beim Übernehmen wird der Entwurf als bearbeitbares Projekt geöffnet. Der Wechsel lässt sich rückgängig machen.</p>' +
-      submitRow('Entwurf übernehmen'),
+      ' px</p><p>Du kannst den Wechsel rückgängig machen.</p>' +
+      (back
+        ? '<footer><button type="button" class="outline" id="draft-back">Zurück</button><button type="submit" class="primary">Entwurf übernehmen</button></footer>'
+        : submitRow('Entwurf übernehmen')),
     () => replace(doc),
-    'wide',
+    back ? 'wide draft-preview' : 'wide',
   )
+  if (back) $('#draft-back').onclick = back
   for (const p of doc.pages.slice(0, 6)) {
     const c = raster(doc, p, Math.min(460 / doc.width, 500 / doc.height))
     c.className = 'proof'
@@ -407,7 +408,7 @@ function proof(doc, replace) {
 export function openDraft(draft, replace) {
   proof(fromDraft(draft), replace)
 }
-async function assistant(replace) {
+async function assistant(replace, state = {}) {
   const spec = {
     expectedInputs: [{ type: 'text', languages: ['de'] }],
     expectedOutputs: [{ type: 'text', languages: ['de'] }],
@@ -416,68 +417,148 @@ async function assistant(replace) {
   try {
     availability = await window.LanguageModel?.availability(spec)
   } catch {}
+  const aiOption =
+    availability === 'available'
+      ? 'Titel, Unterzeile und Farbe mit der KI im Browser vorschlagen lassen'
+      : ['downloadable', 'downloading'].includes(availability)
+        ? 'KI im Browser für Text und Farbe nutzen (Download von mehreren GB möglich)'
+        : ''
   modal(
-    'KI-Designassistent',
-    area('Briefing oder Titel und Unterzeile', 'prompt', '') +
-      (availability === 'available'
-        ? check('Lokales Sprachmodell des Browsers verwenden', 'ai', true)
-        : ['downloadable', 'downloading'].includes(availability)
-          ? check(
-              'Sprachmodell des Browsers herunterladen und lokal verwenden (mehrere GB möglich)',
-              'ai',
-              false,
-            )
-          : '<p>Kein installiertes Browser-Sprachmodell verfügbar. Die lokale Vorlagensuche und der regelbasierte Entwurf sind aktiv.</p>') +
-      '<p>Beispiel „Nacht der Museen“ in Blau als Story. Ergänze Ort und Datum in der nächsten Zeile.</p><div id="matches" class="stack"></div>' +
+    'Design entwerfen',
+    '<div class="spread wrap"><p>Ein Titel reicht aus.</p><button id="draft-example" type="button" class="soft">Beispiel einsetzen</button></div>' +
+      field(
+        'Titel',
+        '<textarea rows="1" class="draft-title" name="prompt" required maxlength="500" placeholder="z. B. Nacht der Museen">' +
+          esc(state.prompt) +
+          '</textarea>',
+      ) +
+      input(
+        'Unterzeile (optional)',
+        'subtitle',
+        state.subtitle,
+        'maxlength="220" placeholder="z. B. Berlin · 18. Mai · 19 Uhr"',
+      ) +
+      row(
+        pick(
+          'Format',
+          'format',
+          {
+            '': 'Automatisch',
+            portrait: 'Hochformat (4∶5)',
+            story: 'Story (9∶16)',
+            square: 'Quadrat (1∶1)',
+            slide: 'Querformat (16∶9)',
+          },
+          state.format,
+        ),
+        pick(
+          'Akzentfarbe',
+          'accent',
+          { '': 'Automatisch', '#2864fa': 'Blau', '#00986f': 'Grün', '#f04436': 'Rot', '#8352fa': 'Violett' },
+          state.accent,
+        ),
+      ) +
+      (aiOption ? check(aiOption, 'ai', !!state.ai) : '') +
+      '<details id="draft-options" hidden><summary>Andere Vorlagen mit deinem Text</summary><div id="matches" class="stack"></div></details>' +
+      '<p role="status" id="draft-status" hidden></p>' +
       submitRow('Entwurf anzeigen'),
-    async ({ prompt, ai }) => {
-      if (!prompt.trim() || prompt.length > 500) throw Error('Bitte 1 bis 500 Zeichen eingeben.')
+    async (data) => {
+      const prompt = message()
+      if (!data.prompt.trim()) throw Error('Gib bitte einen Titel ein oder wähle „Beispiel einsetzen“.')
+      if (!data.ai && data.prompt.trim().length > 110)
+        throw Error('Kürze den Titel bitte auf 110 Zeichen. Für weitere Angaben gibt es die Unterzeile.')
+      if (prompt.length > 500) throw Error('Kürze deinen Text bitte auf 500 Zeichen.')
       let style = {}
-      if (ai) {
-        $('#matches').textContent = 'Das lokale Modell wird vorbereitet …'
-        const model = await window.LanguageModel.create(spec)
+      if (data.ai) {
+        const status = $('#draft-status')
+        status.hidden = false
+        status.textContent = 'Die KI im Browser bereitet deinen Entwurf vor …'
         try {
-          const answer = await model.prompt(
-            'Gestalte aus diesem Briefing einen knappen deutschen Plakattitel, eine Unterzeile und eine Akzentfarbe in Hex. Antworte nur mit JSON. ' +
-              prompt,
-            {
-              responseConstraint: {
-                type: 'object',
-                properties: {
-                  title: { type: 'string' },
-                  subtitle: { type: 'string' },
-                  color: { type: 'string' },
+          const model = await window.LanguageModel.create(spec)
+          try {
+            const answer = await model.prompt(
+              'Gestalte aus diesem Briefing einen knappen deutschen Plakattitel, eine Unterzeile und eine Akzentfarbe in Hex. Antworte nur mit JSON. ' +
+                prompt,
+              {
+                responseConstraint: {
+                  type: 'object',
+                  properties: {
+                    title: { type: 'string' },
+                    subtitle: { type: 'string' },
+                    color: { type: 'string' },
+                  },
+                  required: ['title', 'subtitle', 'color'],
                 },
-                required: ['title', 'subtitle', 'color'],
               },
-            },
+            )
+            style = JSON.parse(answer)
+          } finally {
+            model.destroy()
+          }
+        } catch {
+          throw Error(
+            'Die KI im Browser ist gerade nicht verfügbar. Entferne das Häkchen und klicke erneut auf „Entwurf anzeigen“.',
           )
-          style = JSON.parse(answer)
         } finally {
-          model.destroy()
+          status.hidden = true
         }
       }
-      if (!$('#matches')) return false
-      openDraft(compose(prompt, style), replace)
+      if (!form.isConnected || !$('#modal').open) return false
+      const doc = fromDraft(compose(prompt, { ...style, format: data.format, accent: data.accent }))
+      proof(doc, replace, () => assistant(replace, data))
       return false
     },
+    'draft-form',
   )
-  const prompt = $('#modal textarea')
-  prompt.maxLength = 500
-  prompt.oninput = () => {
+  const form = $('#modal form')
+  const { prompt, subtitle, format, accent } = form.elements
+  const message = () => [prompt.value.trim(), subtitle.value.trim()].filter(Boolean).join('\n')
+  function suggestions() {
     const matches = $('#matches')
     matches.replaceChildren()
-    if (prompt.value.trim().length < 3) return
-    matches.innerHTML = '<h3>Vorlagen mit deinem Text</h3>'
-    for (const t of recommend(prompt.value).slice(0, 3)) {
+    const hide = prompt.value.trim().length < 3
+    $('#draft-options').hidden = hide
+    if (hide) return
+    matches.innerHTML = '<p>Diese Vorlagen haben eigene Farben und Formate.</p>'
+    for (const t of recommend(message()).slice(0, 3)) {
       const b = document.createElement('button')
       b.type = 'button'
       b.className = 'outline'
       b.textContent = t.name
-      b.onclick = () => proof(adapted(t, prompt.value, shrink), replace)
+      b.onclick = () => {
+        const data = Object.fromEntries(new FormData(form))
+        proof(adapted(t, message(), shrink), replace, () => assistant(replace, data))
+      }
       matches.appendChild(b)
     }
   }
+  $('#draft-example').onclick = () => {
+    prompt.value = 'Nacht der Museen'
+    subtitle.value = 'Berlin · 18. Mai · 19 Uhr'
+    format.value = 'story'
+    accent.value = '#2864fa'
+    if (form.elements.ai) form.elements.ai.checked = false
+    form.querySelector('[role=alert]').hidden = true
+    suggestions()
+    form.querySelector('button[type=submit]').focus()
+  }
+  prompt.onkeydown = (ev) => {
+    if (ev.key === 'Enter' && !ev.isComposing) {
+      ev.preventDefault()
+      subtitle.focus()
+    }
+  }
+  prompt.oninput = () => {
+    const [first, ...lines] = prompt.value.split('\n')
+    if (first.trim() && lines.length && !subtitle.value && lines.join(' ').length <= 220) {
+      prompt.value = first
+      subtitle.value = lines.join(' ')
+    }
+    suggestions()
+  }
+  subtitle.oninput = suggestions
+  suggestions()
+  if (matchMedia('(pointer: fine)').matches) prompt.focus()
 }
 export function studio(action, { history, change, insert, replace, select, current, openRight, render }) {
   const { doc, page } = history,

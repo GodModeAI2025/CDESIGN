@@ -77,6 +77,12 @@ test('design check locates and corrects low contrast on plain backgrounds', () =
   Object.assign(e, issue.fix)
   assert.equal(api.checkDesign(d).length, 0)
 })
+test('explicit format and accent override automatic keyword detection', () => {
+  const draft = api.compose('Meine Story #112233', { format: 'square', accent: '#00986f' })
+  const d = api.fromDraft(draft)
+  assert.deepEqual([d.width, d.height], [1080, 1080])
+  assert.equal(d.pages[0].elements[0].fill, '#00986f')
+})
 test('draft replay, text editing, page notes and rejected remote assets', () => {
   const draft = api.compose('„NOVA“ als Story in Blau\nBerlin')
   draft.ops.push({ op: 'set_text', id: 'n5', text: 'FEST' }, { op: 'page', id: 'p1', notes: 'Moderation' })

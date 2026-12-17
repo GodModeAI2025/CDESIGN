@@ -174,11 +174,12 @@ export function toolPanel(key = tool) {
       '<p>Unter „Exportieren“ kannst du deine Seiten als Film mit Ton herunterladen.</p>',
     assist: () =>
       button('studio:ai', 'Sparkles', 'Design entwerfen', 'primary', true) +
+      '<p>Gib einen Titel ein oder probiere ein Beispiel aus. Dafür brauchst du nichts zu installieren.</p>' +
       more('editAI', 'Design bearbeiten', 'WandSparkles') +
       more('translate', 'Design übersetzen', 'Type') +
       more('generate', 'Bild, Grafik oder Video', 'Sparkles') +
       more('vision', 'Freistellen & Text erkennen', 'ImageIcon') +
-      '<p>Beschreibe dein Motiv. Prüfe den Vorschlag und bearbeite anschließend jede Ebene.</p><h3>Entwürfe</h3>' +
+      '<h3>Entwürfe</h3>' +
       actions([
         ['draft', 'FileJson', 'OpenTempl & MCP'],
         ['check', 'ClipboardCheck', 'Designcheck'],

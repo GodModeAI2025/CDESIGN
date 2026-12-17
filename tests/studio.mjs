@@ -23,9 +23,7 @@ function validateDeck(zip) {
     if (!key.endsWith('.rels')) continue
     const base = posix.dirname(posix.dirname(key))
     const links = new Map()
-    for (const rel of data
-      .toString()
-      .matchAll(/<Relationship Id="([^"]+)" Type="[^"]+" Target="([^"]+)"/g)) {
+    for (const rel of data.toString().matchAll(/<Relationship Id="([^"]+)" Type="[^"]+" Target="([^"]+)"/g)) {
       const target = posix.join(base, rel[2])
       assert.ok(parts.has(target), key + ' → ' + target)
       assert.ok(!links.has(rel[1]), 'duplicate ' + rel[1])
@@ -86,8 +84,12 @@ const screenshot = async (name) => p.screenshot({ path: 'test-results/' + name +
 p.setDefaultTimeout(7500)
 try {
   await mkdir('test-results', { recursive: true })
-  await p.goto(process.env.CDESIGN_URL || new URL('../index.html', import.meta.url).href)
+  const entry = new URL(process.env.CDESIGN_URL || new URL('../index.html', import.meta.url))
+  entry.search = '?entwerfen'
+  await p.goto(entry.href)
   await p.waitForSelector('body[data-ready]')
+  await at('#draft-example').waitFor()
+  await close()
   await act('tool:motion')
   await studio('notes')
   await field('notes').fill('NOVA – Notiz zum Auftakt')
@@ -196,6 +198,24 @@ try {
   await close()
   console.log('✓ Texteffekte, CSV, Designcheck, SVG')
   await act('tool:assist')
+  await studio('ai')
+  assert.doesNotMatch(await at('#modal').innerText(), /Kein installiertes|regelbasierte/)
+  await at('#draft-example').click()
+  assert.equal(await field('prompt').inputValue(), 'Nacht der Museen')
+  assert.equal(await field('subtitle').inputValue(), 'Berlin · 18. Mai · 19 Uhr')
+  await submit()
+  await at('#proof canvas').waitFor()
+  await at('#draft-back').click()
+  assert.equal(await field('format').inputValue(), 'story')
+  assert.equal(await field('accent').inputValue(), '#2864fa')
+  await submit()
+  await at('#proof canvas').waitFor()
+  await submit()
+  const story = (await save()).design
+  assert.deepEqual([story.width, story.height], [1080, 1920])
+  assert.equal(story.name, 'Nacht der Museen')
+  assert.ok(story.pages[0].elements.some((e) => e.fill === '#2864fa'))
+  assert.ok(story.pages[0].elements.some((e) => e.text === 'Berlin · 18. Mai · 19 Uhr'))
   await studio('ai')
   await field('prompt').fill('Sommerfest in Blau\nBerlin, 12. Juni')
   if (await field('ai').count()) await field('ai').uncheck()

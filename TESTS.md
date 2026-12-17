@@ -7,7 +7,7 @@ Geprüft am 17. Dezember 2026 unter macOS mit Node.js 24.19.0, npm 11.17.0, Play
 | Prüfung | Beobachtung |
 | --- | --- |
 | Build | Die erzeugte Einzeldatei enthält 52 Schriftfamilien sowie die Lizenzhinweise. |
-| Modell, lokaler Server und MCP | 23 Tests, einschließlich der neuen Prüfungen in [v3.test.mjs](tests/v3.test.mjs). |
+| Modell, lokaler Server und MCP | 24 Tests, einschließlich der neuen Prüfungen in [v3.test.mjs](tests/v3.test.mjs). |
 | Vorlagen | 374 eindeutige Entwürfe mit 434 Seiten und 5.155 Elementen durchliefen den Speichern-Öffnen-Vergleich. |
 | Galerie | Der Test hat die Liste im Browser durchlaufen und für alle 374 Vorlagen ein Canvas mit positiver Breite und Höhe festgestellt. |
 | Bearbeitung | Ziehen und Vergrößern mit der Maus, Farbfeld und Hex-Eingabe, Ebenen, Sperren, Sichtbarkeit, Text, Freihandzeichnung, Größenwechsel und Platzhalter funktionierten. |
@@ -23,6 +23,7 @@ Geprüft am 17. Dezember 2026 unter macOS mit Node.js 24.19.0, npm 11.17.0, Play
 
 ## Version 3.0
 
+- [studio.mjs](tests/studio.mjs) öffnet den Direktlink zum Entwurf. Die Vorschau der blauen Story „Nacht der Museen“ lässt sich verlassen und mit den gleichen Einstellungen erneut aufrufen. Nach der Übernahme wurden Format, Farbe, Titel und Unterzeile in der Projektdatei geprüft. In Chrome wurde die Bedienung zusätzlich bei 320, 390 und 1440 Pixeln Fensterbreite geprüft.
 - [pro.mjs](tests/pro.mjs) erzeugt und importiert PDF, PPTX und SVG. Für NOVA wurden sieben PDF-Textfelder und fünf PowerPoint-Textfelder erkannt. Der Test prüft ebenfalls Seitenverwaltung, ZIP-Inhalt, TrimBox und BleedBox, QR-Code-Ebene, Bézierpfad, Formvereinigung, Textformatierung, Suchen und Ersetzen, eigene Schrift, Tabellenzellen, fünf neue Diagrammoptionen und Projektwiederherstellung.
 - Weitere Browserprüfungen decken ein Plugin, Kommentare zwischen zwei Tabs, Zeitleiste, GIF-Kennung, zweites Präsentationsfenster, Medienbibliothek und Bildvergrößerung ab. Der QR-Code wurde als Bildebene geprüft. Eine Abnahme mit einem physischen Scanner steht aus.
 - [direct.mjs](tests/direct.mjs) verbindet zwei getrennte Chrome-Profile über WebRTC auf demselben Rechner und tauscht Kommentare in beiden Richtungen aus. Der Test umfasst keine Verbindung über unterschiedliche Internetanschlüsse.

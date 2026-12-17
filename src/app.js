@@ -856,9 +856,11 @@ window.addEventListener('beforeunload', (ev) => {
 Promise.all([...document.fonts].map((face) => face.load()))
   .then(() => {
     render({ fit: true })
-    toolPanel('templates')
+    const startDraft = location.search === '?entwerfen' && !location.hash
+    toolPanel(startDraft ? 'assist' : 'templates')
     document.body.dataset.ready = 'true'
     recovery({ history, replace }).catch(fail)
+    if (startDraft) act('studio:ai')
     if (location.hash.startsWith('#draft=') && location.hash.length <= 500000) {
       try {
         openDraft(JSON.parse(decodeURIComponent(location.hash.slice(7))), replace)

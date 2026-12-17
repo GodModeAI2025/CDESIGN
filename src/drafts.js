@@ -123,9 +123,7 @@ export function recommend(q) {
     const df = new Map()
     const records = library.map((t) => {
       const terms = new Set(
-        tokens(
-          [t.name, t.slug, categories[t.category], ...t.pages[0].elements.map((e) => e.text)].join(' '),
-        ),
+        tokens([t.name, t.slug, categories[t.category], ...t.pages[0].elements.map((e) => e.text)].join(' ')),
       )
       for (const term of terms) df.set(term, (df.get(term) || 0) + 1)
       return { t, terms }
@@ -201,6 +199,7 @@ export function compose(prompt, style = {}) {
   const bg = dark ? '#151527' : '#f6f3eb',
     ink = dark ? '#f9f6f2' : '#141620'
   const accent =
+    (/^#[a-f0-9]{6}$/i.test(style.accent) && style.accent) ||
     prompt.match(/#[a-f0-9]{6}/i)?.[0] ||
     (/^#[a-f0-9]{6}$/i.test(style.color)
       ? style.color
@@ -211,9 +210,17 @@ export function compose(prompt, style = {}) {
           : /blau/i.test(prompt)
             ? '#2864fa'
             : '#8352fa')
-  const slide = /präsentation|folie|slide/i.test(prompt),
-    width = slide ? 1600 : 1080,
-    height = slide ? 900 : /story/i.test(prompt) ? 1920 : /quadrat/i.test(prompt) ? 1080 : 1350
+  const format =
+    style.format ||
+    (/präsentation|folie|slide/i.test(prompt)
+      ? 'slide'
+      : /story/i.test(prompt)
+        ? 'story'
+        : /quadrat/i.test(prompt)
+          ? 'square'
+          : 'portrait')
+  const width = format === 'slide' ? 1600 : 1080
+  const height = format === 'slide' ? 900 : format === 'story' ? 1920 : format === 'square' ? 1080 : 1350
   const add = (element) => ({ op: 'add', page: 'p1', element })
   const size = Math.round(Math.min(width * 0.145, (width * 2.35) / Math.max(1, title.length)))
   const x = width * 0.07

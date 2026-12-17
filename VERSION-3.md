@@ -38,6 +38,15 @@ Arbeitskopien sind an Herkunft und Browserprofil gebunden. Eine lokal geöffnete
 - **Datei → Team & Kommentare** speichert Kommentare und Antworten an der aktuellen Seite. Für einen zweiten Tab im selben Browser einen Raum erstellen und den Raumcode im zweiten Tab eingeben.
 - Für zwei Browserprofile oder Geräte **Direktverbindung starten**, Einladung privat austauschen und den Antwortcode zurückgeben. Die Signalisierung geschieht von Hand. Die Verbindung verwendet WebRTC ohne öffentlichen Vermittlungsserver und funktioniert bevorzugt im selben Netz. Firewalls und Router können sie blockieren. Codes können Netzwerkadressen enthalten. Nach dem Beitritt tauschen die Teilnehmer das gesamte Projekt einschließlich Medien und ausgeblendeter Inhalte aus. Nur mit vertrauten Personen verbinden. Das Limit liegt bei ungefähr 12 MB. Gleichzeitige Änderungen werden auf Ebene des Gesamtprojekts aufgelöst. Dadurch kann eine Änderung verloren gehen. Abwechselnd bearbeiten und unabhängige Kopien sichern.
 
+## Einen Entwurf ausprobieren
+
+1. Öffne [Design entwerfen](https://godmodeai2025.github.io/CDESIGN/?entwerfen) oder wähle **KI-Studio → Design entwerfen**.
+2. Klicke auf **Beispiel einsetzen** oder gib deinen eigenen Titel ein. Unterzeile, Format und Akzentfarbe sind optional.
+3. Wähle **Entwurf anzeigen**. Über **Zurück** kannst du deine Angaben ändern.
+4. Mit **Entwurf übernehmen** öffnest du das Design im Editor.
+
+Für diese Schritte brauchst du nichts zu installieren.
+
 ## Optionale KI und Bildanalyse
 
 **KI-Studio → Design bearbeiten** nimmt Anweisungen zu bestehenden Ebenen entgegen. **Design übersetzen** verarbeitet ungesperrte Textfelder, Datenbeschriftungen, Seitennamen und Notizen. Beide Funktionen können ein unterstütztes Browsermodell verwenden. Verfügbarkeit, unterstützte Sprachen und etwaige Modelldownloads hängen vom Browser ab.

@@ -32,7 +32,7 @@ Der Browser speichert nach Änderungen automatisch lokale Arbeitskopien. Unter *
 | Zeichnen | Zeichne mit Maus oder Finger. Jeder Strich erhält eine eigene Ebene. Mit Esc oder **Zeichnen beenden** wechselst du zurück. |
 | Business | Tabellen und Diagramme aus Text oder CSV, Marken mit Logo und Farben, eigene Vorlagen, lokale Versionen und Serien. Lineale, Raster und Hilfslinien sind im Export unsichtbar. |
 | Medien | Seitendauer, Übergänge, Animationen, Video, Ton, Sprechnotizen und Wiedergabe. |
-| KI-Studio | Entwürfe aus einem Briefing, passende Vorlagen mit eigenem Text, OpenTempl-Entwürfe und Designcheck. |
+| KI-Studio | Entwürfe aus einem Titel, passende Vorlagen mit eigenem Text, OpenTempl-Entwürfe und Designcheck. |
 
 ![Ausgewählter 3D-Knoten mit Reglern für Material, Farbe und Drehung](CDESIGN-3D.png)
 
@@ -64,7 +64,11 @@ Ausgeblendete Seiten bleiben in der Projektdatei erhalten. Bei mehrseitigen Ausg
 
 Unter **Medien** fügst du eine lokale Datei bis 40 MB ein. Die Seitendauer beträgt anfangs vier Sekunden. Über **Schnitt & Ton** wählst du den Ausschnitt, die Lautstärke und bei Bedarf die passende Seitendauer. Das Projekt kann maximal 100 MB groß sein. Wähle **Seite animieren** oder lege den Effekt für eine einzelne Ebene fest. Die Vorschau spielt auf Wunsch alle Seiten ab.
 
-Unter **KI-Studio → Design entwerfen** kannst du beispielsweise **„Nacht der Museen“ in Blau als Story** eingeben und in der nächsten Zeile das Datum ergänzen. Der Editor gewichtet Begriffe aus dem lokalen Vorlagenkatalog. Ohne Sprachmodell erstellt er zusätzlich ein regelbasiertes Layout. Unterstützt der Browser die [Prompt API](https://developer.chrome.com/docs/ai/prompt-api), kann ein lokales Modell Titel, Unterzeile und Farbe vorschlagen. Ein Modelldownload erfordert eine ausdrückliche Auswahl und kann mehrere GB umfassen. Prüfe den Vorschlag vor der Übernahme.
+Öffne [Design entwerfen](https://godmodeai2025.github.io/CDESIGN/?entwerfen) oder wähle im Editor **KI-Studio → Design entwerfen**. Gib einen **Titel** ein. Ort und Datum kannst du in die **Unterzeile** schreiben. Wähle bei Bedarf **Format** und **Akzentfarbe** aus. Mit **Beispiel einsetzen** füllst du alle vier Felder für eine blaue Story zur „Nacht der Museen“ aus.
+
+Klicke auf **Entwurf anzeigen**. Mit **Zurück** änderst du deine Eingaben. Erst **Entwurf übernehmen** öffnet das Design zur Bearbeitung. Du brauchst dafür nichts zu installieren.
+
+Über **Andere Vorlagen mit deinem Text** kannst du weitere Layouts mit eigenen Farben und Formaten ausprobieren. Unterstützt dein Browser die [Prompt API](https://developer.chrome.com/docs/ai/prompt-api), kannst du optional Vorschläge für Text und Farbe einschalten. Ein Download startet nur nach deiner Auswahl und kann mehrere GB umfassen.
 
 Der [optionale MCP-Server](MCP.md) verwendet Node.js und die Standardein- und -ausgabe. Der Editor auf GitHub Pages bleibt eine eigenständige HTML-Datei.
 
