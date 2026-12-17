@@ -1,0 +1,165 @@
+import { $, esc, icon, button, field, color, slider, numeric, options, swatches, segment } from './ui.js'
+import { types, layerName, formats } from './model.js'
+import { forms, palettes, sculpture } from './sculpture.js'
+import { IMAGE_FILTER_PRESETS } from './canvix/image-filters.ts'
+import { nodeFor } from './render.js'
+
+const block = (html) => '<div class="block">' + html + '</div>'
+const toggle = (e, key, ic, label) => button('toggle:' + key, ic, label, e[key] ? 'on' : '')
+const picker = (key, values, selected) => `<select data-prop="${key}">${options(values, selected)}</select>`
+function fillPanel(bg, e) {
+  const gradient = bg ? bg.type === 'gradient' && bg : e.fillGradient
+  const key = bg ? 'background' : 'fill',
+    value = bg ? bg.color : e.fill
+  let content = `<h3>${bg ? 'Hintergrund' : 'Füllung'}</h3>${segment('paint', { solid: 'Farbe', gradient: 'Verlauf' }, gradient ? 'gradient' : 'solid')}`
+  if (gradient) {
+    content +=
+      '<div class="row">' +
+      color('from', gradient.from, 'Startfarbe') +
+      color('to', gradient.to, 'Endfarbe') +
+      '</div>'
+    if (!bg) content += segment('gradient', { linear: 'Linear', radial: 'Radial' }, gradient.type)
+    if (gradient.type !== 'radial') content += slider('angle', gradient.angle, 'Winkel', 0, 360, 1, '°')
+  } else {
+    content += color(key, value) + swatches(key, value)
+  }
+  return block(content)
+}
+
+function elementControls(e, list) {
+  const idx = list.indexOf(e)
+  const title = e.type === 'sculpture' ? '3D · ' + forms[e.kind] : types[e.type]
+  let html =
+    block(`<div class="spread"><h2>${title}</h2>${button('deselect', 'X', 'Zurück zur Seite')}</div>
+  <div class="spread">${button('up', 'ArrowUp', 'Nach vorne', '', false, e.locked || idx === list.length - 1)}${button('down', 'ArrowDown', 'Nach hinten', '', false, e.locked || !idx)}
+  ${button('duplicate', 'Copy', 'Duplizieren')}${button('lock:' + e.id, e.locked ? 'Lock' : 'LockOpen', e.locked ? 'Entsperren' : 'Sperren')}${button('remove', 'Trash2', 'Element löschen', 'danger', false, e.locked)}</div>`)
+  if (e.locked) return html + block(button('lock:' + e.id, 'LockOpen', 'Ebene entsperren', 'soft', true))
+  if (e.type === 'sculpture') {
+    html +=
+      block(`<div class="row">${field('Form', picker('kind', forms, e.kind))}${field('Oberfläche', picker('finish', { Rillen: 'Rillen', Glanz: 'Glanz', Satin: 'Satin' }, e.finish))}</div>
+    <h3>Farbwelt</h3><div class="grid">${Object.entries(palettes)
+      .map(
+        ([k, colors]) =>
+          `<button data-act="palette:${k}" class="${e.palette === k ? 'on' : ''}" style="font-size:12px;flex-direction:column;gap:4px"><span style="background:linear-gradient(110deg,${colors.join(',')});height:18px;border-radius:6px;width:100%"></span>${k}</button>`,
+      )
+      .join('')}</div>
+    <h3>3D-Drehung</h3>${['tilt', 'turn', 'roll'].map((k, i) => slider(k, e[k], ['Neigung', 'Drehung', 'Rolle'][i], -180, 180, 1, '°')).join('')}`)
+  }
+  if (e.type === 'text') {
+    html +=
+      block(`<textarea data-prop="text" aria-label="Text bearbeiten" maxlength="50000">${esc(e.text)}</textarea>
+    ${field('Schriftart', picker('fontFamily', Object.fromEntries(__FONTS__.map((f) => [f, f])), e.fontFamily))}
+    <div class="row">${numeric('fontSize', e.fontSize, 'Größe', 1, 4000)}${numeric('lineHeight', e.lineHeight, 'Zeilenhöhe', 0.1, 10, 0.05)}${numeric('letterSpacing', e.letterSpacing, 'Abstand', -200, 500)}</div>
+    <div class="spread">${toggle(e, 'bold', 'Bold', 'Fett')}${toggle(e, 'italic', 'Italic', 'Kursiv')}${toggle(e, 'underline', 'Underline', 'Unterstrichen')}${toggle(e, 'strike', 'Strikethrough', 'Durchgestrichen')}${button('toggle:uppercase', null, 'AA', e.uppercase ? 'on' : '')}</div>
+    <div class="segment">${['left', 'center', 'right'].map((a, i) => button('align:' + a, ['AlignLeft', 'AlignCenter', 'AlignRight'][i], ['Linksbündig', 'Zentriert', 'Rechtsbündig'][i], a === e.align ? 'on' : '')).join('')}</div>`)
+  }
+  if (e.type === 'image') {
+    html += block(
+      field(
+        'Filter',
+        picker(
+          'filter',
+          Object.fromEntries(
+            IMAGE_FILTER_PRESETS.map((f, i) => [
+              f.id,
+              [
+                'Original',
+                'Schwarzweiß',
+                'Warm',
+                'Kühl',
+                'Vintage',
+                'Weichzeichnen',
+                'Schärfen',
+                'Vignette',
+              ][i],
+            ]),
+          ),
+          e.filter || 'none',
+        ),
+      ) +
+        slider('brightness', e.brightness, 'Helligkeit', -100, 100) +
+        slider('contrast', e.contrast, 'Kontrast', -100, 100) +
+        slider('saturation', e.saturation, 'Sättigung', -100, 100) +
+        slider('radius', e.radius, 'Rundung', 0, Math.ceil(Math.min(e.width, e.height) / 2)) +
+        '<div class="row">' +
+        toggle(e, 'flipH', 'FlipHorizontal2', 'Horizontal spiegeln') +
+        toggle(e, 'flipV', 'FlipVertical2', 'Vertikal spiegeln') +
+        '</div>',
+    )
+  }
+  if (e.fill && e.type !== 'sculpture') html += fillPanel(null, e)
+  if (e.type === 'rect')
+    html += block(
+      slider('cornerRadius', e.cornerRadius, 'Rundung', 0, Math.ceil(Math.min(e.width, e.height) / 2)),
+    )
+  if (e.type === 'star')
+    html += block(
+      slider('numPoints', e.numPoints ?? 5, 'Zacken', 3, 16) +
+        slider('innerRatio', e.innerRatio ?? 0.55, 'Innenradius', 0.15, 0.85, 0.01),
+    )
+  if (e.type === 'polygon') html += block(slider('sides', e.sides ?? 6, 'Seiten', 3, 12))
+  if (e.stroke && e.type !== 'sculpture') {
+    const isLine = ['line', 'stroke'].includes(e.type)
+    html +=
+      block(`<h3>${isLine ? 'Linie' : 'Kontur'}</h3>${color('stroke', e.stroke, 'Konturfarbe')}${slider('strokeWidth', e.strokeWidth, 'Stärke', isLine ? 1 : 0, 100)}
+    ${e.type === 'line' ? '<div class="row">' + ['dashed', 'arrowStart', 'arrowEnd'].map((k, i) => button('toggle:' + k, null, ['Gestrichelt', '←', '→'][i], e[k] ? 'on' : '')).join('') + '</div>' : ''}`)
+  }
+  const axes = [
+    'HorizontalJustifyStart',
+    'HorizontalJustifyCenter',
+    'HorizontalJustifyEnd',
+    'VerticalJustifyStart',
+    'VerticalJustifyCenter',
+    'VerticalJustifyEnd',
+  ]
+  html +=
+    block(`<h3>Position & Größe</h3><div class="grid">${numeric('x', e.x, 'X')}${numeric('y', e.y, 'Y')}${numeric('width', e.width, 'Breite', e.type === 'line' ? 0 : 1)}${numeric('height', e.height, 'Höhe', e.type === 'line' ? 0 : 1)}</div>
+  <div class="row wrap">${axes.map((s, i) => button('pos:' + i, 'Align' + s, ['Links', 'Horizontal zentrieren', 'Rechts', 'Oben', 'Vertikal zentrieren', 'Unten'][i])).join('')}</div>
+  ${numeric('rotation', e.rotation, 'Drehwinkel (°)', -3600, 3600)}${slider('opacity', Math.round(e.opacity * 100), 'Deckkraft', 0, 100, 1, ' %')}`)
+  return html
+}
+
+function layerMark(e) {
+  if (e.type === 'text') return icon('Type')
+  if (e.type === 'sticker') return esc(e.char)
+  if (e.type === 'sculpture')
+    return '<img alt="" src="' + sculpture(e, 52 / Math.max(e.width, e.height)).toDataURL() + '">'
+  if (e.type === 'image') return icon('ImageIcon')
+  if (e.type === 'line' || e.type === 'stroke') return icon(e.type === 'line' ? 'Minus' : 'PenTool')
+  const node = nodeFor({ ...e, x: 0, y: 0, rotation: 0, opacity: 1 }, 0.1)
+  const canvas = node.toCanvas({
+    x: 0,
+    y: 0,
+    width: e.width,
+    height: e.height,
+    pixelRatio: 46 / Math.max(1, e.width, e.height),
+  })
+  node.destroy()
+  return '<img alt="" style="padding:4px" src="' + canvas.toDataURL() + '">'
+}
+export function inspector(history, selected) {
+  const { doc, page } = history
+  const { width: w, height: h } = doc
+  const format = formats.find(([, x, y]) => x === w && y === h)?.[0] ?? 'Eigene Größe'
+  const home = () =>
+    block(`<div class="spread"><h2>Seite</h2>${button('hideInspector', 'X', 'Schließen', 'drawer')}</div>
+    <button class="outline" data-act="resize">${icon('Scan')}<span>${esc(format)}<small>${w} × ${h} px</small></span>${icon('ChevronDown')}</button>`) +
+    fillPanel(page.background)
+  const list = page.elements
+  $('#inspector').innerHTML =
+    (selected ? elementControls(selected, list) : home()) +
+    `<section id="layers"><div class="spread"><h3>Ebenen <span class="count">${list.length}</span></h3>${icon('Layers')}</div>
+   ${
+     [...list]
+       .reverse()
+       .map(
+         (
+           e,
+         ) => `<div class="layer ${selected === e ? 'active' : ''} ${!e.visible ? 'off' : ''}" draggable="${!e.locked}" data-id="${e.id}">
+     <button class="entry" data-act="select:${e.id}" title="${esc(layerName(e))}"><span class="mark">${layerMark(e)}</span><span class="truncate">${esc(layerName(e))}</span></button>
+     ${button('lock:' + e.id, e.locked ? 'Lock' : 'LockOpen', e.locked ? 'Entsperren' : 'Sperren', e.locked ? '' : 'lock')}${button('visibility:' + e.id, e.visible ? 'Eye' : 'EyeOff', e.visible ? 'Ausblenden' : 'Einblenden')}
+     </div>`,
+       )
+       .join('') || '<p class="empty">Füge Text, Bilder oder eine Form hinzu.</p>'
+   }</section>`
+}

@@ -1,0 +1,711 @@
+import { $, $$, esc, button, field, modal, submitRow, toast, init, small } from './ui.js'
+import { Board } from './board.js'
+import {
+  History,
+  blank,
+  copyPage,
+  copyElement,
+  cloneElement,
+  resizeDoc,
+  resizeElement,
+  parseProject,
+  projectLimit,
+  round,
+} from './model.js'
+import { originals, instantiate, newSculpture } from './designs.js'
+import { filter, refreshGallery, toolPanel, nav, textStyles, brushes } from './library.js'
+import { inspector } from './inspector.js'
+import {
+  saveProject,
+  exportDialog,
+  formatDialog,
+  chooseTemplate,
+  categoriesDialog,
+  pagesDialog,
+  preview,
+  help,
+} from './dialogs.js'
+import { decode, prepareImages, keepImages } from './render.js'
+import {
+  createShapeElement,
+  createLineElement,
+  createTextElement,
+  createPage,
+  createStickerElement,
+  createImageElement,
+} from './canvix/types.ts'
+import { GRAPHICS } from './canvix/editor-utils.ts'
+
+init()
+const history = new History(instantiate(originals[0]))
+let selected = null,
+  dirty = false,
+  clipboard = null
+const current = () => history.page.elements.find((e) => e.id === selected)
+const board = new Board(history, {
+  select,
+  edit: (id) => select(id, true),
+  commit: () => commit(),
+  stroke: (e) => insert(e, false),
+})
+const right = $('#inspector'),
+  left = $('#tools')
+function closeTools() {
+  left.classList.remove('open')
+  nav()
+}
+function closeRight() {
+  right.classList.remove('open')
+}
+function openRight() {
+  closeTools()
+  right.classList.add('open')
+  right.scrollTop = 0
+}
+function select(id, open = false) {
+  if (selected !== id || open) {
+    selected = id
+    board.select(id)
+    inspector(history, current())
+    right.scrollTop = 0
+  }
+  if (open) {
+    openRight()
+    const area = right.querySelector('textarea')
+    if (area) {
+      area.focus()
+      area.select()
+    }
+  }
+}
+function controls() {
+  const { doc, index, past, future } = history
+  $('#project span').textContent = doc.name
+  document.title = doc.name + ' · CDESIGN'
+  $('[data-act=undo]').disabled = !past.length
+  $('[data-act=redo]').disabled = !future.length
+  $('#page-name').textContent = 'Seite ' + (index + 1)
+  $('#page-actions').innerHTML =
+    button('copypage', 'Copy', 'Seite duplizieren') +
+    button('delpage', 'Trash2', 'Seite löschen', '', false, doc.pages.length === 1) +
+    button('blankpage', 'Plus', 'Seite hinzufügen')
+  $('#pager').innerHTML =
+    button('prev', 'ChevronLeft', 'Vorherige Seite', '', false, !index) +
+    button('pages', 'GalleryVerticalEnd', index + 1 + ' / ' + doc.pages.length, '', true) +
+    button('next', 'ChevronRight', 'Nächste Seite', '', false, index === doc.pages.length - 1)
+  refreshGallery(doc.slug ?? '')
+}
+function render({ fit = false, live = false } = {}) {
+  if (fit) board.magnify(null)
+  board.draw(selected)
+  if (!live) inspector(history, current())
+  controls()
+}
+let frame
+function commit(options) {
+  dirty = true
+  cancelAnimationFrame(frame)
+  if (options?.live) {
+    frame = requestAnimationFrame(() => {
+      board.draw(selected)
+      $('[data-act=undo]').disabled = !history.past.length
+      $('[data-act=redo]').disabled = !history.future.length
+    })
+  } else render(options)
+}
+function change(fn, options) {
+  history.record()
+  fn()
+  commit(options)
+}
+function endPen() {
+  board.setBrush(null)
+  const pen = $('[data-act=pen]')
+  if (pen) pen.textContent = 'Zeichnen starten'
+}
+function replace(doc, saved = false) {
+  endPen()
+  change(
+    () => {
+      history.doc = doc
+      history.index = 0
+      selected = null
+    },
+    { fit: true },
+  )
+  dirty = !saved
+  closeTools()
+  closeRight()
+  keepImages(doc)
+}
+async function travel(redo = false) {
+  if (!history.travel(redo)) return
+  selected = null
+  endPen()
+  await prepareImages(history.doc)
+  keepImages(history.doc)
+  commit({ fit: true })
+}
+function insert(e, focus = true) {
+  if (history.page.elements.length >= 1000) {
+    toast('Maximal 1.000 Ebenen pro Seite.')
+    return
+  }
+  if (focus) endPen()
+  change(() => {
+    history.page.elements.push(e)
+    selected = focus ? e.id : null
+  })
+  right.scrollTop = 0
+  closeTools()
+}
+function add(type, arg, point) {
+  const doc = history.doc,
+    s = Math.min(doc.width, doc.height)
+  let e
+  if (type === 'text') {
+    const [fontFamily, rel, bold] = textStyles[arg ?? 0]
+    const fontSize = Math.max(2, Math.round(s * rel))
+    e = createTextElement({
+      fontFamily,
+      fontSize,
+      bold,
+      width: doc.width * 0.8,
+      height: fontSize * 1.2,
+      text: 'Dein Text',
+      lineHeight: 1.2,
+      fill: '#221d35',
+    })
+  } else if (type === 'line' || type === 'arrow') {
+    e = createLineElement({
+      width: s * 0.45,
+      strokeWidth: Math.max(1, s * 0.01),
+      arrowEnd: type === 'arrow',
+    })
+  } else if (type === 'emoji') {
+    e = createStickerElement(arg, { width: s * 0.3, height: s * 0.3, fontSize: s * 0.24 })
+  } else if (type === 'model') {
+    e = newSculpture(arg, s * 0.67)
+  } else if (type === 'image') {
+    const ratio = Math.min((doc.width * 0.8) / arg.width, (doc.height * 0.8) / arg.height, 1)
+    e = createImageElement(arg.src, arg.width, arg.height, {
+      width: arg.width * ratio,
+      height: arg.height * ratio,
+      radius: 0,
+    })
+  } else {
+    e = createShapeElement(type === 'graphic' ? 'path' : type, {
+      width: s * 0.32,
+      height: s * 0.32,
+      fill: '#6841e8',
+      pathData: type === 'graphic' ? GRAPHICS[arg].path : undefined,
+    })
+  }
+  e.x = round((point?.x ?? doc.width / 2) - e.width / 2)
+  e.y = round((point?.y ?? doc.height / 2) - e.height / 2)
+  insert(e)
+  if (type === 'text') select(e.id, true)
+}
+function duplicate(e) {
+  if (!e) return
+  const copy = copyElement(e)
+  copy.locked = false
+  copy.visible = true
+  copy.x += 20
+  copy.y += 20
+  insert(copy)
+}
+function updateProp(key, value, live = false) {
+  const e = current(),
+    bg = history.page.background
+  if (key === 'brush' || key === 'brushSize') {
+    brushes[key === 'brush' ? 'color' : 'size'] = value
+    return
+  }
+  if (e?.locked) return
+  history.record(live ? key : null)
+  if (key === 'background') {
+    bg.color = value
+  } else if (['angle', 'from', 'to'].includes(key)) {
+    ;(e ? e.fillGradient : bg)[key] = value
+  } else if (e) {
+    switch (key) {
+      case 'opacity':
+        e.opacity = value / 100
+        break
+      case 'width':
+        resizeElement(e, value, e.height)
+        break
+      case 'height':
+        resizeElement(e, e.width, value)
+        break
+      case 'strokeWidth':
+        if (value && e.stroke === 'transparent') e.stroke = '#211d32'
+        e.strokeWidth = value
+        break
+      case 'stroke':
+        e.stroke = value
+        e.strokeWidth ||= 3
+        break
+      case 'fontSize':
+        e.height *= value / e.fontSize
+        e.fontSize = value
+        break
+      default:
+        e[key] = value
+    }
+  }
+  commit({ live })
+}
+
+function moveLayer(e, target) {
+  const list = history.page.elements
+  if (!e || e.locked || target < 0 || target >= list.length || target === list.indexOf(e)) return
+  change(() => {
+    list.splice(list.indexOf(e), 1)
+    list.splice(target, 0, e)
+  })
+}
+function pageAction(cmd, arg) {
+  const { doc, index, page } = history
+  const count = doc.pages.length
+  if (cmd === 'pages') return pagesDialog(history)
+  if (cmd === 'delpage' && count === 1) return
+  if (['copypage', 'blankpage'].includes(cmd) && count >= 100)
+    return toast('Maximal 100 Seiten pro Projekt.')
+  $('#modal').close()
+  selected = null
+  if (['next', 'prev', 'page'].includes(cmd)) {
+    history.index =
+      cmd === 'page' ? Number(arg) : Math.max(0, Math.min(count - 1, index + (cmd === 'next' ? 1 : -1)))
+    render()
+  } else {
+    change(() => {
+      if (cmd === 'delpage') {
+        doc.pages.splice(index, 1)
+        history.index = Math.min(count - 2, index)
+      } else {
+        doc.pages.splice(index + 1, 0, cmd === 'copypage' ? copyPage(page) : createPage())
+        history.index = index + 1
+      }
+    })
+  }
+}
+function fileMenu(open) {
+  $('#file-menu').hidden = !open
+  $('[data-act=file]').setAttribute('aria-expanded', String(open))
+}
+function run(action) {
+  const [cmd, arg, value] = action.split(':')
+  const e = current(),
+    { doc, page } = history,
+    list = page.elements
+  const target = list.find((x) => x.id === arg)
+  if (cmd !== 'file') fileMenu(false)
+  switch (cmd) {
+    case 'file':
+      fileMenu($('#file-menu').hidden)
+      break
+    case 'close':
+      $('#modal').close()
+      break
+    case 'help':
+      help()
+      break
+    case 'licenses':
+      modal(
+        'Quellen und Lizenzen',
+        '<p>CDESIGN verwendet Komponenten von Canvix und orientiert sich an Echo.</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere">' +
+          esc($('#licenses').content.textContent) +
+          '</pre>',
+        null,
+        'wide',
+      )
+      break
+    case 'rename':
+      modal(
+        'Projekt umbenennen',
+        field('Projektname', '<input required maxlength="150" name="name" value="' + esc(doc.name) + '">') +
+          submitRow('Übernehmen'),
+        ({ name }) => {
+          if (!name.trim()) throw Error('Bitte gib einen Namen ein.')
+          change(() => (doc.name = name.trim()))
+        },
+      )
+      $('[name=name]').select()
+      break
+    case 'new':
+    case 'resize':
+      formatDialog(doc, cmd === 'new', (w, h, scale) => {
+        if (cmd === 'new') replace(blank(w, h))
+        else change(() => resizeDoc(doc, w, h, scale), { fit: true })
+      })
+      break
+    case 'save':
+      if (saveProject(doc)) dirty = false
+      break
+    case 'open':
+      $('#project-input').click()
+      break
+    case 'image':
+      $('#image-input').click()
+      break
+    case 'export':
+      exportDialog(history)
+      break
+    case 'preview':
+      preview(history, arg === undefined ? undefined : Number(arg))
+      break
+    case 'undo':
+    case 'redo':
+      return travel(cmd === 'redo')
+    case 'next':
+    case 'prev':
+    case 'page':
+    case 'pages':
+    case 'blankpage':
+    case 'copypage':
+    case 'delpage':
+      pageAction(cmd, arg)
+      break
+    case 'minus':
+    case 'plus':
+      board.magnify(board.scale * (cmd === 'plus' ? 1.2 : 1 / 1.2))
+      break
+    case 'actual':
+      board.magnify(1)
+      break
+    case 'fit':
+      board.magnify(null)
+      break
+    case 'tool':
+      closeRight()
+      endPen()
+      left.hidden = false
+      left.classList.add('open')
+      toolPanel(arg)
+      board.draw(selected)
+      break
+    case 'collapse':
+      closeTools()
+      if (!small()) left.hidden = true
+      nav()
+      break
+    case 'properties':
+      if (right.classList.contains('open')) closeRight()
+      else openRight()
+      break
+    case 'hideInspector':
+      closeRight()
+      break
+    case 'categories':
+      categoriesDialog()
+      break
+    case 'filter':
+      $('#modal').close()
+      filter(arg)
+      break
+    case 'template':
+      chooseTemplate(arg, replace)
+      break
+    case 'add':
+      add(arg)
+      break
+    case 'graphic':
+    case 'model':
+    case 'emoji':
+    case 'text':
+      add(cmd, arg)
+      break
+    case 'pen': {
+      const start = !board.brush
+      select(null)
+      board.setBrush(start ? brushes : null)
+      $('[data-act=pen]').textContent = start ? 'Zeichnen beenden' : 'Zeichnen starten'
+      board.draw(null)
+      if (start) {
+        closeTools()
+        toast('Zeichnen aktiv · Esc oder „Zeichnen beenden“')
+      }
+      break
+    }
+    case 'select':
+      endPen()
+      select(arg)
+      board.draw(arg)
+      right.scrollTop = 0
+      break
+    case 'deselect':
+      select(null)
+      closeRight()
+      break
+    case 'visibility':
+    case 'lock': {
+      const key = cmd === 'visibility' ? 'visible' : 'locked'
+      change(() => (target[key] = !target[key]))
+      break
+    }
+    case 'duplicate':
+      duplicate(e)
+      break
+    case 'remove':
+      if (e && !e.locked)
+        change(() => {
+          list.splice(list.indexOf(e), 1)
+          selected = null
+          keepImages(doc)
+        })
+      break
+    case 'up':
+    case 'down':
+      moveLayer(e, list.indexOf(e) + (cmd === 'up' ? 1 : -1))
+      break
+    case 'paint':
+      change(() => {
+        const old = e ? e.fillGradient : page.background,
+          from = old?.from || e?.fill || old?.color || '#6241ef'
+        const gradient = {
+          type: e ? 'linear' : 'gradient',
+          from: from === 'transparent' ? '#6241ef' : from,
+          to: '#ff7497',
+          angle: 125,
+        }
+        if (e) {
+          e.fillGradient = arg === 'gradient' ? gradient : null
+          e.fill = from
+        } else page.background = arg === 'gradient' ? gradient : { type: 'solid', color: from }
+      })
+      break
+    case 'gradient':
+      change(() => (e.fillGradient.type = arg))
+      break
+    case 'color':
+      updateProp(arg, value)
+      break
+    case 'palette':
+    case 'align':
+      updateProp(cmd, arg)
+      break
+    case 'toggle':
+      updateProp(arg, !e[arg])
+      break
+    case 'pos': {
+      const rect = board.nodes.get(e.id)?.getClientRect({ relativeTo: board.design, skipStroke: true }) ?? e
+      const axis = arg < 3 ? 'x' : 'y',
+        size = arg < 3 ? 'width' : 'height'
+      updateProp(axis, round(e[axis] - rect[axis] + ((doc[size] - rect[size]) * (arg % 3)) / 2))
+      break
+    }
+  }
+}
+function fail(err) {
+  console.error(err)
+  toast(err.message || 'Die Aktion konnte nicht abgeschlossen werden.')
+}
+function act(action) {
+  try {
+    Promise.resolve(run(action)).catch(fail)
+  } catch (error) {
+    fail(error)
+  }
+}
+
+document.addEventListener('click', (ev) => {
+  if (!ev.target.closest('#file-area')) fileMenu(false)
+  const btn = ev.target.closest('[data-act]')
+  if (btn && !btn.disabled) act(btn.dataset.act)
+})
+$('#view').addEventListener('pointerdown', (ev) => {
+  closeTools()
+  closeRight()
+  if (!ev.target.closest('#stage,.page-title')) select(null)
+})
+$('#magnify').oninput = (e) => board.magnify(e.target.value / 100)
+document.addEventListener('input', (ev) => {
+  const el = ev.target,
+    key = el.dataset.prop
+  if (!key || el.type === 'number' || el.tagName === 'SELECT') return
+  const value = el.type === 'range' ? Number(el.value) : el.value
+  if (el.type === 'range') {
+    const out = el.closest('label').querySelector('output')
+    out.textContent = value + out.dataset.unit
+  }
+  if (el.type === 'color') el.nextElementSibling.value = value.toUpperCase()
+  updateProp(key, value, true)
+})
+document.addEventListener('change', (ev) => {
+  if (ev.target.dataset.hex) {
+    const hex = ev.target.value.trim().replace(/^#/, '')
+    if (/^[a-f0-9]{6}$/i.test(hex)) {
+      ev.target.previousElementSibling.value = '#' + hex
+      updateProp(ev.target.dataset.hex, '#' + hex)
+    } else {
+      toast('Bitte sechs Zeichen von 0 bis 9 oder A bis F eingeben.')
+      ev.target.value = ev.target.defaultValue
+    }
+    return
+  }
+  const el = ev.target,
+    key = el.dataset.prop
+  if (!key) return
+  if (el.type === 'number') {
+    if (el.value !== '' && el.validity.valid) updateProp(key, Number(el.value))
+    else {
+      toast('Bitte einen Wert von ' + el.min + ' bis ' + el.max + ' eingeben.')
+      inspector(history, current())
+    }
+  } else if (el.tagName === 'SELECT') updateProp(key, el.value)
+  else {
+    history.active = null
+    if (el.type === 'color' && Object.hasOwn(el.dataset, 'prop') && key !== 'brush')
+      inspector(history, current())
+  }
+})
+async function readFile(file, point) {
+  if (!file) return
+  if (file.name.endsWith('.json') || file.name.endsWith('.cdesign')) {
+    if (file.size > projectLimit) throw Error('Projekt größer als 100 MB.')
+    const project = parseProject(await file.text())
+    await prepareImages(project)
+    replace(project, true)
+    toast('Projekt geöffnet.')
+  } else {
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 20000000)
+      throw Error('Bitte PNG, JPEG oder WebP mit höchstens 20 MB auswählen.')
+    const url = await new Promise((resolve, reject) => {
+      const r = new FileReader()
+      r.onload = () => resolve(r.result)
+      r.onerror = () => reject(r.error)
+      r.readAsDataURL(file)
+    })
+    add('image', await decode(url), point)
+  }
+}
+for (const input of $$('input[type=file]'))
+  input.onchange = () => {
+    readFile(input.files[0]).catch(fail)
+    input.value = ''
+  }
+$('#view').ondragover = (ev) => ev.preventDefault()
+$('#view').ondrop = (ev) => {
+  ev.preventDefault()
+  const r = $('#sheet').getBoundingClientRect()
+  const inside =
+    ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom
+  readFile(
+    ev.dataTransfer.files[0],
+    inside ? { x: (ev.clientX - r.left) / board.scale, y: (ev.clientY - r.top) / board.scale } : undefined,
+  ).catch(fail)
+}
+let dragged
+right.ondragstart = (ev) => {
+  dragged = ev.target.closest('.layer')?.dataset.id
+  if (dragged) ev.dataTransfer.setData('text/plain', dragged)
+}
+right.ondragover = (ev) => {
+  if (!dragged) return
+  ev.preventDefault()
+  $$('.layer.drop').forEach((x) => x.classList.remove('drop'))
+  ev.target.closest('.layer')?.classList.add('drop')
+}
+right.ondragend = () => {
+  dragged = null
+  $$('.layer.drop').forEach((x) => x.classList.remove('drop'))
+}
+right.ondrop = (ev) => {
+  ev.preventDefault()
+  const id = ev.target.closest('.layer')?.dataset.id,
+    list = history.page.elements
+  if (dragged)
+    moveLayer(
+      list.find((e) => e.id === dragged),
+      list.findIndex((e) => e.id === id),
+    )
+  dragged = null
+}
+function typing(el) {
+  return el.matches('input:not([type=range]), textarea, select, [contenteditable]')
+}
+document.addEventListener('paste', (ev) => {
+  if (typing(ev.target) || $('#modal').open) return
+  const file = ev.clipboardData.files[0]
+  if (file) readFile(file).catch(fail)
+  else if (clipboard) duplicate(clipboard)
+})
+document.addEventListener('keydown', (ev) => {
+  if ($('#modal').open) {
+    if ($('#modal').classList.contains('preview') && ['ArrowLeft', 'ArrowRight'].includes(ev.key))
+      $$('.preview form button')[ev.key === 'ArrowLeft' ? 0 : 1]?.click()
+    return
+  }
+  const meta = ev.ctrlKey || ev.metaKey,
+    key = ev.key.toLowerCase(),
+    e = current()
+  if (meta && key === 's') {
+    ev.preventDefault()
+    ev.target.blur()
+    act('save')
+    return
+  }
+  if (typing(ev.target)) {
+    if (key === 'escape') ev.target.blur()
+    return
+  }
+  if (meta) {
+    const command = {
+      s: 'save',
+      o: 'open',
+      z: ev.shiftKey ? 'redo' : 'undo',
+      y: 'redo',
+      d: 'duplicate',
+      0: 'fit',
+    }[key]
+    if (command) {
+      ev.preventDefault()
+      act(command)
+    }
+    if (e && ['c', 'x'].includes(key)) {
+      ev.preventDefault()
+      clipboard = cloneElement(e)
+      if (key === 'x') act('remove')
+    }
+    return
+  }
+  if (key === 'escape') {
+    fileMenu(false)
+    endPen()
+    closeTools()
+    closeRight()
+    select(null)
+    board.draw(null)
+  }
+  if (key === 't' && !ev.altKey) add('text')
+  if (!e || e.locked) return
+  if (key === 'backspace' || key === 'delete') {
+    ev.preventDefault()
+    act('remove')
+  }
+  const moves = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[key]
+  if (moves && !ev.target.matches('input')) {
+    ev.preventDefault()
+    const step = ev.shiftKey ? 10 : 1
+    change(() => {
+      e.x += moves[0] * step
+      e.y += moves[1] * step
+    })
+  }
+})
+window.addEventListener('beforeunload', (ev) => {
+  if (dirty) {
+    ev.preventDefault()
+    ev.returnValue = ''
+  }
+})
+
+Promise.all([...document.fonts].map((face) => face.load()))
+  .then(() => {
+    render({ fit: true })
+    toolPanel('templates')
+    document.body.dataset.ready = 'true'
+  })
+  .catch(fail)
