@@ -118,7 +118,7 @@ test('MCP stdio initializes, lists all tools and returns validated drafts and pr
   const transport = new StdioClientTransport({ command: process.execPath, args: ['scripts/mcp.mjs'] })
   await client.connect(transport)
   t.after(() => client.close())
-  assert.equal((await client.listTools()).tools.length, 4)
+  assert.equal((await client.listTools()).tools.length, 9)
   const call = async (name, args) => {
     const res = await client.callTool({ name, arguments: args })
     assert.ok(!res.isError, res.content[0].text.slice(0, 200))
@@ -131,6 +131,21 @@ test('MCP stdio initializes, lists all tools and returns validated drafts and pr
     fields: { recipient_name: 'Zoë' },
   })
   assert.ok(JSON.stringify(api.parseProject(JSON.stringify(project))).includes('Zoë'))
+  const details = await call('inspect_project', { project })
+  const first = details.pages[0].elements.find((e) => e.type === 'text' && !e.locked)
+  const updated = await call('edit_project', {
+    project,
+    changes: [{ page: 0, id: first.id, set: { text: 'Test 3.0' } }],
+  })
+  assert.ok(JSON.stringify(updated.project).includes('Test 3.0'))
+  assert.deepEqual((await call('undo_project', { undo: updated.undo })).project, project)
+  if (process.env.MCP_RENDER) {
+    const res = await client.callTool({ name: 'preview_project', arguments: { project, page: 0 } })
+    assert.equal(res.content[0].type, 'image', res.content[0].text)
+    assert.equal(Buffer.from(res.content[0].data, 'base64').subarray(1, 4).toString(), 'PNG')
+    const ppt = await call('export_project', { project, page: 0, type: 'pptx' })
+    assert.equal(Buffer.from(ppt.data, 'base64').subarray(0, 2).toString(), 'PK')
+  }
   const { draft, url } = await call('design', { prompt: 'NOVA\nBerlin' })
   assert.deepEqual(JSON.parse(decodeURIComponent(new URL(url).hash.slice(7))), draft)
   const reviewed = await call('review_draft', { draft })

@@ -1,5 +1,6 @@
 import { $, esc, button, field, options, modal, submitRow, toast } from './ui.js'
 import { formats, parseProject, serialize, projectLimit } from './model.js'
+import { archive, gif, pickPages, printPDF } from './outputs.js'
 import { play, filmSize } from './movie.js'
 import { raster, vector, pdf, imageBlob, office } from './render.js'
 import { library, instantiate, categories } from './designs.js'
@@ -24,7 +25,8 @@ export function saveProject(doc) {
   return true
 }
 export function exportDialog(history) {
-  const { doc, page, index } = history
+  const { doc: source, page, index } = history
+  const doc = source
   const types = {
     png: 'PNG',
     jpeg: 'JPG',
@@ -34,6 +36,9 @@ export function exportDialog(history) {
     vectorpdf: 'Vektor-PDF · Text durchsuchbar',
     pptx: 'PowerPoint · PPTX',
     movie: 'Video mit Ton',
+    gif: 'Animiertes GIF',
+    zip: 'ZIP · Einzeldateien',
+    print: 'Druck-PDF · 300 dpi',
   }
   const scales = [1, 2, 3].filter(
     (n) => doc.width * doc.height * n * n <= 32000000 && Math.max(doc.width, doc.height) * n <= 10000,
@@ -45,14 +50,40 @@ export function exportDialog(history) {
     ${field('Dateiformat', '<select name="type">' + options(types, 'png') + '</select>')}
     ${field('Auflösung', '<select name="scale">' + options(Object.fromEntries(scales.map((n) => [n, n + '×  ·  ' + Math.floor(doc.width * n) + ' × ' + Math.floor(doc.height * n) + ' px'])), scales[0]) + '</select>')}
     <label class="check"><input name="transparent" type="checkbox">Transparenter Hintergrund</label>
+    <div id="range-box">${field('Seiten · leer für alle sichtbaren', '<input name="pages" placeholder="1, 3-5">')}</div>
+    <div id="zip-box">${field('Dateien im ZIP', '<select name="format"><option value="png">PNG</option><option value="jpeg">JPG</option><option value="webp">WebP</option><option value="svg">SVG</option></select>')}</div>
+    <div id="quality-box">${field('Bildqualität in % · JPG und WebP', '<input type="number" min="10" max="100" name="quality" value="96" required>')}</div>
+    <div class="row" id="gif-box">${field('Längste Kante', '<select name="size"><option>360</option><option selected>540</option><option>720</option><option>900</option></select>')}${field('Bilder / Sekunde', '<select name="fps"><option>5</option><option selected>10</option><option>15</option><option>20</option></select>')}</div>
+    <div class="row" id="print-box">${field('Breite in mm', '<input required type="number" min="10" max="800" name="mm" value="210">')}${field('Beschnitt in mm', '<input required type="number" name="bleed" min="0" max="12" value="3">')}</div>
     <p id="export-hint"></p><p class="muted">Für die weitere Bearbeitung nutze „Datei → Projekt speichern“.</p>
     ${submitRow('Herunterladen')}`,
-    async ({ type, scale, transparent }) => {
+    async ({ type, scale, transparent, pages, format, quality, fps, size, mm, bleed }) => {
+      const doc = {
+        ...source,
+        pages: ['png', 'jpeg', 'webp', 'svg'].includes(type) ? [page] : pickPages(source, pages),
+      }
+      if (!doc.pages.length || doc.pages.every((p) => p.hidden))
+        throw Error('Bitte zuerst eine sichtbare Seite wählen.')
       const status = $('#export-hint')
       status.textContent = 'Export wird erstellt …'
       let blob
       let ext = type
-      if (type === 'movie') {
+      const progress = (n) => (status.textContent = 'Seite ' + n + ' von ' + doc.pages.length)
+      if (type === 'zip') blob = await archive(doc, format, +scale, +quality / 100, progress)
+      else if (type === 'print') {
+        blob = await printPDF(doc, +mm, +bleed, progress)
+        ext = 'pdf'
+      } else if (type === 'gif') {
+        const ctrl = new AbortController()
+        $('#modal').addEventListener('close', () => ctrl.abort(), { once: true })
+        blob = await gif(
+          doc,
+          +size,
+          +fps,
+          ctrl.signal,
+          (t, total) => (status.textContent = t.toFixed(1) + ' / ' + total.toFixed(1) + ' s'),
+        )
+      } else if (type === 'movie') {
         const controller = new AbortController()
         const dlg = $('#modal'),
           stop = () => controller.abort()
@@ -91,11 +122,14 @@ export function exportDialog(history) {
         blob = await imageBlob(
           raster(doc, page, Number(scale), transparent === 'on' && type !== 'jpeg'),
           type,
+          +quality / 100,
         )
       download(
         blob,
         doc.name +
-          (['png', 'jpeg', 'webp', 'svg'].includes(type) && doc.pages.length > 1 ? '-' + (index + 1) : '') +
+          (['png', 'jpeg', 'webp', 'svg'].includes(type) && source.pages.length > 1
+            ? '-' + (index + 1)
+            : '') +
           '.' +
           (type === 'jpeg' ? 'jpg' : ext),
       )
@@ -104,22 +138,38 @@ export function exportDialog(history) {
   const change = () => {
     const type = $('[name=type]').value
     $('[name=transparent]').parentElement.hidden = !['png', 'webp'].includes(type)
-    $('[name=scale]').parentElement.hidden = ['movie', 'svg'].includes(type)
+    $('[name=scale]').parentElement.hidden = ['movie', 'svg', 'gif', 'print'].includes(type)
+    for (const k of ['gif', 'zip', 'print', 'range', 'quality']) {
+      const box = $('#' + k + '-box')
+      box.hidden =
+        k === 'range'
+          ? ['png', 'jpeg', 'webp', 'svg'].includes(type)
+          : k === 'quality'
+            ? !['jpeg', 'webp', 'zip'].includes(type)
+            : k !== type
+      for (const input of box.querySelectorAll('input,select')) input.disabled = box.hidden
+    }
     $('#export-hint').textContent =
-      type === 'movie'
-        ? 'Alle Seiten in Echtzeit · ' +
-          filmSize(doc).join(' × ') +
-          ' px. Je nach Browser WebM oder MP4. Lass den Tab im Vordergrund.'
-        : type === 'pptx' || type === 'vectorpdf'
-          ? 'Alle Seiten mit Text und Formen. Spezialeffekte, 3D und Videostandbilder werden als Bilder eingebettet.'
-          : type === 'pdf'
-            ? 'Alle Seiten als hochauflösende Bilder in einer PDF-Datei.'
-            : 'Aktuelle Seite ' +
-              (index + 1) +
-              ' von ' +
-              doc.pages.length +
-              '.' +
-              (type === 'svg' ? ' 3D-Objekte werden als PNG eingebettet.' : '')
+      type === 'gif'
+        ? 'Animation ohne Ton in Echtzeit. Lass den Tab im Vordergrund.'
+        : type === 'print'
+          ? 'RGB-Raster mit Schnittmarken und verlängerten Randpixeln.'
+          : type === 'zip'
+            ? 'Eine Datei pro sichtbarer Seite.'
+            : type === 'movie'
+              ? 'Sichtbare Seiten in Echtzeit · ' +
+                filmSize(doc).join(' × ') +
+                ' px. Je nach Browser WebM oder MP4. Lass den Tab im Vordergrund.'
+              : type === 'pptx' || type === 'vectorpdf'
+                ? 'Sichtbare Seiten mit Text und Formen. Spezialeffekte, 3D und Videostandbilder werden als Bilder eingebettet.'
+                : type === 'pdf'
+                  ? 'Sichtbare Seiten als hochauflösende Bilder in einer PDF-Datei.'
+                  : 'Aktuelle Seite ' +
+                    (index + 1) +
+                    ' von ' +
+                    doc.pages.length +
+                    '.' +
+                    (type === 'svg' ? ' 3D-Objekte werden als PNG eingebettet.' : '')
   }
   $('[name=type]').onchange = change
   change()
@@ -174,14 +224,29 @@ export function categoriesDialog() {
       '</div>',
   )
 }
-export function pagesDialog({ doc, index }) {
+export function pagesDialog(history, change) {
+  const { doc, index } = history
   modal(
     'Seiten',
-    `<div class="grid three">${doc.pages.map((_, i) => `<button type="button" class="tile ${i === index ? 'active' : ''}" data-act="page:${i}"><span class="art" id="thumb-${i}"></span>Seite ${i + 1}</button>`).join('')}</div>
+    `<div class="grid three">${doc.pages.map((_, i) => `<div class="stack page-card"><button type="button" class="tile ${i === index ? 'active' : ''}" data-act="page:${i}"><span class="art" id="thumb-${i}"></span>Seite ${i + 1}</button><input data-label="${i}" aria-label="Seitenname ${i + 1}" placeholder="Seite ${i + 1}" maxlength="120" value="${esc(_.label)}"><div class="row">${button('left:' + i, 'ChevronLeft', 'Nach vorne', '', false, !i)}${button('right:' + i, 'ChevronRight', 'Nach hinten', '', false, i === doc.pages.length - 1)}${button('hidden:' + i, _.hidden ? 'EyeOff' : 'Eye', _.hidden ? 'Einblenden' : 'Ausblenden', _.hidden ? 'soft' : '')}</div></div>`).join('')}</div>
     <div class="row wrap">${button('blankpage', 'Plus', 'Neue Seite', 'soft', true)}${button('copypage', 'Copy', 'Duplizieren', 'outline', true)}${button('delpage', 'Trash2', 'Seite löschen', 'outline', true, doc.pages.length === 1)}</div>`,
     null,
     'wide',
   )
+  for (const input of document.querySelectorAll('[data-label]'))
+    input.onchange = () => change(() => (doc.pages[+input.dataset.label].label = input.value.trim()))
+  for (const btn of document.querySelectorAll('.page-card .row button'))
+    btn.onclick = () => {
+      const [cmd, n] = btn.dataset.act.split(':'),
+        i = +n,
+        current = history.page
+      change(() => {
+        if (cmd === 'hidden') doc.pages[i].hidden = !doc.pages[i].hidden
+        else doc.pages.splice(i + (cmd === 'left' ? -1 : 1), 0, ...doc.pages.splice(i, 1))
+        history.index = doc.pages.indexOf(current)
+      })
+      pagesDialog(history, change)
+    }
   doc.pages.forEach((p, i) =>
     $('#thumb-' + i).append(raster(doc, p, Math.min(360 / doc.width, 370 / doc.height))),
   )
@@ -200,7 +265,8 @@ export function preview({ doc, index }, i = index) {
   }
   $('#modal form').insertAdjacentHTML(
     'beforeend',
-    button('studio:play', 'Play', 'Alle Seiten abspielen', 'soft', true),
+    button('studio:play', 'Play', 'Alle Seiten abspielen', 'soft', true) +
+      button('pro:present', 'NotebookPen', 'Referentenansicht', 'outline', true),
   )
   $('#preview-content').append(
     raster(doc, doc.pages[i], Math.min(1.5, 2200 / Math.max(doc.width, doc.height))),
@@ -215,7 +281,7 @@ export function help() {
     <h3>Gruppen & Layout</h3><p>Mit Umschalt und Klick oder dem Plus in der Ebenenliste wählst du mehrere Objekte aus. Gruppiere sie mit ⌘/Strg G und löse die Gruppe mit ⇧ ⌘/Strg G. Unter „Business“ findest du Lineale, Hilfslinien und den Designcheck.</p>
     <h3>Serien & Medien</h3><p>Lege Vorlagenfelder in Text- oder Bildebenen an und wähle „Business → Serie aus CSV“. Unter „Medien“ kannst du die Seitendauer, Übergänge und Sprechnotizen anpassen.</p>
     <h3>Tastatur</h3><p>⌘ oder Strg mit Z für Rückgängig, ⇧ Z für Wiederholen, D zum Duplizieren, S zum Speichern und O zum Öffnen. Pfeiltasten verschieben um einen Pixel, mit ⇧ um zehn. Entf löscht die Auswahl.</p>
-    <h3>Lokal speichern</h3><p>Speichere dein Projekt als Datei, bevor du den Tab schließt. Es gibt keine automatische Speicherung. „Versionen & Vorlagen“ sichert auf Wunsch lokale Kopien im Browserprofil.</p>
+    <h3>Lokal speichern</h3><p>Speichere dein Projekt als Datei, bevor du den Tab schließt. Unter „Meine Projekte“ kannst du die lokale Autosicherung ein- oder ausschalten. „Versionen & Vorlagen“ sichert auf Wunsch lokale Kopien im Browserprofil.</p>
     ${button('licenses', null, 'Quellen und Lizenzen', 'outline')}`,
   )
 }

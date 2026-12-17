@@ -7,7 +7,7 @@ Geprüft am 17. Dezember 2026 unter macOS mit Node.js 24.19.0, npm 11.17.0, Play
 | Prüfung | Beobachtung |
 | --- | --- |
 | Build | Die erzeugte Einzeldatei enthält 52 Schriftfamilien sowie die Lizenzhinweise. |
-| Modell, lokaler Server und MCP | 19 Tests einschließlich der sieben neuen Prüfungen in [features.test.mjs](tests/features.test.mjs). |
+| Modell, lokaler Server und MCP | 23 Tests, einschließlich der neuen Prüfungen in [v3.test.mjs](tests/v3.test.mjs). |
 | Vorlagen | 374 eindeutige Entwürfe mit 434 Seiten und 5.155 Elementen durchliefen den Speichern-Öffnen-Vergleich. |
 | Galerie | Der Test hat die Liste im Browser durchlaufen und für alle 374 Vorlagen ein Canvas mit positiver Breite und Höhe festgestellt. |
 | Bearbeitung | Ziehen und Vergrößern mit der Maus, Farbfeld und Hex-Eingabe, Ebenen, Sperren, Sichtbarkeit, Text, Freihandzeichnung, Größenwechsel und Platzhalter funktionierten. |
@@ -18,8 +18,16 @@ Geprüft am 17. Dezember 2026 unter macOS mit Node.js 24.19.0, npm 11.17.0, Play
 | Mobilansicht | Touch-Emulation in Chrome bei 390 × 844 Pixeln mit Auswahl, Eigenschaften, Rückgängig und Vorlagenwechsel. |
 | Grafik und Daten | Auswahl per Umschalttaste, Gruppenbewegung per Maus, Auflösen, Raster, Tabellen, Linien- und Ringdiagramm, Markenlogo, lokale Vorlage, Texteffekt, Schatten, CSV-Serie und Bildmaske. |
 | Dokumentexport | Der Test liest das PPTX-Paket, prüft die Beziehungsziele und löst die Verweise auf eingebettete Bilder und Notizen auf. Das Vektor-PDF enthält Textoperatoren und eingebettete Schriftteile. |
-| Entwürfe | Die lokale Variante des Designassistenten und ein OpenTempl-Beispiel wurden in bearbeitbare Projekte übernommen. Der MCP-Test verwendet eine stdio-Verbindung mit dem offiziellen SDK und ruft alle vier Werkzeuge auf. |
+| Entwürfe | Die lokale Variante des Designassistenten und ein OpenTempl-Beispiel wurden in bearbeitbare Projekte übernommen. Der MCP-Test verwendet eine stdio-Verbindung mit dem offiziellen SDK und ruft mit `MCP_RENDER=1` alle neun Werkzeuge einschließlich PNG-Vorschau und PPTX-Export auf. |
 | Film | FFmpeg erzeugte ein Testvideo und eine Sinus-Tonspur. Import, Zuschnitt, Speichern, Öffnen, Animation, Wiedergabe und Export liefen in Chrome. FFmpeg erkannte VP9 und Opus mit einem messbaren Audiosignal. |
+
+## Version 3.0
+
+- [pro.mjs](tests/pro.mjs) erzeugt und importiert PDF, PPTX und SVG. Für NOVA wurden sieben PDF-Textfelder und fünf PowerPoint-Textfelder erkannt. Der Test prüft ebenfalls Seitenverwaltung, ZIP-Inhalt, TrimBox und BleedBox, QR-Code-Ebene, Bézierpfad, Formvereinigung, Textformatierung, Suchen und Ersetzen, eigene Schrift, Tabellenzellen, fünf neue Diagrammoptionen und Projektwiederherstellung.
+- Weitere Browserprüfungen decken ein Plugin, Kommentare zwischen zwei Tabs, Zeitleiste, GIF-Kennung, zweites Präsentationsfenster, Medienbibliothek und Bildvergrößerung ab. Der QR-Code wurde als Bildebene geprüft. Eine Abnahme mit einem physischen Scanner steht aus.
+- [direct.mjs](tests/direct.mjs) verbindet zwei getrennte Chrome-Profile über WebRTC auf demselben Rechner und tauscht Kommentare in beiden Richtungen aus. Der Test umfasst keine Verbindung über unterschiedliche Internetanschlüsse.
+- [connections.mjs](tests/connections.mjs) verwendet ein synthetisches Mikrofon und einen lokalen Testdienst. Der Film enthielt VP9 und Opus mit messbarem Ton. Apple Vision erkannte lokal Text und trennte ein Motiv vom Hintergrund. Die Prüfung umfasst auch zwei Logos in einem Markenpaket, Ordner und Papierkorb.
+- Die externen KI-Aufträge wurden mit simulierten Antworten für Text, Vektorpfad, Bild und Video geprüft. Es gab keinen kostenpflichtigen Live-Aufruf. Qualität und Verfügbarkeit eines konkreten Modells sind damit offen.
 
 Zusätzlich wurde mit Poppler Text aus beiden NOVA-Seiten des Vektor-PDF extrahiert. Beim erneuten Öffnen der PPTX-Dateien über python-pptx ließen sich Folientexte, Bilder und Sprechnotizen lesen. Die XML-Teile wurden auf Wohlgeformtheit geprüft. Das ist keine Abnahme in Microsoft PowerPoint. Ein lokal installiertes Sprachmodell und sein Download wurden nicht getestet.
 
@@ -31,9 +39,10 @@ Die Browserprüfung deckt konkrete Abläufe in Chrome ab. Sie ersetzt weder eine
 
 ```sh
 npm ci
-npm run check
+MCP_RENDER=1 npm run check
+VISION_TEST=1 npm run test:connections
 ```
 
-Der Befehl erzeugt die HTML-Datei neu, führt die [Modell- und Servertests](tests/model.test.mjs) aus und startet danach die [Browserprüfung](tests/browser.mjs) und die [Studio-Prüfung](tests/studio.mjs). Ist FFmpeg im Suchpfad verfügbar, erzeugt der zweite Test zusätzlich Medien und prüft die Tonspur. Auf einem Mac mit Google Chrome verwendet der Test die installierte Anwendung in einem isolierten Profil. Für Playwright Chromium auf anderen Systemen kannst du vor der Prüfung `npx playwright install chromium` ausführen. Die Installation benötigt Netzwerkzugriff. Alternativ wählt `CHROME_CHANNEL=chrome` ein installiertes Chrome aus.
+Für `VISION_TEST=1` werden macOS 14 oder neuer, Apple Vision und Swift benötigt. Ohne diese Variable wird der Vision-Abschnitt übersprungen. Der Test für den optionalen Dienst benötigt einen freien Port 4174. `npm run check` erzeugt die HTML-Datei neu, führt die [Modell- und Servertests](tests/model.test.mjs) aus und startet danach die [Browserprüfung](tests/browser.mjs) und die [Studio-Prüfung](tests/studio.mjs). Ist FFmpeg im Suchpfad verfügbar, erzeugt der zweite Test zusätzlich Medien und prüft die Tonspur. Auf einem Mac mit Google Chrome verwendet der Test die installierte Anwendung in einem isolierten Profil. Für Playwright Chromium auf anderen Systemen kannst du vor der Prüfung `npx playwright install chromium` ausführen. Die Installation benötigt Netzwerkzugriff. Alternativ wählt `CHROME_CHANNEL=chrome` ein installiertes Chrome aus.
 
 Für lokale Bildschirmfotos unter `test-results/` starte `SCREENSHOTS=1 npm run test:browser`. Die Tests öffnen einen temporären Port auf der Loopback-Adresse und beenden den Server am Ende.

@@ -20,7 +20,11 @@ flowchart LR
   I --> J[Zeichenfläche und Vorschau]
   I --> K[PNG, JPG, WebP, SVG, PDF, PPTX, Film]
   H --> L[Projekt als JSON]
-  H -->|auf Wunsch| M[(IndexedDB)]
+  H -->|Autosicherung und Bibliotheken| M[(IndexedDB)]
+  H <-->|Opt-in| O[WebRTC oder BroadcastChannel]
+  H <-->|Opt-in| P[Lokaler Begleitdienst]
+  P --> Q[Apple Vision]
+  P -->|Bestätigter Auftrag| R[Gemini]
   N[MCP über stdio] -->|Entwurf oder Projektdatei| E
 ```
 
@@ -49,13 +53,22 @@ Der optionale [Server](scripts/server.mjs) verwendet nur Node.js-Standardmodule.
 - [drafts.js](src/drafts.js) und [MCP](MCP.md) verwenden denselben OpenTempl-Interpreter. Die lokale Vorlagensuche gewichtet die Begriffe mit TF-IDF. Der optionale Sprachmodellaufruf erfolgt über die Browser-API. Ein Modelldownload kann auf Wunsch vom Browser durchgeführt werden. Im HTML liegen keine API-Schlüssel.
 - Der Vektor-PDF- und PPTX-Export übernimmt geeignete Elemente als Text und Formen. Für Spezialeffekte erzeugt der Renderer einzelne PNG-Ebenen. Der Build übernimmt [119 komprimierte Schriftdateien](src/print-fonts.json) zur Offline-Einbettung. Nach einer Änderung der Fontsource-Pakete erzeugt [prepare-fonts.py](scripts/prepare-fonts.py) das Archiv mit Python, FontTools und Brotli neu. Für den normalen Build genügen Node.js und die festgeschriebenen npm-Abhängigkeiten.
 
+### Ergänzungen in Version 3
+
+- [workspace.js](src/workspace.js) verwaltet die Arbeitskopien, Ordner, Medien, Schriftdateien und Markenpakete. Lokale Kennungen werden beim Export weggelassen. [fonts.js](src/fonts.js) registriert die mit dem Projekt geöffneten Schriften im Browser.
+- [imports.js](src/imports.js) bündelt PDF.js einschließlich Worker-Code, liest PPTX-Teile mit fflate und verarbeitet SVG als isoliertes Bild. [outputs.js](src/outputs.js) übernimmt die Seitenauswahl, GIF mit gifenc, ZIP und Druck-PDF.
+- [drawing.js](src/drawing.js) verbindet Paper.js mit den Pfad- und Formwerkzeugen sowie qrcode-generator mit dem QR-Dialog. [media3.js](src/media3.js) ergänzt Zeitleiste, Wellenformen, Sprachaufnahme und Präsentation.
+- [sharing.js](src/sharing.js) tauscht Projektstände über BroadcastChannel oder einen direkten WebRTC-Datenkanal aus. Eine logische Uhr und die Teilnehmerkennung legen bei konkurrierenden Ständen eine eindeutige Reihenfolge fest. Es gibt keine automatische Zusammenführung einzelner Änderungen.
+- [ops.js](src/ops.js) prüft Änderungsbefehle für KI, MCP und lokale JSON-Plugins. [intelligence.js](src/intelligence.js) bindet Browsermodelle und den [optionalen Begleitdienst](scripts/companion.mjs) auf Port 4174 an. Die HTML-Datei enthält keine Zugangsdaten. Die Sicherheitsrichtlinie erlaubt dem Editor HTTP-Aufrufe nur an den lokalen Dienst. Der eigentliche Node-Webserver auf Port 4173 bleibt unverändert.
+- [VERSION-3.md](VERSION-3.md) beschreibt Aktivierung, Datenübertragung und technische Grenzen.
+
 ### Daten und Verarbeitung
 
 Ein Projekt hat eine gemeinsame Seitengröße. Jede Seite enthält einen Hintergrund und eine geordnete Liste von Elementen. Positionsangaben beziehen sich auf die Pixelkoordinaten der Seite. Der Zoom verändert nur die Ansicht. Auswahlgriffe und Hilfslinien liegen auf einer eigenen Konva-Ebene und erscheinen in keinem Export.
 
 Die Version 1 des Projektformats verwendet `format`, `version`, `design` und `images`. In `images` steht jede eingebettete Bild-, Video- oder Tonquelle nur einmal. Die Bildelemente verweisen über ihren Index darauf. Der Import akzeptiert auch direkt eingebettete Bilddaten. Vor dem Austausch des Projekts prüft der Editor Typen, Größen, Farben, Geometrien und Bildquellen und dekodiert die Bilder. Entfernte URLs werden für Bildelemente abgelehnt.
 
-Das laufende Projekt bleibt im Arbeitsspeicher. Beim ausdrücklichen Speichern von Marken, Versionen oder Vorlagen verwendet CDESIGN IndexedDB im aktuellen Browserprofil. Das Löschen von Websitedaten kann diese Kopien entfernen. Die Einzeldatei und die gehostete Seite haben getrennte Speicherbereiche. Es gibt keinen automatischen Upload und keine Telemetrie. Wer die Projektdatei erhält, kann auch eingebettete Bilder und ausgeblendete Elemente lesen. Für die Weitergabe einer fertigen Ansicht eignet sich der Bildexport.
+Das laufende Projekt liegt im Arbeitsspeicher. Für die standardmäßig aktive Autosicherung, die Medienbibliothek, Marken, Versionen und Vorlagen verwendet CDESIGN IndexedDB im aktuellen Browserprofil. Das Löschen von Websitedaten kann diese Kopien entfernen. Die Einzeldatei und die gehostete Seite haben getrennte Speicherbereiche. Es gibt keinen automatischen Upload und keine Telemetrie. Wer die Projektdatei erhält, kann auch eingebettete Bilder und ausgeblendete Elemente lesen. Für die Weitergabe einer fertigen Ansicht eignet sich der Bildexport.
 
 ### 3D und Rechenaufwand
 

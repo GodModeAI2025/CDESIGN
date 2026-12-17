@@ -38,6 +38,9 @@ import { studio, readMedia, openDraft } from './studio.js'
 import { uid } from './canvix/types.ts'
 import { GRAPHICS } from './canvix/editor-utils.ts'
 
+import { importDocument, svgDialog, urlOf, canvasOf } from './imports.js'
+import { schedule, recovery } from './workspace.js'
+import { pro, broadcast } from './pro.js'
 init()
 const history = new History(instantiate(originals[0]))
 let selected = null,
@@ -99,7 +102,8 @@ function controls() {
   document.title = doc.name + ' · CDESIGN'
   $('[data-act=undo]').disabled = !past.length
   $('[data-act=redo]').disabled = !future.length
-  $('#page-name').textContent = 'Seite ' + (index + 1)
+  $('#page-name').textContent =
+    (history.page.hidden ? '◌ ' : '') + (history.page.label || 'Seite ' + (index + 1))
   $('#page-actions').innerHTML =
     button('copypage', 'Copy', 'Seite duplizieren') +
     button('delpage', 'Trash2', 'Seite löschen', '', false, doc.pages.length === 1) +
@@ -119,6 +123,8 @@ function render({ fit = false, live = false } = {}) {
 let frame
 function commit(options) {
   dirty = true
+  schedule(history.doc)
+  broadcast(history.doc)
   cancelAnimationFrame(frame)
   if (options?.live) {
     frame = requestAnimationFrame(() => {
@@ -253,6 +259,8 @@ function updateProp(key, value, live = false) {
   }
   if (e?.locked) return
   history.record(live ? key : null)
+  if (key === 'text' && e?.runs) delete e.runs
+  if (key === 'curve' && value && e?.runs) delete e.runs
   if (key === 'background') {
     bg.color = value
   } else if (['angle', 'from', 'to'].includes(key)) {
@@ -302,10 +310,9 @@ function moveLayer(e, target) {
 function pageAction(cmd, arg) {
   const { doc, index, page } = history
   const count = doc.pages.length
-  if (cmd === 'pages') return pagesDialog(history)
+  if (cmd === 'pages') return pagesDialog(history, change)
   if (cmd === 'delpage' && count === 1) return
-  if (['copypage', 'blankpage'].includes(cmd) && count >= 100)
-    return toast('Maximal 100 Seiten pro Projekt.')
+  if (['copypage', 'blankpage'].includes(cmd) && count >= 100) return toast('Maximal 100 Seiten pro Projekt.')
   $('#modal').close()
   selection = []
   selected = null
@@ -337,6 +344,21 @@ function run(action, multi = false) {
   const target = list.find((x) => x.id === arg)
   if (cmd !== 'file') fileMenu(false)
   switch (cmd) {
+    case 'pro':
+      return pro(arg, {
+        history,
+        change,
+        insert,
+        replace,
+        select,
+        current,
+        chosen,
+        render,
+        readFile,
+        run,
+        add,
+        board,
+      })
     case 'studio':
       return studio(arg, {
         history,
@@ -451,7 +473,14 @@ function run(action, multi = false) {
       exportDialog(history)
       break
     case 'preview':
-      preview(history, arg === undefined ? undefined : Number(arg))
+      {
+        const shown = history.doc.pages.filter((p) => !p.hidden)
+        if (!shown.length) throw Error('Alle Seiten sind ausgeblendet.')
+        preview(
+          { doc: { ...doc, pages: shown }, index: Math.max(0, shown.indexOf(page)) },
+          arg === undefined ? undefined : Number(arg),
+        )
+      }
       break
     case 'undo':
     case 'redo':
@@ -666,6 +695,15 @@ document.addEventListener('change', (ev) => {
 })
 async function readFile(file, point) {
   if (!file) return
+  if (/\.(pptx|pdf)$/i.test(file.name)) return importDocument(file, replace)
+  if (/\.svg$/i.test(file.name) || file.type === 'image/svg+xml')
+    return svgDialog(file, (img) => add('image', img, point))
+  if (file.type === 'image/gif' && file.size <= 20000000) {
+    const img = await decode(await urlOf(file)),
+      c = canvasOf(img.width, img.height)
+    c.getContext('2d').drawImage(img, 0, 0)
+    return add('image', await decode(c.toDataURL()), point)
+  }
   if (file.name.endsWith('.json') || file.name.endsWith('.cdesign')) {
     if (file.size > projectLimit) throw Error('Projekt größer als 100 MB.')
     const raw = JSON.parse(await file.text())
@@ -768,6 +806,7 @@ document.addEventListener('keydown', (ev) => {
       g: ev.shiftKey ? 'ungroup' : 'group',
       a: 'selectAll',
       0: 'fit',
+      f: 'pro:find',
     }[key]
     if (command) {
       ev.preventDefault()
@@ -819,6 +858,7 @@ Promise.all([...document.fonts].map((face) => face.load()))
     render({ fit: true })
     toolPanel('templates')
     document.body.dataset.ready = 'true'
+    recovery({ history, replace }).catch(fail)
     if (location.hash.startsWith('#draft=') && location.hash.length <= 500000) {
       try {
         openDraft(JSON.parse(decodeURIComponent(location.hash.slice(7))), replace)

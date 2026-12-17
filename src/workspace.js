@@ -1,0 +1,383 @@
+import { loadFonts } from './fonts.js'
+import { $, button, modal, field, esc, options, submitRow, toast } from './ui.js'
+import { parseProject, serialize, projectLimit } from './model.js'
+import { storeItem } from './business.js'
+import { raster, prepareImages } from './render.js'
+import { urlOf } from './imports.js'
+import { download } from './dialogs.js'
+
+const put = (key, v) => storeItem('put', key, v),
+  get = (key) => storeItem('get', key)
+const keys = async (prefix) => (await storeItem('getAllKeys')).filter((k) => k.startsWith(prefix))
+const id = () => crypto.randomUUID()
+const slot = Symbol('local only')
+export function preserveSlot(from, to) {
+  if (from[slot]) to[slot] = from[slot]
+}
+const error = (e) => toast(e.message)
+let pending,
+  timer,
+  queue = Promise.resolve(),
+  enabled = true
+function status(msg) {
+  $('#workspace-status span').textContent = msg
+  $('#workspace-status').title = msg + ' · Meine Projekte'
+}
+export async function recovery(ctx) {
+  try {
+    enabled = (await get('autosave')) !== false
+    if (!enabled) return
+    const last = await get('last')
+    if (!last || location.hash || ctx.history.doc[slot]) return
+    const item = await get('item:' + last)
+    if (!item || item.trash || ctx.history.doc[slot]) return
+    const banner = document.createElement('div')
+    banner.id = 'recovery'
+    banner.innerHTML =
+      '<span class="truncate">' +
+      esc(item.name) +
+      '</span><button class="soft" type="button">Fortsetzen</button>' +
+      button('dismiss', 'X', 'Schließen')
+    $('#workspace').append(banner)
+    banner.lastChild.onclick = () => banner.remove()
+    banner.children[1].onclick = () => restore(ctx, last).catch(error)
+  } catch {
+    status('Speicher aus')
+  }
+}
+export function schedule(doc) {
+  $('#recovery')?.remove()
+  if (!enabled) return
+  if (pending && pending !== doc) flush()
+  doc[slot] ||= id()
+  pending = doc
+  status('Sichere …')
+  clearTimeout(timer)
+  timer = setTimeout(flush, 650)
+}
+export function flush() {
+  if (!pending) return queue
+  const doc = pending,
+    key = doc[slot]
+  pending = null
+  let json, thumb
+  try {
+    json = serialize(doc)
+    if (new Blob([json]).size > projectLimit)
+      throw Error('Arbeitskopie über 100 MB. Bitte Medien verkleinern.')
+    thumb = raster(doc, doc.pages[0], Math.min(184 / doc.width, 132 / doc.height)).toDataURL(
+      'image/jpeg',
+      0.72,
+    )
+  } catch (e) {
+    status('Ungesichert')
+    error(e)
+    return queue
+  }
+  const item = { time: Date.now(), name: doc.name, thumb, count: doc.pages.length, key }
+  queue = queue
+    .then(async () => {
+      const old = await get('item:' + key)
+      if (old?.trash) {
+        status('Im Papierkorb')
+        return
+      }
+      let checkpoint = old?.checkpoint || old?.time || item.time
+      if (item.time - checkpoint >= 600000) {
+        const previous = await get('body:' + key)
+        if (previous) await put('backup:' + key, previous)
+        checkpoint = item.time
+      }
+      await put('body:' + key, json)
+      await put('item:' + key, {
+        ...item,
+        folder: old?.folder || '',
+        checkpoint,
+        backup: old?.backup || (checkpoint === item.time && !!old),
+      })
+      await put('last', key)
+      if (!pending) status('Gesichert')
+    })
+    .catch((e) => {
+      status('Ungesichert')
+      error(e)
+    })
+  return queue
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) flush()
+})
+window.addEventListener('pagehide', flush)
+async function restore(ctx, key) {
+  await flush()
+  const doc = parseProject(await get('body:' + key))
+  await prepareImages(doc)
+  doc[slot] = key
+  ctx.replace(doc, true)
+  $('#modal').close()
+}
+export async function projects(ctx, folder = '*') {
+  await flush()
+  const list = (await Promise.all((await keys('item:')).map(get)))
+    .filter(Boolean)
+    .sort((a, b) => b.time - a.time)
+  const folders = [...new Set(list.map((x) => x.folder).filter(Boolean))]
+  modal(
+    'Meine Projekte',
+    '<div class="row">' +
+      field(
+        'Ansicht',
+        '<select id="dir">' +
+          options(
+            {
+              '*': 'Alle Projekte',
+              ...Object.fromEntries(folders.map((f) => ['/' + f, f])),
+              '!': 'Papierkorb',
+            },
+            folder,
+          ) +
+          '</select>',
+      ) +
+      field('Projekt suchen', '<input type="search" id="query">') +
+      '</div><label class="check"><input id="auto" type="checkbox" ' +
+      (enabled ? 'checked' : '') +
+      '>Änderungen in diesem Browser automatisch sichern</label><p>Lokale Arbeitskopien. Für eine unabhängige Sicherung speichere eine Projektdatei.</p><div id="recent" class="cards"></div>' +
+      button('snapshot', 'Save', 'Aktuelles Projekt als Kopie sichern', 'soft', true),
+    null,
+    'wide',
+  )
+  $('#dir').onchange = (e) => {
+    folder = e.target.value
+    draw()
+  }
+  $('#auto').onchange = async (e) => {
+    enabled = e.target.checked
+    await put('autosave', enabled)
+    if (enabled) schedule(ctx.history.doc)
+    else {
+      pending = null
+      clearTimeout(timer)
+      status('Projekte')
+    }
+  }
+  $('[data-act=snapshot]').onclick = async () => {
+    const copy = { ...ctx.history.doc, [slot]: id() }
+    pending = copy
+    await flush()
+    projects(ctx)
+  }
+  const grid = $('#recent')
+  function draw() {
+    grid.innerHTML = ''
+    for (const item of list.filter(
+      (x) =>
+        (folder === '!' ? x.trash : !x.trash && (folder === '*' || '/' + x.folder === folder)) &&
+        x.name.toLowerCase().includes($('#query').value.toLowerCase()),
+    )) {
+      const card = document.createElement('article')
+      card.innerHTML =
+        '<img alt="" src="' +
+        item.thumb +
+        '"><strong>' +
+        esc(item.name) +
+        '</strong><small>' +
+        esc(item.folder || 'Ohne Ordner') +
+        ' · ' +
+        item.count +
+        ' S. · ' +
+        new Date(item.time).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) +
+        '</small><div class="row">' +
+        button('resume', null, item.trash ? 'Zurücklegen' : 'Öffnen', 'soft') +
+        (item.backup && !item.trash
+          ? button('backup', 'History', 'Letzten Zwischenstand als Kopie öffnen')
+          : '') +
+        button('move', 'FolderOpen', 'In Ordner verschieben') +
+        button('trash', 'Trash2', item.trash ? 'Endgültig löschen' : 'In den Papierkorb') +
+        '</div>'
+      const action = (act, fn) =>
+        (card.querySelector('[data-act=' + act + ']').onclick = () => Promise.resolve(fn()).catch(error))
+      const update = async () => {
+        $('#dir').disabled = true
+        card.inert = true
+        try {
+          await put('item:' + item.key, item)
+          await projects(ctx, folder)
+        } finally {
+          if ($('#dir')) $('#dir').disabled = false
+          card.inert = false
+        }
+      }
+      if (item.backup && !item.trash)
+        action('backup', async () => {
+          const backup = parseProject(await get('backup:' + item.key))
+          await prepareImages(backup)
+          ctx.replace(backup)
+          $('#modal').close()
+        })
+      action('resume', () => {
+        if (!item.trash) return restore(ctx, item.key)
+        item.trash = false
+        return update()
+      })
+      action('move', () => {
+        const v = prompt('Ordnername eingeben oder leer lassen', item.folder)
+        if (v === null) return
+        item.folder = v.trim().slice(0, 80)
+        return update()
+      })
+      action('trash', async () => {
+        if (!item.trash) {
+          item.trash = true
+          if (ctx.history.doc[slot] === item.key) ctx.history.doc[slot] = id()
+          return update()
+        }
+        if (!confirm('Diese Arbeitskopie endgültig löschen?')) return
+        await storeItem('delete', 'backup:' + item.key)
+        await storeItem('delete', 'body:' + item.key)
+        await storeItem('delete', 'item:' + item.key)
+        await projects(ctx, folder)
+      })
+      grid.append(card)
+    }
+    if (!grid.children.length) grid.innerHTML = '<p>Keine passenden Projekte.</p>'
+  }
+  $('#query').oninput = draw
+  draw()
+}
+export async function assets(ctx) {
+  const list = await keys('asset:')
+  modal(
+    'Medienbibliothek',
+    field(
+      'Für alle Projekte auf diesem Gerät speichern',
+      '<input type="file" name="media" multiple accept="image/png,image/jpeg,image/webp,.svg,.gif,audio/*,video/*">',
+    ) +
+      submitRow('Hinzufügen') +
+      field('Suchen', '<input type="search" id="search-assets">') +
+      '<div class="cards" id="assets"></div>',
+    async () => {
+      for (const file of $('[name=media]').files) {
+        if (file.size > 40000000) throw Error('Maximal 40 MB je Datei.')
+        await put('asset:' + id(), file)
+      }
+      await assets(ctx)
+      return false
+    },
+    'wide',
+  )
+  const grid = $('#assets'),
+    urls = []
+  $('#modal').addEventListener('close', () => urls.forEach((s) => URL.revokeObjectURL(s)), { once: true })
+  $('#search-assets').oninput = (e) => {
+    for (const child of grid.children)
+      child.hidden = !child.textContent.toLowerCase().includes(e.target.value.toLowerCase())
+  }
+  for (const key of list) {
+    const file = await get(key)
+    const card = document.createElement('article')
+    card.innerHTML =
+      '<strong>' +
+      esc(file.name) +
+      '</strong><div class="row">' +
+      button('asset', null, 'Einfügen', 'soft') +
+      button('forget', 'Trash2', 'Aus Bibliothek entfernen') +
+      '</div>'
+    if (/^image\/(jpeg|png|gif|webp)$/.test(file.type)) {
+      const img = new Image()
+      img.src = URL.createObjectURL(file)
+      urls.push(img.src)
+      card.prepend(img)
+    }
+    card.querySelector('[data-act=asset]').onclick = () => {
+      $('#modal').close()
+      ctx.readFile(file).catch(error)
+    }
+    card.querySelector('[data-act=forget]').onclick = async () => {
+      if (confirm('Medium aus der Bibliothek entfernen?')) {
+        await storeItem('delete', key)
+        card.remove()
+      }
+    }
+    grid.append(card)
+  }
+}
+export async function typography(ctx) {
+  const { doc } = ctx.history
+  const files = await keys('font:')
+  modal(
+    'Eigene Schriften',
+    field(
+      'TTF, OTF, WOFF oder WOFF2 bis 5 MB',
+      '<input type="file" name="fontFile" accept=".ttf,.otf,.woff,.woff2">',
+    ) +
+      field(
+        'Oder aus der lokalen Bibliothek',
+        '<select name="existing">' +
+          options({ '': 'Schrift wählen', ...Object.fromEntries(files.map((f) => [f, f.slice(5)])) }) +
+          '</select>',
+      ) +
+      '<p>Die Schriftdatei wird in das Projekt eingebettet. Verwende nur Schriften, für die du diese Rechte hast.</p>' +
+      submitRow('Im Projekt verwenden'),
+    async ({ fontFile, existing }) => {
+      let f
+      if (fontFile.size) {
+        const ext = fontFile.name.split('.').pop().toLowerCase()
+        if (!['ttf', 'otf', 'woff', 'woff2'].includes(ext) || fontFile.size > 5000000)
+          throw Error('Ungeeignetes Schriftformat oder zu groß.')
+        const src = (await urlOf(fontFile)).replace(/^data:.*?;base64,/, 'data:font/' + ext + ';base64,')
+        const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', await fontFile.arrayBuffer()))
+        const family =
+          'Local ' +
+          fontFile.name
+            .replace(/\.[^.]+$/, '')
+            .replace(/[^a-z0-9 -]/gi, ' ')
+            .slice(0, 54) +
+          ' ' +
+          Array.from(hash.slice(0, 4), (n) => n.toString(16).padStart(2, '0')).join('')
+        f = { family, src }
+      } else if (existing) f = await get(existing)
+      else throw Error('Bitte eine Schrift auswählen.')
+      const fonts = [...(doc.fonts || []).filter((v) => v.family !== f.family), f]
+      parseProject(serialize({ ...doc, fonts }))
+      await loadFonts([f])
+      await put('font:' + f.family, f)
+      ctx.change(() => {
+        doc.fonts = fonts
+        const e = ctx.current()
+        if (e?.type === 'text' && !e.locked) e.fontFamily = f.family
+      })
+    },
+  )
+}
+export function kits(ctx) {
+  const { doc } = ctx.history
+  modal(
+    'Markenpakete',
+    field('Paket importieren', '<input name="kit" required type="file" accept=".json">') +
+      '<p>Übernimmt Farben, Schriften und Logos in dieses Projekt. Unter „Marken verwalten“ kannst du sie anwenden.</p>' +
+      submitRow('Importieren') +
+      (doc.brand ? button('pack', null, 'Markenpaket herunterladen', 'soft') : ''),
+    async ({ kit }) => {
+      if (kit.size > projectLimit) throw Error('Paket zu groß.')
+      const raw = JSON.parse(await kit.text())
+      if (raw.format !== 'CDESIGN-brand' || !raw.brand) throw Error('Kein Markenpaket.')
+      const merged = [
+        ...new Map([...(doc.fonts || []), ...(raw.fonts || [])].map((f) => [f.family, f])).values(),
+      ]
+      const imported = serialize({ ...doc, brand: raw.brand, fonts: merged })
+      if (new Blob([imported]).size > projectLimit) throw Error('Projekt zu groß.')
+      const { brand, fonts } = parseProject(imported)
+      await loadFonts(fonts)
+      ctx.change(() => Object.assign(doc, { brand, fonts }))
+      await put('brand:' + brand.name, brand)
+    },
+  )
+  if (doc.brand)
+    $('[data-act=pack]').onclick = () =>
+      download(
+        new Blob([JSON.stringify({ format: 'CDESIGN-brand', brand: doc.brand, fonts: doc.fonts || [] })], {
+          type: 'application/json',
+        }),
+        doc.brand.name + '.brand.json',
+      )
+}

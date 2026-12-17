@@ -17,7 +17,7 @@ Lade das Repository herunter, wechsle in seinen Ordner und installiere mit Node.
 }
 ```
 
-Der Client startet den Server. Zum manuellen Start eignet sich `npm run --silent mcp`. Der Prozess wartet dann auf MCP-Nachrichten. Mit `npm test` prüft ein echter SDK-Client die Verbindung und alle vier Werkzeuge.
+Der Client startet den Server. Zum manuellen Start eignet sich `npm run --silent mcp`. Der Prozess wartet dann auf MCP-Nachrichten. Mit `MCP_RENDER=1 npm test` prüft ein SDK-Client die Verbindung und alle neun Werkzeuge. Für Vorschau und Export ist Chrome oder ein installiertes Playwright Chromium erforderlich.
 
 ## Arbeitsabläufe
 
@@ -27,6 +27,13 @@ Der Client startet den Server. Zum manuellen Start eignet sich `npm run --silent
 | `fill_template` | Vorlage anhand des Slugs befüllen. Den Inhalt von `project` als Datei mit der Endung `.cdesign.json` speichern und im Editor öffnen. |
 | `design` | Aus Titel und optionaler zweiter Zeile einen strukturierten Entwurf und einen Vorschau-Link erzeugen. |
 | `review_draft` | Schritte des Entwurfs nach einer Änderung erneut anwenden, Hinweise prüfen und eine neue Vorschau öffnen. |
+| `inspect_project` | Projektobjekt unter `project` übergeben und Seiten, Ebenen und Designhinweise erhalten. |
+| `edit_project` | Über `changes` eine Liste von Änderungen mit `page`, `id` und `set` übergeben. Gibt Projekt und Rückgängig-Stand zurück. |
+| `undo_project` | Mit `undo` den vorherigen Stand als Projekt wiederherstellen. |
+| `preview_project` | Eine sichtbare Seite als PNG in einem isolierten Offline-Browser rendern. |
+| `export_project` | Das Projekt als PNG, JPEG, WebP, SVG, Bild-PDF, Vektor-PDF oder PPTX im Feld `data` als Base64 ausgeben. |
+
+Die Seitennummer beginnt bei 0. Das Limit für bestehende Projekte beträgt im MCP-Server 12 MB, für gerenderte Antworten 8 MB. Der Server liest das übergebene Projektobjekt. Der Client übernimmt das Speichern. Ein Änderungsbeispiel ist `{"page":0,"id":"titel","set":{"text":"NOVA"}}`.
 
 Beispiel für einen Auftrag an den verbundenen Assistenten
 

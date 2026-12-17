@@ -132,8 +132,13 @@ export function toolPanel(key = tool) {
     items
       .map(([action, ic, title]) => button('studio:' + action, ic, title, 'outline studio-action', true))
       .join('')
+  const more = (action, title, ic = 'Plus') =>
+    button('pro:' + action, ic, title, 'outline studio-action', true)
   const list = {
     business: () =>
+      more('projects', 'Meine Projekte', 'FolderOpen') +
+      more('team', 'Team & Kommentare', 'Group') +
+      more('qr', 'QR-Code erstellen', 'Scan') +
       '<h3>Daten einfügen</h3>' +
       actions([
         ['table', 'Table2', 'Tabelle'],
@@ -145,6 +150,8 @@ export function toolPanel(key = tool) {
         ['series', 'FileSpreadsheet', 'Serie aus CSV'],
         ['versions', 'History', 'Versionen & Vorlagen'],
       ]) +
+      more('kits', 'Markenpakete', 'Palette') +
+      more('plugins', 'Erweiterungen', 'PanelsTopLeft') +
       '<h3>Layout</h3>' +
       actions([
         ['layout', 'Ruler', 'Raster & Hilfslinien'],
@@ -152,6 +159,10 @@ export function toolPanel(key = tool) {
       ]),
     motion: () =>
       button('studio:media', 'Upload', 'Video oder Audio', 'primary', true) +
+      more('timeline', 'Zeitleiste & Musik', 'Music') +
+      more('voice', 'Sprachaufnahme', 'PlayCircle') +
+      more('present', 'Referentenansicht', 'NotebookPen') +
+      more('assets', 'Medienbibliothek', 'ImageIcon') +
       '<p>Füge eine Datei von deinem Gerät hinzu. Wähle eine Ebene, um Start, Ende und Lautstärke einzustellen.</p><h3>Bewegung</h3>' +
       actions([
         ['auto', 'WandSparkles', 'Seite animieren'],
@@ -163,21 +174,30 @@ export function toolPanel(key = tool) {
       '<p>Unter „Exportieren“ kannst du deine Seiten als Film mit Ton herunterladen.</p>',
     assist: () =>
       button('studio:ai', 'Sparkles', 'Design entwerfen', 'primary', true) +
+      more('editAI', 'Design bearbeiten', 'WandSparkles') +
+      more('translate', 'Design übersetzen', 'Type') +
+      more('generate', 'Bild, Grafik oder Video', 'Sparkles') +
+      more('vision', 'Freistellen & Text erkennen', 'ImageIcon') +
       '<p>Beschreibe dein Motiv. Prüfe den Vorschlag und bearbeite anschließend jede Ebene.</p><h3>Entwürfe</h3>' +
       actions([
         ['draft', 'FileJson', 'OpenTempl & MCP'],
         ['check', 'ClipboardCheck', 'Designcheck'],
         ['versions', 'History', 'Versionen & Vorlagen'],
       ]),
-    elements: () => `<h3>Formen</h3><div class="grid three">${Object.entries(shapes)
-      .map(([k, ic]) => tile('add:' + k, types[k] || 'Pfeil', icon(ic)))
-      .join('')}</div>
+    elements: () =>
+      more('path', 'Bézierpfad zeichnen', 'PenTool') +
+      more('qr', 'QR-Code erstellen', 'Scan') +
+      `<h3>Formen</h3><div class="grid three">${Object.entries(shapes)
+        .map(([k, ic]) => tile('add:' + k, types[k] || 'Pfeil', icon(ic)))
+        .join('')}</div>
       <h3>Grafiken</h3><div class="grid three">${GRAPHICS.map((g, i) => tile('graphic:' + i, g.name, `<svg viewBox="0 0 100 100"><path d="${g.path}" fill="currentColor"/></svg>`)).join('')}</div>
       <h3>Sticker</h3><div class="grid three">${STICKER_GROUPS.flatMap((g) => g.emojis)
         .map((e) => tile('emoji:' + e, e, `<span style="font-size:26px">${e}</span>`))
         .join('')}</div>`,
     text: () =>
       button('add:text', 'Plus', 'Text hinzufügen', 'primary', true) +
+      more('fonts', 'Eigene Schriften', 'Type') +
+      more('find', 'Suchen & Ersetzen', 'Search') +
       '<h3>Schriftstile</h3>' +
       ['Titel', 'Untertitel', 'Fließtext', 'Editorial', 'Notiz', 'Poster', 'Code']
         .map(
@@ -187,7 +207,10 @@ export function toolPanel(key = tool) {
         .join(''),
     image: () =>
       button('image', 'Upload', 'Bild einfügen', 'primary', true) +
-      '<p>Ziehe ein Bild auf die Seite oder füge es aus der Zwischenablage ein.</p><p class="muted">PNG, JPEG oder WebP · bis 20 MB. Die Bilddaten bleiben auf deinem Gerät.</p>',
+      more('assets', 'Medienbibliothek', 'FolderOpen') +
+      more('photo', 'Fotowerkzeuge', 'ImageIcon') +
+      more('vision', 'Freistellen & Text erkennen', 'Sparkles') +
+      '<p>Ziehe ein Bild auf die Seite oder füge es aus der Zwischenablage ein.</p><p class="muted">PNG, JPEG, WebP, GIF oder SVG · bis 20 MB. Die Bilddaten bleiben auf deinem Gerät.</p>',
     models: () =>
       '<div class="grid">' +
       Object.entries(forms)

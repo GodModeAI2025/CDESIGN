@@ -1148,3 +1148,151 @@ dialog .field {
   max-height: 80dvh;
   overflow-y: auto;
 }
+
+#live {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  z-index: 5;
+  box-shadow: 0 4px 16px #211d3220;
+}
+.release {
+  font-size: 10px;
+  letter-spacing: 0.03em;
+  color: var(--accent);
+  background: var(--soft);
+  border-radius: 6px;
+  padding: 4px 5px;
+}
+#workspace-status {
+  color: var(--accent);
+  font-size: 12px;
+}
+#workspace-status span {
+  min-width: 65px;
+}
+#page-name {
+  max-width: 60%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#recovery {
+  position: absolute;
+  z-index: 4;
+  bottom: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 95%;
+  background: white;
+  border-radius: 12px;
+  padding: 7px 10px 7px 14px;
+  box-shadow: 0 6px 26px #22193921;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(195px, 100%), 1fr));
+  gap: 12px;
+}
+.cards article,
+.page-card,
+.track,
+.chat {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid var(--line);
+  padding: 12px;
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+.cards article[hidden] {
+  display: none;
+}
+.cards img,
+.demo canvas,
+.demo img {
+  max-width: 100%;
+  height: 136px;
+  object-fit: contain;
+  background: var(--bg);
+  border-radius: 8px;
+}
+.cards small,
+.track small,
+.chat small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.cards .row {
+  margin-top: auto;
+}
+.demo {
+  text-align: center;
+  background: var(--bg);
+  padding: 12px;
+  border-radius: 12px;
+}
+.demo canvas {
+  height: auto;
+  max-height: 36vh;
+}
+#modal .page-card {
+  gap: 4px;
+  padding: 6px;
+}
+.page-card .row {
+  justify-content: center;
+  gap: 0;
+}
+.page-card button {
+  min-width: 0;
+}
+#modal .page-card input {
+  max-width: 100%;
+  font-size: 12px;
+}
+.pro-canvas {
+  display: block;
+  width: 100%;
+  max-height: 52vh;
+  object-fit: contain;
+  touch-action: none;
+  cursor: crosshair;
+  background: #f6f4fb;
+  border-radius: 9px;
+}
+.pro-scroll {
+  overflow: auto;
+  max-height: 45vh;
+}
+.pro-scroll input {
+  min-width: 95px;
+  max-width: 145px;
+}
+.track canvas {
+  width: 100%;
+  height: 54px;
+}
+#modal progress {
+  width: 100%;
+}
+@media (max-width: 1220px) {
+  #workspace-status span {
+    display: none;
+  }
+}
+@media (max-width: 850px) {
+  .release,
+  #workspace-status {
+    display: none;
+  }
+  .grid.three:has(.page-card) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

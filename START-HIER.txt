@@ -1,4 +1,4 @@
-CDESIGN
+CDESIGN 3.0
 Grafikeditor für den Browser
 https://godmodeai2025.github.io/CDESIGN/
 
@@ -25,12 +25,14 @@ Auf kleinen Bildschirmen findest du die Werkzeuge unten und die
 Eigenschaften oben rechts. Über „Datei → Neues Design“ startest du leer.
 
 Speichere dein Projekt vor dem Schließen oder Neuladen.
-CDESIGN speichert keine Entwürfe automatisch. Über „Datei → Projekt öffnen“
+Unter „Meine Projekte“ liegen automatisch gespeicherte Arbeitskopien.
+Die Autosicherung lässt sich dort abschalten. Über „Datei → Öffnen“
 lädst du die heruntergeladene Datei mit der Endung .cdesign.json wieder.
 
 Optional startet npm start im Projektordner einen lokalen Node.js-Server
 auf http://127.0.0.1:4173. Mit Strg+C beendest du ihn.
 
+VERSION-3.md zeigt die neuen Werkzeuge, KI-Optionen und Grenzen der Importe.
 README.md erklärt die Bedienung und die Exportformate.
 ARCHITEKTUR.md beschreibt Aufbau, Datenfluss und Herkunft.
 TESTS.md enthält die Prüfungen und ihre Grenzen.

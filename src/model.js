@@ -13,6 +13,29 @@ export const formats = [
   ['Visitenkarte', 1050, 600],
   ['Banner', 1584, 396],
 ]
+export const blends = [
+  'source-over',
+  'multiply',
+  'screen',
+  'overlay',
+  'darken',
+  'lighten',
+  'color-dodge',
+  'color-burn',
+  'hard-light',
+  'soft-light',
+  'difference',
+  'exclusion',
+  'hue',
+  'saturation',
+  'color',
+  'luminosity',
+]
+export function visibleDoc(doc) {
+  const pages = doc.pages.filter((p) => !p.hidden)
+  if (!pages.length) throw Error('Blende mindestens eine Seite ein.')
+  return { ...doc, pages }
+}
 export const types = {
   text: 'Text',
   rect: 'Rechteck',
@@ -40,7 +63,7 @@ export function cloneElement(e) {
   if (e.shadow) copy.shadow = { ...e.shadow }
   if (e.fillGradient) copy.fillGradient = { ...e.fillGradient }
   if (e.points) copy.points = e.points.slice()
-  for (const key of ['cells', 'colWidths', 'labels', 'series', 'animation'])
+  for (const key of ['cells', 'colWidths', 'labels', 'series', 'animation', 'runs'])
     if (e[key]) copy[key] = structuredClone(e[key])
   return copy
 }
@@ -124,26 +147,23 @@ const gradient = (g) =>
   between(g.angle, -360, 360)
 const string = (v, n) => typeof v === 'string' && v.length <= n
 const booleanKeys =
-  'visible locked bold italic underline strike uppercase dashed arrowStart arrowEnd flipH flipV smooth showGrid showValues showLegend loop'.split(
+  'soundtrack visible locked bold italic underline strike uppercase dashed arrowStart arrowEnd flipH flipV smooth showGrid showValues showLegend loop'.split(
     ' ',
   )
 const numberKeys =
-  'rotation x y width height fontSize strokeWidth cornerRadius radius naturalWidth naturalHeight sides numPoints innerRatio lineHeight letterSpacing opacity tilt turn roll brightness saturation contrast filterIntensity curve cropZoom cropX cropY cutout rows cols rowHeight borderWidth hole duration volume trimStart trimEnd'.split(
+  'fadeOut rotation x y width height fontSize strokeWidth cornerRadius radius naturalWidth naturalHeight sides numPoints innerRatio lineHeight letterSpacing opacity tilt turn roll brightness saturation contrast filterIntensity curve cropZoom cropX cropY cutout rows cols rowHeight borderWidth hole duration volume trimStart trimEnd'.split(
     ' ',
   )
 const allowed = new Set([
   ...booleanKeys,
   ...numberKeys,
-  ...'type id shadow name text char pathData fontFamily fill stroke align kind palette finish fillGradient points src filter mask groupId effect effectColor fieldName alt animation labels series cells colWidths borderColor headerFill headerTextColor textColor barMode'.split(
+  ...'blend runs type id shadow name text char pathData fontFamily fill stroke align kind palette finish fillGradient points src filter mask groupId effect effectColor fieldName alt animation labels series cells colWidths borderColor headerFill headerTextColor textColor barMode'.split(
     ' ',
   ),
 ])
 function validateElement(e) {
   check(
-    typeof e.type === 'string' &&
-      Object.hasOwn(types, e.type) &&
-      string(e.id, 128) &&
-      /^[\w-]+$/.test(e.id),
+    typeof e.type === 'string' && Object.hasOwn(types, e.type) && string(e.id, 128) && /^[\w-]+$/.test(e.id),
   )
   for (const key of Object.keys(e)) check(allowed.has(key))
   for (const k of numberKeys) if (k in e) check(between(e[k], -100000, 100000))
@@ -156,6 +176,26 @@ function validateElement(e) {
       [e.x, e.y, e.rotation].every(Number.isFinite),
   )
   check(typeof e.visible === 'boolean' && typeof e.locked === 'boolean')
+  if (e.soundtrack !== undefined) check(e.type === 'audio')
+  if (e.fadeOut !== undefined) check(['audio', 'video'].includes(e.type) && between(e.fadeOut, 0, 60))
+  if (e.blend !== undefined) check(blends.includes(e.blend))
+  if (e.runs !== undefined)
+    check(
+      e.type === 'text' &&
+        Array.isArray(e.runs) &&
+        e.runs.length <= 100 &&
+        e.runs.every(
+          (r) =>
+            Number.isInteger(r.start) &&
+            Number.isInteger(r.end) &&
+            r.start >= 0 &&
+            r.start < r.end &&
+            r.end <= 50000 &&
+            paint(r.fill) &&
+            typeof r.bold === 'boolean' &&
+            typeof r.italic === 'boolean',
+        ),
+    )
   if (e.name !== undefined) check(string(e.name, 200))
   if (e.type !== 'table')
     for (const k of ['cells', 'colWidths', 'headerTextColor', 'headerFill', 'borderColor']) check(!(k in e))
@@ -164,9 +204,7 @@ function validateElement(e) {
   if (e.groupId !== undefined) check(string(e.groupId, 128) && /^[\w-]+$/.test(e.groupId))
   if (e.fieldName !== undefined)
     check(
-      ['image', 'text'].includes(e.type) &&
-        string(e.fieldName, 48) &&
-        /^[a-z][a-z0-9_]*$/.test(e.fieldName),
+      ['image', 'text'].includes(e.type) && string(e.fieldName, 48) && /^[a-z][a-z0-9_]*$/.test(e.fieldName),
     )
   if (e.alt !== undefined) check(string(e.alt, 500))
   if (e.shadow) {
@@ -252,7 +290,7 @@ function validateElement(e) {
       )
     } else {
       check(
-        ['bar', 'line', 'donut'].includes(e.kind) &&
+        ['bar', 'line', 'donut', 'scatter', 'area', 'pie', 'progress'].includes(e.kind) &&
           between(e.hole, 0, 1) &&
           ['group', 'stack'].includes(e.barMode),
       )
@@ -324,7 +362,7 @@ function validateElement(e) {
 export function parseProject(json) {
   const obj = typeof json === 'string' ? JSON.parse(json) : json
   check(obj.format === 'CDESIGN' && obj.version === 1)
-  const { name, width, height, pages, slug, layout, brand } = obj.design
+  const { name, width, height, pages, slug, layout, brand, fonts, comments } = obj.design
   const images = obj.images ?? []
   check(Array.isArray(images))
   function resolveImage(e) {
@@ -340,7 +378,7 @@ export function parseProject(json) {
     name,
     width,
     height,
-    pages: pages.map(({ id, background, elements, notes, duration, transition }) => {
+    pages: pages.map(({ id, background, elements, notes, duration, transition, label, hidden }) => {
       check(
         string(id, 128) &&
           Array.isArray(elements) &&
@@ -353,6 +391,14 @@ export function parseProject(json) {
           : background.type === 'gradient' && gradient(background),
       )
       const p = { id, background, elements: elements.map(resolveImage) }
+      if (label !== undefined) {
+        check(string(label, 120))
+        p.label = label
+      }
+      if (hidden !== undefined) {
+        check(typeof hidden === 'boolean')
+        p.hidden = hidden
+      }
       if (notes !== undefined) {
         check(string(notes, 10000))
         p.notes = notes
@@ -382,6 +428,43 @@ export function parseProject(json) {
       )
     result.layout = layout
   }
+  if (comments !== undefined) {
+    check(
+      Array.isArray(comments) &&
+        comments.length <= 1000 &&
+        comments.every(
+          (c) =>
+            string(c.author, 64) &&
+            string(c.message, 2000) &&
+            string(c.page, 128) &&
+            string(c.id, 128) &&
+            Number.isFinite(c.time) &&
+            (!c.reply || string(c.reply, 128)),
+        ),
+    )
+    result.comments = comments.map(({ author, message, page, id, time, reply }) => ({
+      author,
+      message,
+      page,
+      id,
+      time,
+      reply,
+    }))
+  }
+  if (fonts !== undefined) {
+    check(
+      Array.isArray(fonts) &&
+        fonts.length <= 24 &&
+        fonts.every(
+          (f) =>
+            string(f.family, 80) &&
+            /^Local [a-z0-9 -]+$/i.test(f.family) &&
+            string(f.src, 8000000) &&
+            /^data:font\/(?:ttf|otf|woff2?);base64,[a-z0-9+/]+=*$/i.test(f.src),
+        ),
+    )
+    result.fonts = fonts.map(({ family, src }) => ({ family, src }))
+  }
   if (brand) {
     check(
       string(brand.name, 80) &&
@@ -392,6 +475,20 @@ export function parseProject(json) {
         brand.colors.every((c) => paint(c) && c !== 'transparent'),
     )
     result.brand = { name: brand.name, font: brand.font, colors: brand.colors }
+    if (brand.heading) {
+      check(string(brand.heading, 80) && /^[\w -]+$/.test(brand.heading))
+      result.brand.heading = brand.heading
+    }
+    if (brand.logos) {
+      check(
+        Array.isArray(brand.logos) &&
+          brand.logos.length <= 12 &&
+          brand.logos.every(
+            (s) => string(s, 7000000) && /^data:image\/(png|jpeg|webp);base64,[a-z0-9+/]+=*$/i.test(s),
+          ),
+      )
+      result.brand.logos = brand.logos
+    }
   }
   return result
 }

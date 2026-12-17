@@ -1,3 +1,4 @@
+import { renderProject } from './render-project.mjs'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod'
@@ -8,7 +9,7 @@ const root = fileURLToPath(new URL('../', import.meta.url))
 const { outputFiles } = await build({
   stdin: {
     contents:
-      "export * from './src/drafts.js';export * from './src/business.js';export * from './src/designs.js';export * from './src/model.js'",
+      "export * from './src/ops.js';export * from './src/drafts.js';export * from './src/business.js';export * from './src/designs.js';export * from './src/model.js'",
     resolveDir: root,
   },
   bundle: true,
@@ -20,14 +21,17 @@ const { outputFiles } = await build({
 const api = await import(
   'data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64')
 )
-const server = new McpServer({ name: 'cdesign', version: '2.0.0' })
+const server = new McpServer({ name: 'cdesign', version: '3.0.0' })
 function tool(name, description, inputSchema, run) {
   server.registerTool(
     name,
     { description, inputSchema, annotations: { readOnlyHint: true, openWorldHint: false } },
     async (args) => {
       try {
-        return { content: [{ type: 'text', text: JSON.stringify(run(args)) }] }
+        const result = await run(args)
+        if (name === 'preview_project')
+          return { content: [{ type: 'image', mimeType: 'image/png', data: result }] }
+        return { content: [{ type: 'text', text: JSON.stringify(result) }] }
       } catch (error) {
         return { isError: true, content: [{ type: 'text', text: error.message }] }
       }
@@ -86,5 +90,75 @@ tool(
     }),
   },
   ({ draft }) => preview(draft),
+)
+const project = z.record(z.string(), z.unknown())
+const page = z.number().int().min(0).max(99).default(0)
+function open(raw) {
+  const json = JSON.stringify(raw)
+  if (Buffer.byteLength(json) > 12000000) throw Error('MCP project exceeds 12 MB.')
+  return api.parseProject(json)
+}
+tool(
+  'inspect_project',
+  'Inspect pages and layers in an existing CDESIGN JSON project. Page numbers start at zero.',
+  { project },
+  ({ project }) => {
+    const d = open(project)
+    return {
+      name: d.name,
+      width: d.width,
+      height: d.height,
+      pages: d.pages.map((p, index) => ({
+        index,
+        label: p.label,
+        hidden: p.hidden,
+        notes: p.notes,
+        elements: p.elements.map(({ src, ...e }) => e),
+      })),
+      issues: api.checkDesign(d),
+    }
+  },
+)
+tool(
+  'edit_project',
+  'Apply validated changes to unlocked layers and return the new project with an undo snapshot.',
+  {
+    project,
+    changes: z
+      .array(z.object({ page, id: z.string(), set: z.record(z.string(), z.unknown()) }))
+      .min(1)
+      .max(1000),
+  },
+  ({ project, changes }) => {
+    const doc = open(project)
+    const result = api.applyOperations(doc, changes)
+    return { project: JSON.parse(api.serialize(result)), undo: JSON.parse(api.serialize(doc)) }
+  },
+)
+tool(
+  'undo_project',
+  'Restore the undo snapshot returned by edit_project.',
+  { undo: project },
+  ({ undo }) => ({ project: JSON.parse(api.serialize(open(undo))) }),
+)
+tool(
+  'preview_project',
+  'Render a visible page of an existing project as an offline PNG preview.',
+  { project, page },
+  ({ project, page }) => {
+    const doc = open(project)
+    if (!doc.pages[page] || doc.pages[page].hidden) throw Error('Select a visible page.')
+    return renderProject(api.serialize(doc), 'png', page)
+  },
+)
+tool(
+  'export_project',
+  'Render an existing design locally. Return base64 bytes. Document formats include all visible pages.',
+  { project, page, type: z.enum(['png', 'jpeg', 'webp', 'svg', 'pdf', 'vectorpdf', 'pptx']) },
+  async ({ project, page, type }) => {
+    const doc = open(project)
+    if (!doc.pages[page] || doc.pages[page].hidden) throw Error('Select a visible page.')
+    return { type, data: await renderProject(api.serialize(doc), type, page) }
+  },
 )
 await server.connect(new StdioServerTransport())

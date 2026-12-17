@@ -1,3 +1,4 @@
+import { loadFonts } from './fonts.js'
 import Konva from 'konva'
 import { elementGradientProps, gradientProps } from './canvix/editor-utils.ts'
 import { starPointsEx, polygonPoints, stretchPts } from './canvix/shapes.ts'
@@ -36,10 +37,9 @@ export function keepImages(doc) {
   for (const key of images.keys()) if (!used.has(key)) images.delete(key)
 }
 export async function prepareImages(doc) {
+  await loadFonts(doc.fonts)
   const files = new Set(
-    doc.pages.flatMap((p) =>
-      p.elements.filter((e) => ['image', 'video'].includes(e.type)).map((e) => e.src),
-    ),
+    doc.pages.flatMap((p) => p.elements.filter((e) => ['image', 'video'].includes(e.type)).map((e) => e.src)),
   )
   for (const src of files) await decode(src)
 }
@@ -58,6 +58,7 @@ export function nodeFor(e, resolution, interactive = false) {
     width: w,
     height: h,
     id: e.id,
+    globalCompositeOperation: e.blend || 'source-over',
     draggable: interactive && !e.locked,
     listening: interactive && !e.locked,
   })
@@ -123,6 +124,54 @@ export function nodeFor(e, resolution, interactive = false) {
       break
     }
     case 'text': {
+      if (e.runs?.length && !e.curve) {
+        const base = new Konva.Text({
+          text: e.text,
+          width: w,
+          fontSize: e.fontSize,
+          fontFamily: e.fontFamily,
+          fontStyle: e.bold ? 'bold' : 'normal',
+          letterSpacing: e.letterSpacing,
+        })
+        let offset = 0,
+          y = 0
+        for (const line of base.textArr) {
+          offset = Math.max(offset, e.text.indexOf(line.text, offset))
+          let x = 0
+          const parts = []
+          for (let i = 0; i < line.text.length;) {
+            const styleAt = (k) => e.runs.findLast((r) => offset + k >= r.start && offset + k < r.end) || e
+            const style = styleAt(i)
+            let j = i + 1
+            while (j < line.text.length && styleAt(j) === style) j++
+            const text = line.text.slice(i, j)
+            const t = new Konva.Text({
+              x,
+              y,
+              text: e.uppercase ? text.toUpperCase() : text,
+              fontFamily: e.fontFamily,
+              fontSize: e.fontSize,
+              lineHeight: e.lineHeight,
+              letterSpacing: e.letterSpacing,
+              fill: style.fill,
+              fontStyle: (style.bold ? 'bold ' : '') + (style.italic ? 'italic' : '') || 'normal',
+              textDecoration: e.underline ? 'underline' : '',
+            })
+            parts.push(t)
+            x += t.width()
+            i = j
+          }
+          for (const t of parts) {
+            t.x(t.x() + (w - x) * (e.align === 'center' ? 0.5 : e.align === 'right' ? 1 : 0))
+            group.add(t)
+          }
+          y += e.lineHeight * e.fontSize
+          offset += line.text.length
+        }
+        group.height(y)
+        base.destroy()
+        return group
+      }
       const arc = arcForCurve(e.curve || 0, w)
       const TextClass = arc ? Konva.TextPath : Konva.Text
       shape = new TextClass({
@@ -230,7 +279,7 @@ export function raster(doc, page, scale, transparent = false) {
   canvas.removeAttribute('style')
   return canvas
 }
-export function imageBlob(canvas, type = 'png') {
+export function imageBlob(canvas, type = 'png', quality = 0.96) {
   const mime = 'image/' + type
   return new Promise((resolve, reject) =>
     canvas.toBlob(
@@ -239,7 +288,7 @@ export function imageBlob(canvas, type = 'png') {
           ? resolve(blob)
           : reject(Error('Dieses Format oder diese Größe wird im Browser nicht unterstützt.')),
       mime,
-      0.96,
+      quality,
     ),
   )
 }
@@ -271,6 +320,9 @@ export async function pdf(doc, scale, onProgress) {
 // Flatten only the layers whose appearance the target format cannot express.
 function printLayer(e, scale) {
   if (!(
+    e.runs?.length ||
+    e.fontFamily?.startsWith('Local ') ||
+    (e.type === 'chart' && !['bar', 'line'].includes(e.kind)) ||
     e.type === 'sculpture' ||
     e.type === 'video' ||
     e.effect ||
@@ -301,7 +353,9 @@ export async function office(doc, type, scale, progress) {
   const run = type === 'pptx' ? exportDesignToPptx : exportDesignToPdf
   const pages = doc.pages.map((page) => ({
     ...page,
-    elements: page.elements.filter((e) => e.visible && e.type !== 'audio').map((e) => printLayer(e, scale)),
+    elements: page.elements.some((e) => e.blend && e.blend !== 'source-over')
+      ? [flatPage(doc, page, scale)]
+      : page.elements.filter((e) => e.visible && e.type !== 'audio').map((e) => printLayer(e, scale)),
   }))
   return (
     await run({
@@ -314,7 +368,19 @@ export async function office(doc, type, scale, progress) {
     })
   ).blob
 }
+function flatPage(doc, p, scale) {
+  const c = raster(doc, p, scale)
+  return createImageElement(c.toDataURL(), c.width, c.height, {
+    x: 0,
+    y: 0,
+    width: doc.width,
+    height: doc.height,
+    radius: 0,
+  })
+}
 export function vector(doc, page) {
+  if (page.elements.some((e) => e.blend && e.blend !== 'source-over'))
+    page = { ...page, elements: [flatPage(doc, page, 1)] }
   const elements = page.elements
     .filter((e) => e.visible && e.type !== 'audio')
     .map((e) => {

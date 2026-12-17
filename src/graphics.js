@@ -119,7 +119,74 @@ export function dataGraphic(e) {
       )
     })
   } else {
-    for (const p of chartPrimitives(e)) {
+    if (e.kind === 'progress') {
+      const row = e.height / e.labels.length
+      e.labels.forEach((v, i) => {
+        const n = e.series[0].values[i]
+        g.add(
+          new Konva.Text({
+            x: 4,
+            y: row * i,
+            text: v + ' · ' + n + ' %',
+            fontSize: Math.min(row * 0.4, e.fontSize),
+            fontFamily: e.fontFamily,
+            fill: e.textColor,
+          }),
+        )
+        for (const [w, fill] of [
+          [1, '#eae8f0'],
+          [n / 100, e.series[0].color],
+        ])
+          g.add(
+            new Konva.Rect({
+              x: 4,
+              y: row * (i + 0.48),
+              width: (e.width - 8) * w,
+              height: row * 0.3,
+              fill,
+              cornerRadius: row * 0.09,
+            }),
+          )
+      })
+      return g
+    }
+    const chart =
+      e.kind === 'scatter'
+        ? {
+            ...e,
+            series: e.series.map((s) => ({
+              ...s,
+              values: s.values.flatMap((v, i) => [Number(e.labels[i].replace(',', '.')) || 0, v]),
+            })),
+          }
+        : e.kind === 'pie'
+          ? { ...e, kind: 'donut', hole: 0 }
+          : e.kind === 'area'
+            ? { ...e, kind: 'line' }
+            : e
+    let slice = 0
+    const primitives = chartPrimitives(chart)
+    for (const p of primitives) {
+      if (e.kind === 'pie' && p.kind === 'text' && !p.text.endsWith('%')) continue
+      if (['pie', 'donut'].includes(e.kind) && p.kind === 'arc') {
+        const palette = [e.series[0].color, '#139d91', '#f27a52', '#e4b539', '#477beb', '#d44586']
+        p.fill = palette[slice++ % palette.length]
+        if (e.kind === 'pie') p.rIn = 0
+      }
+      if (e.kind === 'area' && p.kind === 'polyline') {
+        const a = p.points
+        const base =
+          primitives.find((x) => x.kind === 'line' && x.width === 1.5 && x.y1 === x.y2)?.y1 ??
+          e.height - e.fontSize * 2
+        g.add(
+          new Konva.Line({
+            points: [a[0], base, ...a, a.at(-2), base],
+            fill: p.stroke,
+            opacity: 0.32,
+            closed: true,
+          }),
+        )
+      }
       const { x, y, w, h, fill, stroke, strokeWidth } = p
       switch (p.kind) {
         case 'rect':

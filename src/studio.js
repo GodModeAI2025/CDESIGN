@@ -1,3 +1,4 @@
+import { visibleDoc } from './model.js'
 import { $, esc, button, field, options, modal, submitRow, toast } from './ui.js'
 import { parseProject, serialize, projectLimit } from './model.js'
 import { createImageElement, createShapeElement } from './canvix/types.ts'
@@ -135,7 +136,21 @@ function businessData(type, doc, old, insert, change) {
   modal(
     chart ? 'Diagramm' : 'Tabelle',
     (chart
-      ? pick('Diagrammtyp', 'kind', { bar: 'Säulen', line: 'Linien', donut: 'Ring' }, old?.kind)
+      ? pick(
+          'Diagrammtyp',
+          'kind',
+          {
+            bar: 'Säulen',
+            line: 'Linien',
+            donut: 'Ring',
+            pie: 'Kreis',
+            area: 'Fläche',
+            stack: 'Gestapelte Säulen',
+            scatter: 'XY-Punkte',
+            progress: 'Fortschritt in %',
+          },
+          old?.barMode === 'stack' ? 'stack' : old?.kind,
+        )
       : '') +
       input(
         'Akzentfarbe',
@@ -162,7 +177,11 @@ async function brandKit(doc, change) {
     font: 'Inter',
     colors: ['#191823', '#6141eb', '#fb6887', '#faf9f2'],
   }
-  let logo
+  let logos = initial.logos || [],
+    logo = logos[0]
+  const fonts = Object.fromEntries(
+    [...__FONTS__, ...(doc.fonts || []).map((f) => f.family)].map((f) => [f, f]),
+  )
   modal(
     'Marken verwalten',
     pick(
@@ -173,12 +192,15 @@ async function brandKit(doc, change) {
     ) +
       '<button id="delete-brand" class="danger" type="button" hidden>Gespeicherte Marke löschen</button>' +
       input('Markenname', 'name', initial.name, 'required maxlength="80"') +
-      pick('Schrift', 'font', Object.fromEntries(__FONTS__.map((f) => [f, f])), initial.font) +
+      pick('Fließtext', 'font', fonts, initial.font) +
+      pick('Überschriften', 'heading', fonts, initial.heading || initial.font) +
       row(...initial.colors.map((c, i) => input('Farbe ' + (i + 1), 'c' + i, c, 'type="color"'))) +
       field(
-        'Optionales Logo',
-        '<input type="file" id="brand-logo" accept="image/png,image/jpeg,image/webp"><img hidden id="logo-view" alt="Markenlogo" style="max-width:100%;max-height:70px">',
+        'Logos hinzufügen',
+        '<input type="file" multiple id="brand-logo" accept="image/png,image/jpeg,image/webp"><img hidden id="logo-view" alt="Markenlogo" style="max-width:100%;max-height:70px">',
       ) +
+      pick('Aktives Logo', 'logoIndex', {}, '') +
+      button('discardLogo', null, 'Logo aus Paket entfernen', 'outline') +
       check('Logo auf jeder Seite als Bild einfügen', 'addLogo', false) +
       check('Farben und Schrift auf alle Seiten anwenden', 'apply', true) +
       '<p>Die Zuordnung folgt der Helligkeit. Gesperrte Ebenen bleiben erhalten. Gleiche Markennamen aktualisieren die gespeicherte Marke.</p>' +
@@ -187,16 +209,19 @@ async function brandKit(doc, change) {
       const brand = {
         name: data.name.trim(),
         font: data.font,
+        heading: data.heading,
+        logos: [...logos],
         colors: [0, 1, 2, 3].map((i) => data['c' + i]),
       }
       if (!brand.name) throw Error('Markenname fehlt.')
-      const file = $('#brand-logo').files[0]
-      if (file) {
+      for (const file of $('#brand-logo').files) {
         if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 5000000)
           throw Error('Bitte ein Logo als PNG, JPG oder WebP bis 5 MB wählen.')
         logo = await dataUrl(file)
         await decode(logo)
+        brand.logos.push(logo)
       }
+      if (brand.logos.length > 12) throw Error('Maximal 12 Logos.')
       if (data.addLogo && !logo) throw Error('Bitte zuerst ein Logo wählen.')
       const next = structuredClone(doc)
       if (data.apply) applyBrand(next, brand)
@@ -226,6 +251,23 @@ async function brandKit(doc, change) {
     },
   )
   const form = $('#modal form')
+  const refresh = () => {
+    form.elements.logoIndex.innerHTML = options(
+      Object.fromEntries(logos.map((_, i) => [i, 'Logo ' + (i + 1)])),
+      0,
+    )
+    form.elements.logoIndex.onchange = () => {
+      logo = logos[+form.elements.logoIndex.value]
+      $('#logo-view').hidden = !logo
+      if (logo) $('#logo-view').src = logo
+    }
+    form.elements.logoIndex.onchange()
+  }
+  $('[data-act=discardLogo]').onclick = () => {
+    logos = logos.filter((_, i) => i !== +form.elements.logoIndex.value)
+    refresh()
+  }
+  refresh()
   const del = $('#delete-brand')
   del.onclick = async () => {
     const key = form.elements.saved.value
@@ -237,7 +279,9 @@ async function brandKit(doc, change) {
   }
   form.elements.saved.onchange = async (ev) => {
     const b = ev.target.value ? await storeItem('get', ev.target.value) : initial
-    logo = b.logo
+    logos = b.logos || (b.logo ? [b.logo] : [])
+    refresh()
+    form.elements.heading.value = b.heading || b.font
     del.hidden = !ev.target.value
     $('#brand-logo').value = ''
     $('#logo-view').hidden = !logo
@@ -259,12 +303,7 @@ async function versions(doc, replace) {
     async (data) => {
       assertSize(doc)
       const key =
-        'doc:' +
-        new Date().toISOString() +
-        ':' +
-        (data.template ? 'Vorlage' : 'Version') +
-        ' · ' +
-        data.label
+        'doc:' + new Date().toISOString() + ':' + (data.template ? 'Vorlage' : 'Version') + ' · ' + data.label
       await storeItem('put', key, serialize(doc))
       toast('Lokale Kopie gespeichert.')
     },
@@ -523,10 +562,7 @@ export function studio(action, { history, change, insert, replace, select, curre
         check('Schatten aktiv', 'enabled', s.enabled ?? false) +
           input('Farbe', 'color', s.color, 'type="color"') +
           num('Weichzeichnung', 'blur', s.blur, 0, 500) +
-          row(
-            num('Versatz X', 'x', s.offsetX, -1000, 1000),
-            num('Versatz Y', 'y', s.offsetY, -1000, 1000),
-          ) +
+          row(num('Versatz X', 'x', s.offsetX, -1000, 1000), num('Versatz Y', 'y', s.offsetY, -1000, 1000)) +
           submitRow('Übernehmen'),
         (data) =>
           patch({
@@ -557,9 +593,7 @@ export function studio(action, { history, change, insert, replace, select, curre
         (d) => {
           const duration = d.end - d.start
           if (duration <= 0 || (d.match && (duration < 0.2 || duration > 300)))
-            throw Error(
-              'Der Anfang muss vor dem Ende liegen. Die Seitendauer beträgt 0,2 bis 300 Sekunden.',
-            )
+            throw Error('Der Anfang muss vor dem Ende liegen. Die Seitendauer beträgt 0,2 bis 300 Sekunden.')
           change(() => {
             Object.assign(e, {
               trimStart: +d.start,
@@ -681,7 +715,7 @@ export function studio(action, { history, change, insert, replace, select, curre
         retry.disabled = true
         try {
           await play(
-            doc,
+            visibleDoc(doc),
             screen,
             controller.signal,
             (t, total) => (status.textContent = t.toFixed(1) + ' / ' + total.toFixed(1) + ' s'),

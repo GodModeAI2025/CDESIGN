@@ -1,4 +1,4 @@
-# CDESIGN
+# CDESIGN 3.0
 
 **[CDESIGN öffnen](https://godmodeai2025.github.io/CDESIGN/) · [Einzeldatei](index.html) · [Schnellstart](START-HIER.txt) · [Architektur](ARCHITEKTUR.md) · [Tests](TESTS.md)**
 
@@ -6,15 +6,19 @@
 
 ![CDESIGN mit dem Festivalplakat NOVA, Vorlagen und Ebenen](CDESIGN-Vorschau.png)
 
+**[Alle Neuerungen in Version 3.0](VERSION-3.md)**
+
+Unter **Datei → Meine Projekte** findest du deine letzten Entwürfe. **Öffnen** unterstützt zusätzlich PDF, PPTX und SVG. Die neuen Werkzeuge umfassen eigene Schriften, Bézierkurven, QR-Codes, Mischmodi, Markenpakete, Zellenbearbeitung, Audiozeitleiste und Referentenansicht. Die [Anleitung](VERSION-3.md) beschreibt auch die optionale Direktverbindung, KI-Dienste und Plugins.
+
 ## Vom Entwurf zur Datei
 
 1. **Starten.** Wähle eine Vorlage oder öffne **Datei → Neues Design**. Ein Vorlagenwechsel ersetzt das aktuelle Projekt im Tab. Mit **Rückgängig** lässt es sich zurückholen.
 2. **Gestalten.** Ziehe Elemente auf der Seite, skaliere sie an den Eckgriffen und drehe sie am oberen Griff. Doppelklicke auf einen Text, um ihn zu bearbeiten. Wähle auf einem kleinen Bildschirm ein Element und tippe auf **Eigenschaften**.
 3. **Organisieren.** Ziehe die Ebenen in die gewünschte Reihenfolge oder verwende die Pfeile in den Eigenschaften. Über das Auge und das Schloss kannst du Ebenen ausblenden und sperren. Die Seitennummer unten öffnet die Übersicht.
-4. **Sichern.** Wähle **Datei → Projekt speichern**, bevor du die Seite neu lädst oder schließt. Bewahre die heruntergeladene `.cdesign.json` auf. Sie enthält alle Seiten, eingebetteten Bilder, Texte, Ebenen und 3D-Einstellungen. **Datei → Projekt öffnen** lädt die Datei wieder.
+4. **Sichern.** Wähle **Datei → Projekt speichern**, bevor du die Seite neu lädst oder schließt. Bewahre die heruntergeladene `.cdesign.json` auf. Sie enthält alle Seiten, eingebetteten Bilder, Texte, Ebenen und 3D-Einstellungen. **Datei → Öffnen** lädt die Datei wieder.
 5. **Ausgeben.** Nutze **Vorschau** zum Durchblättern und **Exportieren** für die Ausgabe.
 
-Es gibt keine automatische Speicherung. Ein Browser kann Downloads blockieren oder nach einem Speicherort fragen. Kontrolliere vor dem Schließen, dass die Projektdatei auf deinem Gerät liegt.
+Der Browser speichert nach Änderungen automatisch lokale Arbeitskopien. Unter **Meine Projekte** lässt sich die Funktion ausschalten. Ein Browser kann Downloads blockieren oder nach einem Speicherort fragen. Kontrolliere vor dem Schließen, dass die Projektdatei auf deinem Gerät liegt.
 
 ## Werkzeuge
 
@@ -42,9 +46,12 @@ Es gibt keine automatische Speicherung. Ein Browser kann Downloads blockieren od
 | Bild-PDF | Alle Seiten | Eine JPEG-Abbildung pro Seite. Texte und Formen sind Teil des Bildes. Die Seitengröße folgt 96 Pixeln pro Zoll. |
 | Vektor-PDF | Alle Seiten | Durchsuchbarer Text mit eingebetteten Schriftteilen und Vektorformen, soweit darstellbar. |
 | PowerPoint | Alle Seiten | Bearbeitbare Standardtexte und Formen, Sprechnotizen und unterstützte Animationen. Tabellen, Diagramme und komplexe Effekte können als Bilder erscheinen. |
-| Film | Alle Seiten | Aufnahme in Echtzeit mit Ton. Je nach Browser WebM oder MP4 bis 1.440 Pixel Kantenlänge. Tab im Vordergrund lassen. |
+| ZIP | Sichtbare Seiten nach Wahl | Einzeldateien als PNG, JPG, WebP oder SVG. |
+| Druck-PDF | Sichtbare Seiten nach Wahl | 300 dpi, Beschnitt und Schnittmarken in RGB. |
+| Animiertes GIF | Sichtbare Seiten nach Wahl | Abmessungen und Bildrate wählbar. |
+| Film | Sichtbare Seiten nach Wahl | Aufnahme in Echtzeit mit Ton. Je nach Browser WebM oder MP4 bis 1.440 Pixel Kantenlänge. Tab im Vordergrund lassen. |
 
-3D-Objekte, gebogene oder effektbehaftete Texte und bearbeitete Fotos können als Pixelgrafiken eingebettet werden. Dokumentformate zeigen Videos als Standbild. Für bewegte Bilder und Ton wähle den Filmexport.
+Ausgeblendete Seiten bleiben in der Projektdatei erhalten. Bei mehrseitigen Ausgaben lässt sich ein Seitenbereich wählen. 3D-Objekte, gebogene oder effektbehaftete Texte und bearbeitete Fotos können als Pixelgrafiken eingebettet werden. Dokumentformate zeigen Videos als Standbild. Für bewegte Bilder und Ton wähle den Filmexport.
 
 ## Von einer Vorlage zur Serie
 
@@ -71,6 +78,7 @@ Verwende auf dem Mac ⌘ und unter Windows oder Linux Strg.
 | ⌘/Strg + Z oder ⇧ + ⌘/Strg + Z | Rückgängig oder wiederholen |
 | ⌘/Strg + A | Alle sichtbaren, entsperrten Grafikebenen auswählen |
 | ⌘/Strg + G oder ⇧ + ⌘/Strg + G | Gruppieren oder Gruppe auflösen |
+| ⌘/Strg + F | Texte suchen und ersetzen |
 | ⌘/Strg + D | Auswahl duplizieren |
 | T | Text einfügen |
 | Pfeiltasten | Auswahl um 1 Pixel verschieben, mit ⇧ um 10 Pixel |
@@ -102,6 +110,6 @@ Die [Browserprüfung](TESTS.md) läuft mit Playwright. Die Anwendung selbst ben�
 
 CDESIGN verwendet ausgewählte Module und Vorlagen aus [Canvix](https://github.com/mir-ashiq/canvix/tree/f9ea9caf96d91226b4049f6e168d8aaa1ef2d0fa). Die Einzeldatei, die deutsche Bedienung, die visuelle Gestaltung und die Dokumentation orientieren sich an [Echo](https://github.com/GodModeAI2025/Echo/tree/32fe15268be52aaa821bb3483c2ca942536b23c1). Die englischen Namen und Beispieltexte der Canvix-Vorlagen bleiben erhalten.
 
-Das [Entwurfsformat von OpenTempl](https://github.com/noah-thing/opentempl/blob/015064f1005e63563f73ebe0dfbeb84d90439bcc/mcp/recipe.ts) verbindet Editor und MCP. Der Designcheck orientiert sich an OpenTempl. Benannte Felder, Textanpassung und Farbzuordnung nach Helligkeit folgen Ideen aus [OpenDesign](https://github.com/clawnify/OpenDesign/tree/827839e2a977bcd783c42c2b0f770b5c95bab6b9/src). CDESIGN arbeitet ohne Benutzerkonto und ohne Synchronisierung. Ein vollständiger Import fremder Datenbanken oder Vorlagenpakete ist nicht vorgesehen.
+Das [Entwurfsformat von OpenTempl](https://github.com/noah-thing/opentempl/blob/015064f1005e63563f73ebe0dfbeb84d90439bcc/mcp/recipe.ts) verbindet Editor und MCP. Der Designcheck orientiert sich an OpenTempl. Benannte Felder, Textanpassung und Farbzuordnung nach Helligkeit folgen Ideen aus [OpenDesign](https://github.com/clawnify/OpenDesign/tree/827839e2a977bcd783c42c2b0f770b5c95bab6b9/src). CDESIGN arbeitet ohne Benutzerkonto. Der Projektaustausch zwischen Browsern startet nur in einer ausdrücklich eingerichteten Sitzung. Ein vollständiger Import fremder Datenbanken oder Vorlagenpakete ist nicht vorgesehen.
 
 Die Lizenzen findest du unter [CDESIGN](LICENSE), [Canvix](src/canvix/LICENSE), [OpenTempl](src/opentempl/LICENSE) und in der Einzeldatei unter **Hilfe → Quellen und Lizenzen**.

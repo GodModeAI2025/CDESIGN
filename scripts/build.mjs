@@ -13,7 +13,12 @@ const faces = [],
   fonts = []
 for (const [id, version] of Object.entries(dependencies).sort()) {
   const dir = 'node_modules/' + id
-  licenses.push(id + ' ' + version + '\n' + load(dir + '/LICENSE'))
+  const license = ['LICENSE', 'LICENSE.txt', 'LICENSE.md'].find((f) => existsSync(dir + '/' + f))
+  const terms =
+    id === 'qrcode-generator'
+      ? load('src/canvix/LICENSE').replace('2026 Ashiq Hussain Mir', '2009 Kazuhiko Arase')
+      : load(dir + '/' + license)
+  licenses.push(id + ' ' + version + '\n' + terms)
   if (!id.startsWith('@fontsource')) continue
   const meta = JSON.parse(load(dir + '/metadata.json'))
   fonts.push(meta.family)
@@ -36,6 +41,7 @@ const {
   outputFiles: [js],
 } = await build({
   ...shared,
+  logOverride: { 'empty-import-meta': 'silent' },
   entryPoints: ['src/app.js'],
   alias: { '@/lib': resolve('src/canvix') },
   define: { __FONTS__: JSON.stringify(fonts.sort()) },

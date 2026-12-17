@@ -11,7 +11,7 @@ export function filmSize(doc) {
   const ratio = Math.min(1, 1440 / Math.max(doc.width, doc.height))
   return [doc.width, doc.height].map((n) => Math.max(2, Math.round((n * ratio) / 2) * 2))
 }
-export async function play(doc, screen, signal, progress, record = false) {
+export async function play(doc, screen, signal, progress, record = false, silent = false) {
   const type = recorderType()
   if (record && (!type || !screen.captureStream))
     throw Error('Dieser Browser unterstützt keine Filmaufnahme.')
@@ -23,7 +23,9 @@ export async function play(doc, screen, signal, progress, record = false) {
   const media = doc.pages.flatMap((p) =>
     p.elements.filter((e) => e.visible && ['audio', 'video'].includes(e.type)),
   )
-  const audio = media.some((e) => e.volume > 0) ? new AudioContext() : null
+  const audio = !silent && media.some((e) => e.volume > 0) ? new AudioContext() : null
+  const gains = new Map(),
+    music = media.filter((e) => e.soundtrack)
   const clips = new Map(),
     parts = []
   let recorder, stream, done, content
@@ -38,6 +40,7 @@ export async function play(doc, screen, signal, progress, record = false) {
         const source = audio.createMediaElementSource(clip),
           gain = audio.createGain()
         gain.gain.value = e.volume
+        gains.set(e, gain)
         source.connect(gain)
         gain.connect(output)
       } else clip.muted = true
@@ -57,6 +60,7 @@ export async function play(doc, screen, signal, progress, record = false) {
     }
     let elapsed = 0,
       previous
+    for (const e of music) await clips.get(e).play()
     for (const [i, page] of doc.pages.entries()) {
       signal.throwIfAborted()
       const duration = page.duration || 4,
@@ -65,7 +69,7 @@ export async function play(doc, screen, signal, progress, record = false) {
       content = scene.content
       const layers = []
       for (const e of page.elements) {
-        if (!e.visible) continue
+        if (!e.visible || e.soundtrack) continue
         const n = scene.nodes.get(e.id),
           clip = clips.get(e)
         if (clip) {
@@ -82,7 +86,17 @@ export async function play(doc, screen, signal, progress, record = false) {
             signal.throwIfAborted()
             if (record && recorder.state === 'inactive') throw Error('Aufnahme unterbrochen.')
             const t = Math.max(0, (now - start) / 1000)
-            for (const { e, n, clip, x, y } of layers) {
+            for (const { e, n, clip, x, y } of [
+              ...layers,
+              ...music.map((e) => ({ e, clip: clips.get(e) })),
+            ]) {
+              if (clip && e.fadeOut && gains.has(e)) {
+                const left = Math.min(
+                  e.loop ? Infinity : e.trimEnd - clip.currentTime,
+                  (e.soundtrack ? total - elapsed : duration) - t,
+                )
+                gains.get(e).gain.value = e.volume * Math.max(0, Math.min(1, left / e.fadeOut))
+              }
               if (clip && clip.currentTime >= e.trimEnd - 0.01) {
                 if (e.loop) {
                   clip.currentTime = e.trimStart

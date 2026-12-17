@@ -40,7 +40,8 @@ export function applyBrand(doc, brand) {
       collect(e.fillGradient)
       e.cells?.forEach(collect)
       e.series?.forEach(collect)
-      if (e.fontFamily) e.fontFamily = brand.font
+      if (e.fontFamily)
+        e.fontFamily = brand.heading && (e.bold || e.fontSize > doc.width * 0.05) ? brand.heading : brand.font
     }
   }
   const rank = (a, b) => luminance(a) - luminance(b)
@@ -109,17 +110,16 @@ export function dataElement(type, doc, text, kind, accent, old) {
       cells: rows.flat().map((text) => ({ text })),
     })
   }
-  if (
-    cols < 2 ||
-    cols > 7 ||
-    rows.length < 2 ||
-    rows.length > 25 ||
-    rows.flat().some((s) => s.length > 120)
-  )
+  if (cols < 2 || cols > 7 || rows.length < 2 || rows.length > 25 || rows.flat().some((s) => s.length > 120))
     throw Error('Benötigt werden eine Kopfzeile, 1 bis 24 Zeilen und 1 bis 6 Zahlenreihen.')
-  if (kind === 'line' && rows.length < 3)
+  if (['line', 'area', 'scatter'].includes(kind) && rows.length < 3)
     throw Error('Ein Liniendiagramm benötigt mindestens zwei Datenpunkte.')
-  if (kind === 'donut' && cols !== 2)
+  if (
+    kind === 'scatter' &&
+    rows.slice(1).some((r) => !r[0].trim() || !Number.isFinite(Number(r[0].replace(',', '.'))))
+  )
+    throw Error('Für XY-Punkte bitte in der ersten Spalte Zahlen einsetzen.')
+  if (['donut', 'pie', 'progress'].includes(kind) && cols !== 2)
     throw Error('Für ein Ringdiagramm bitte nur eine Zahlenreihe verwenden.')
   const colors = [accent, '#00ac99', '#ff7054', '#fcc44b', '#1876da', '#e7468a']
   const series = rows[0].slice(1).map((name, i) => ({
@@ -128,17 +128,27 @@ export function dataElement(type, doc, text, kind, accent, old) {
     values: rows.slice(1).map((r) => {
       const s = r[i + 1].trim(),
         n = Number(s.replace(',', '.'))
-      if (!s || !Number.isFinite(n) || Math.abs(n) > 1e9 || (kind === 'donut' && n < 0))
+      if (
+        !s ||
+        !Number.isFinite(n) ||
+        Math.abs(n) > 1e9 ||
+        (['donut', 'pie', 'progress'].includes(kind) && n < 0) ||
+        (kind === 'progress' && n > 100)
+      )
         throw Error('Bitte gültige Zahlen für die Datenreihen eintragen.')
       return n
     }),
   }))
-  return createChartElement(kind, {
-    ...box,
-    series,
-    labels: rows.slice(1).map((row) => row[0]),
-    showValues: true,
-  })
+  return {
+    ...createChartElement('bar', {
+      barMode: kind === 'stack' ? 'stack' : 'group',
+      ...box,
+      series,
+      labels: rows.slice(1).map((row) => row[0]),
+      showValues: true,
+    }),
+    kind: kind === 'stack' ? 'bar' : kind,
+  }
 }
 export function dataText(e) {
   const rows =
@@ -258,10 +268,7 @@ export function storeItem(action, key, value) {
     request.onerror = () => reject(Error('Lokaler Speicher ist nicht verfügbar.'))
     request.onsuccess = () => {
       const db = request.result,
-        tx = db.transaction(
-          'library',
-          action === 'get' || action === 'getAllKeys' ? 'readonly' : 'readwrite',
-        )
+        tx = db.transaction('library', action === 'get' || action === 'getAllKeys' ? 'readonly' : 'readwrite')
       const store = tx.objectStore('library')
       const job =
         action === 'put'

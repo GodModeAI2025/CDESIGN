@@ -236,7 +236,7 @@ export function modal(title, content, submit, cls = '') {
     if (btn) btn.disabled = true
     try {
       if (submit && (await submit(Object.fromEntries(new FormData(ev.target)))) === false) return
-      dlg.close()
+      if (ev.target.isConnected) dlg.close()
     } catch (error) {
       alert.hidden = false
       alert.textContent = error.message
@@ -268,7 +268,11 @@ export function init() {
   })
   $('#file-menu').innerHTML =
     shortcut('new', 'FilePlus2', 'Neues Design') +
-    shortcut('open', 'FolderOpen', 'Projekt öffnen') +
+    shortcut('open', 'FolderOpen', 'Öffnen · PDF, PPTX, SVG …') +
+    shortcut('pro:projects', 'History', 'Meine Projekte') +
+    shortcut('pro:assets', 'ImageIcon', 'Medienbibliothek') +
+    shortcut('pro:team', 'Group', 'Team & Kommentare') +
+    shortcut('pro:plugins', 'PanelsTopLeft', 'Erweiterungen') +
     shortcut('save', 'Save', 'Projekt speichern') +
     shortcut('rename', 'Pencil', 'Umbenennen') +
     shortcut('studio:versions', 'History', 'Versionen & Vorlagen') +

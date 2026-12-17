@@ -1,5 +1,5 @@
 import { $, esc, icon, button, field, color, slider, numeric, options, swatches, segment } from './ui.js'
-import { types, layerName, formats } from './model.js'
+import { types, layerName, formats, blends } from './model.js'
 import { forms, palettes, sculpture } from './sculpture.js'
 import { IMAGE_FILTER_PRESETS } from './canvix/image-filters.ts'
 import { nodeFor } from './render.js'
@@ -77,7 +77,7 @@ function elementControls(e, list) {
   if (e.type === 'text') {
     html +=
       block(`<textarea data-prop="text" aria-label="Text bearbeiten" maxlength="50000">${esc(e.text)}</textarea>
-    ${field('Schriftart', picker('fontFamily', Object.fromEntries(__FONTS__.map((f) => [f, f])), e.fontFamily))}
+    ${field('Schriftart', picker('fontFamily', Object.fromEntries([...__FONTS__, ...(activeFonts || []).map((f) => f.family)].map((f) => [f, f])), e.fontFamily))}
     <div class="row">${numeric('fontSize', e.fontSize, 'Größe', 1, 4000)}${numeric('lineHeight', e.lineHeight, 'Zeilenhöhe', 0.1, 10, 0.05)}${numeric('letterSpacing', e.letterSpacing, 'Abstand', -200, 500)}</div>
     <div class="spread">${toggle(e, 'bold', 'Bold', 'Fett')}${toggle(e, 'italic', 'Italic', 'Kursiv')}${toggle(e, 'underline', 'Underline', 'Unterstrichen')}${toggle(e, 'strike', 'Strikethrough', 'Durchgestrichen')}${button('toggle:uppercase', null, 'AA', e.uppercase ? 'on' : '')}</div>
     <div class="segment">${['left', 'center', 'right'].map((a, i) => button('align:' + a, ['AlignLeft', 'AlignCenter', 'AlignRight'][i], ['Linksbündig', 'Zentriert', 'Rechtsbündig'][i], a === e.align ? 'on' : '')).join('')}</div>`)
@@ -131,16 +131,9 @@ function elementControls(e, list) {
           Object.fromEntries(
             IMAGE_FILTER_PRESETS.map((f, i) => [
               f.id,
-              [
-                'Original',
-                'Schwarzweiß',
-                'Warm',
-                'Kühl',
-                'Vintage',
-                'Weichzeichnen',
-                'Schärfen',
-                'Vignette',
-              ][i],
+              ['Original', 'Schwarzweiß', 'Warm', 'Kühl', 'Vintage', 'Weichzeichnen', 'Schärfen', 'Vignette'][
+                i
+              ],
             ]),
           ),
           e.filter || 'none',
@@ -156,8 +149,7 @@ function elementControls(e, list) {
         '</div>',
     )
   }
-  if (e.type === 'chart' || e.type === 'table')
-    html += block('<h3>Hintergrund</h3>' + color('fill', e.fill))
+  if (e.type === 'chart' || e.type === 'table') html += block('<h3>Hintergrund</h3>' + color('fill', e.fill))
   else if (e.fill && !['sculpture', 'video'].includes(e.type)) html += fillPanel(null, e)
   if (e.type === 'rect')
     html += block(
@@ -258,10 +250,17 @@ function batch(items) {
         button('alignMany:7', null, 'Vertikal', 'outline') +
         '</div>'
   }
+  if (
+    !frozen &&
+    items.every((e) => ['rect', 'ellipse', 'triangle', 'polygon', 'star', 'path'].includes(e.type))
+  )
+    html += button('pro:boolean', null, 'Formen kombinieren', 'soft')
   return block(html)
 }
+let activeFonts
 export function inspector(history, selected, items = []) {
   const { doc, page } = history
+  activeFonts = doc.fonts
   const { width: w, height: h } = doc
   const format = formats.find(([, x, y]) => x === w && y === h)?.[0] ?? 'Eigene Größe'
   const home = () =>
@@ -271,6 +270,51 @@ export function inspector(history, selected, items = []) {
   const list = page.elements
   $('#inspector').innerHTML =
     (items.length > 1 ? batch(items) : selected ? elementControls(selected, list) : home()) +
+    (selected && !selected.locked && items.length === 1
+      ? block(
+          (selected.type !== 'audio'
+            ? field(
+                'Mischmodus',
+                picker(
+                  'blend',
+                  Object.fromEntries(
+                    blends.map((b, i) => [
+                      b,
+                      [
+                        'Normal',
+                        'Multiplizieren',
+                        'Negativ multiplizieren',
+                        'Ineinanderkopieren',
+                        'Abdunkeln',
+                        'Aufhellen',
+                        'Farbig abwedeln',
+                        'Farbig nachbelichten',
+                        'Hartes Licht',
+                        'Weiches Licht',
+                        'Differenz',
+                        'Ausschluss',
+                        'Farbton',
+                        'Sättigung',
+                        'Farbe',
+                        'Luminanz',
+                      ][i],
+                    ]),
+                  ),
+                  selected.blend,
+                ),
+              )
+            : '') +
+            ({
+              text: button('pro:rich', null, 'Textstellen formatieren', 'soft'),
+              image:
+                button('pro:photo', null, 'Foto bearbeiten', 'soft') +
+                button('pro:vision', null, 'Motiv und Text trennen', 'outline'),
+              path: button('pro:path', null, 'Ankerpunkte bearbeiten', 'soft'),
+              table: button('pro:cells', null, 'Zellen bearbeiten', 'soft'),
+              audio: button('pro:timeline', null, 'Musik & Zeitleiste', 'soft'),
+            }[selected.type] || ''),
+        )
+      : '') +
     `<section id="layers"><div class="spread"><h3>Ebenen <span class="count">${list.length}</span></h3>${button('selectAll', 'Layers', 'Alle auswählen')}</div>
    ${
      [...list]
