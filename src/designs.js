@@ -71,12 +71,12 @@ const white = { fill: '#ffffff' }
 const mono = { fontFamily: 'DM Mono', bold: false, letterSpacing: 1 }
 const serif = { fontFamily: 'Playfair Display', bold: false }
 export const originals = [
-  poster('forma', 'FORMA – Designfestival', paper, [
+  poster('nova', 'NOVA – Designfestival', paper, [
     star(56, 51, 48, black, 12, 0.49),
     tx('Designfestival', 122, 57, 465, 37),
     tx('Berlin  2027', 584, 57, 439, 37, right),
-    tx('FORMA', 17, 99, 1016, 291, { ...center, letterSpacing: -21 }),
-    image3d('knot', 9, 367, 1062, 781, { tilt: 32, turn: -16, roll: -25 }),
+    tx('NOVA', 15, 106, 1016, 346, { ...center, lineHeight: 0.8, letterSpacing: -25 }),
+    image3d('knot', 9, 386, 1062, 762, { tilt: 32, turn: -16, roll: -25 }),
     line(57, 1173, 966),
     tx('18—20 JUN', 51, 1210, 512, 84, { letterSpacing: -6 }),
     tx('Kraftwerk Berlin\nAusstellung & Talks', 599, 1216, 323, 32, { lineHeight: 1.13 }),

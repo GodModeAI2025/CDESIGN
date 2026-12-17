@@ -6,7 +6,7 @@ Zum Starten genügt die Datei index.html im Hauptverzeichnis.
 Auf GitHub kannst du die Datei mit „Download raw file“ herunterladen.
 
 Dein erstes Plakat
-1. Doppelklicke auf FORMA und ändere rechts den Titel.
+1. Doppelklicke auf NOVA und ändere rechts den Titel.
 2. Klicke auf den Knoten. Probiere unter „Farbwelt“ die Palette Lagune aus.
 3. Drehe den Knoten mit dem Regler „Neigung“ und ziehe ihn an seine Position.
 4. Öffne „Vorschau“ und kontrolliere das Ergebnis.

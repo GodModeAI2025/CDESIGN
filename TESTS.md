@@ -17,7 +17,7 @@ Geprüft am 17. Dezember 2026 unter macOS mit Node.js 24.19.0, npm 11.17.0, Play
 | Netzwerk | Beim Start per Datei und auf dem lokalen Server beobachtete der Test keine externen HTTP- oder HTTPS-Anfragen. |
 | Mobilansicht | Touch-Emulation in Chrome bei 390 × 844 Pixeln mit Auswahl, Eigenschaften, Rückgängig und Vorlagenwechsel. |
 
-Für das Startmotiv FORMA wurden außerdem die gerenderte SVG-Datei und die erste Seite eines zweiseitigen PDF visuell verglichen. Poppler meldete zwei PDF-Seiten und PDF-Version 1.4.
+Für das Startmotiv NOVA wurden außerdem die gerenderte SVG-Datei und die erste Seite eines zweiseitigen PDF visuell verglichen. Poppler meldete zwei PDF-Seiten und PDF-Version 1.4.
 
 Die Browserprüfung deckt konkrete Abläufe in Chrome ab. Sie ersetzt weder eine Sichtprüfung aller Vorlagen noch einen Druckabzug. Die mobile Ansicht ist emuliert. Physische Mobilgeräte, Safari und Firefox wurden nicht abgenommen.
 

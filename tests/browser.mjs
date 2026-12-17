@@ -77,6 +77,9 @@ async function render(type) {
 }
 try {
   assert.equal(await text('#count'), '374')
+  assert.equal(await text('#project span'), 'NOVA – Designfestival')
+  assert.equal(await text('#gallery [data-slug=nova] .truncate'), 'NOVA')
+  assert.equal(await at('#layers .entry[title=NOVA]').count(), 1)
   assert.equal(await at('#stage').getAttribute('data-renderer'), 'WebGL2')
   assert.equal(await count(), 9)
   assert.ok((await at('.tile .art').first().boundingBox()).height > 100)

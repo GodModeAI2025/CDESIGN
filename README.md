@@ -4,7 +4,7 @@
 
 Öffne die heruntergeladene `index.html` per Doppelklick und gestalte ein Plakat, einen Beitrag oder eine Präsentation. Der deutsche Editor enthält 374 Vorlagen, 52 Schriftfamilien und sechs veränderbare 3D-Formen. Du kannst die Datei ohne Installation und ohne Internetverbindung benutzen.
 
-![CDESIGN mit dem Festivalplakat FORMA, Vorlagen und Ebenen](CDESIGN-Vorschau.png)
+![CDESIGN mit dem Festivalplakat NOVA, Vorlagen und Ebenen](CDESIGN-Vorschau.png)
 
 ## Vom Entwurf zur Datei
 
