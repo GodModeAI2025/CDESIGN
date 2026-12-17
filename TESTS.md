@@ -35,6 +35,14 @@ Für das Startmotiv NOVA wurden außerdem die gerenderte SVG-Datei und die erste
 
 Die Browserprüfung deckt konkrete Abläufe in Chrome ab. Sie ersetzt weder eine Sichtprüfung aller Vorlagen noch einen Druckabzug. Die mobile Ansicht ist emuliert. Physische Mobilgeräte, Safari und Firefox wurden nicht abgenommen.
 
+## Prüfung auf GitHub Pages
+
+Am 17. Dezember 2026 lieferte die [öffentliche Adresse](https://godmodeai2025.github.io/CDESIGN/) HTTP 200 und exakt dieselben 10.657.997 Bytes wie der lokale Build. Die SHA-256-Prüfsumme war `a0e496fb97eed8ef2f42d04a8403e8b3e1e142883b924a7aa2282dc861ea9b3d`. Der Browserlauf mit allen in `tests/pro.mjs` geprüften Abläufen bestand auch direkt auf GitHub Pages. Der HTTP-Vergleich verwendet eine eigene Anfrage, da die Datei die Größe des Chrome-Inspektorcaches für eine einzelne Antwort übersteigen kann.
+
+```sh
+CDESIGN_URL=https://godmodeai2025.github.io/CDESIGN/ npm run test:pro
+```
+
 ## Nachprüfen
 
 ```sh

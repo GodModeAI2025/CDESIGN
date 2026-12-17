@@ -45,8 +45,15 @@ async function load(file) {
   await a('#project-input').setInputFiles(file)
 }
 try {
-  const res = await p.goto(process.env.CDESIGN_URL || new URL('../index.html', import.meta.url).href)
-  if (process.env.CDESIGN_URL) assert.ok((await res.body()).equals(await readFile('index.html')))
+  const url = process.env.CDESIGN_URL || new URL('../index.html', import.meta.url).href
+  // The standalone HTML exceeds Chrome's inspector cache size for one resource.
+  if (process.env.CDESIGN_URL) {
+    const response = await context.request.get(url)
+    assert.equal(response.status(), 200)
+    assert.ok((await response.body()).equals(await readFile('index.html')))
+    await response.dispose()
+  }
+  await p.goto(url)
   await a('body[data-ready]').waitFor()
   await a('#gallery canvas').waitFor()
   await p.screenshot({ path: 'test-results/v3.png' })
