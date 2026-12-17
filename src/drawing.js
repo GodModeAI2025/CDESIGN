@@ -1,9 +1,11 @@
+import { editText } from './text-edit.js'
 import paper from 'paper/dist/paper-core.js'
 import qrCode from 'qrcode-generator'
 import { $, $$, field, modal, submitRow, esc, button, options } from './ui.js'
 import { createShapeElement, createImageElement } from './canvix/types.ts'
 import { polygonPoints, starPointsEx, stretchPts } from './canvix/shapes.ts'
-import { canvasOf } from './imports.js'
+import { webLink } from './model.js'
+import { svgDialog, canvasOf } from './imports.js'
 import { decode } from './render.js'
 
 const checkPath = (s) => {
@@ -212,16 +214,63 @@ export function paths(ctx) {
   }
   draw()
 }
-export function qr(ctx) {
+export function editSvg(ctx) {
+  const e = ctx.current()
+  if (!e?.svg || e.locked) return
+  return svgDialog(
+    new Blob([e.svg], { type: 'image/svg+xml' }),
+    (img, source) => {
+      ctx.change(() =>
+        Object.assign(e, { src: img.src, naturalWidth: img.width, naturalHeight: img.height, svg: source }),
+      )
+    },
+    true,
+  )
+}
+export function link(ctx) {
+  const e = ctx.current()
+  if (!e || e.locked || e.type === 'audio') return
   modal(
-    'QR-Code erstellen',
+    'PDF-Link',
+    field(
+      'Webadresse',
+      '<input type="url" name="url" maxlength="2048" placeholder="https://…" value="' +
+        esc(e.link || '') +
+        '">',
+    ) +
+      '<p>Im exportierten PDF führt ein Klick auf diese Ebene zur Webseite. Zum Entfernen das Feld leeren.</p>' +
+      submitRow('Übernehmen'),
+    ({ url }) => {
+      const value = webLink(url.trim())
+      if (url.trim() && !value)
+        throw Error('Bitte eine gültige Adresse mit https:// oder http:// ohne Zugangsdaten eingeben.')
+      ctx.change(() => {
+        if (value) e.link = value
+        else delete e.link
+      })
+    },
+  )
+}
+export function editQr(ctx) {
+  return qr(ctx, ctx.current())
+}
+export function qr(ctx, original) {
+  if (original && (!original.qr || original.locked)) return
+  const old = original?.qr
+  modal(
+    old ? 'QR-Code bearbeiten' : 'QR-Code erstellen',
     field(
       'Link oder Text',
-      '<textarea name="value" maxlength="1200" required placeholder="https://"></textarea>',
+      '<textarea name="value" maxlength="1200" required placeholder="https://">' +
+        esc(old?.value || '') +
+        '</textarea>',
     ) +
-      field('Farbe', '<input name="ink" type="color" value="#181727">') +
-      submitRow('QR-Code einfügen'),
-    async ({ value, ink }) => {
+      '<div class="row">' +
+      field('Farbe', '<input name="ink" type="color" value="' + (old?.ink || '#181727') + '">') +
+      field('Hintergrund', '<input name="paper" type="color" value="' + (old?.paper || '#ffffff') + '">') +
+      '</div>' +
+      submitRow(old ? 'Änderungen übernehmen' : 'QR-Code einfügen'),
+    async ({ value, ink, paper }) => {
       if (!value.trim()) throw Error('Bitte Text eintragen.')
       if (
         parseInt(ink.slice(1, 3), 16) * 0.3 +
@@ -238,7 +287,17 @@ export function qr(ctx) {
         side = (n + 8) * 10,
         c = canvasOf(side, side),
         g = c.getContext('2d')
-      g.fillStyle = 'white'
+      if (
+        [1, 3, 5].reduce(
+          (sum, i) =>
+            sum +
+            (parseInt(paper.slice(i, i + 2), 16) - parseInt(ink.slice(i, i + 2), 16)) *
+              { 1: 0.3, 3: 0.59, 5: 0.11 }[i],
+          0,
+        ) < 100
+      )
+        throw Error('Wähle einen helleren Hintergrund oder eine dunklere Codefarbe.')
+      g.fillStyle = paper
       g.fillRect(0, 0, side, side)
       g.fillStyle = ink
       for (let y = 0; y < n; y++)
@@ -246,8 +305,15 @@ export function qr(ctx) {
       const img = await decode(c.toDataURL()),
         { width: w, height: h } = ctx.history.doc,
         s = Math.min(w, h) * 0.32
-      ctx.insert(
-        createImageElement(img.src, side, side, {
+      const qr = { value, ink, paper }
+      if (original) {
+        ctx.change(() =>
+          Object.assign(original, { qr, src: img.src, naturalWidth: side, naturalHeight: side }),
+        )
+        return
+      }
+      ctx.insert({
+        ...createImageElement(img.src, side, side, {
           name: 'QR-Code',
           x: (w - s) / 2,
           y: (h - s) / 2,
@@ -255,7 +321,8 @@ export function qr(ctx) {
           height: s,
           radius: 0,
         }),
-      )
+        qr,
+      })
     },
   )
 }
@@ -264,7 +331,7 @@ export function rich(ctx) {
   if (e.curve) throw Error('Bitte die Biegung auf 0 stellen.')
   modal(
     'Textstellen formatieren',
-    '<p>Markiere Wörter, bevor du den Stil anwendest. Bei einer Änderung des Textes wird die Formatierung zurückgesetzt.</p><textarea id="words" readonly>' +
+    '<p>Markiere Wörter, bevor du den Stil anwendest. Bei Serien übernimmt der eingesetzte Wert den Stil des Platzhalters.</p><textarea id="words" readonly>' +
       esc(e.text) +
       '</textarea>' +
       field('Textfarbe', '<input type="color" name="color" value="#6841e8">') +
@@ -324,8 +391,12 @@ export function find(ctx) {
       if (!results.length) throw Error('Keine Treffer.')
       ctx.change(() => {
         for (const [e, key, v] of results) {
-          e[key] = v
-          delete e.runs
+          if (e.runs && key === 'text') {
+            const edits = []
+            for (let i = e.text.indexOf(needle); i >= 0; i = e.text.indexOf(needle, i + needle.length))
+              edits.push([i, i + needle.length, replacement])
+            editText(e, edits)
+          } else e[key] = v
         }
       })
     },

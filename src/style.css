@@ -1345,3 +1345,66 @@ dialog .field {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+.append-option {
+  margin-top: 12px;
+  color: #51486c;
+  font-weight: 650;
+}
+.variant-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.variant {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px;
+  display: grid;
+  gap: 8px;
+  cursor: pointer;
+}
+.variant:has(input:checked) {
+  border-color: var(--accent);
+  background: #f6f4ff;
+}
+.variant span {
+  display: grid;
+  place-items: center;
+  height: min(27vh, 195px);
+}
+.variant canvas {
+  display: block;
+  max-width: 100%;
+  max-height: min(27vh, 195px);
+  box-shadow: 0 2px 9px #23133825;
+}
+.variant b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.variant small {
+  color: var(--muted);
+}
+@media (max-width: 550px) {
+  .variant-grid {
+    grid-template-columns: 1fr;
+  }
+  .variant {
+    grid-template-columns: 86px 1fr;
+    align-items: center;
+    gap: 3px;
+    padding: 7px;
+  }
+  .variant span {
+    grid-row: span 2;
+    height: 70px;
+    margin-right: 10px;
+  }
+  .variant canvas {
+    max-height: 70px;
+  }
+  .variant small {
+    align-self: start;
+  }
+}

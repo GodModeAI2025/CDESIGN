@@ -278,6 +278,7 @@ export function init() {
     shortcut('studio:versions', 'History', 'Versionen & Vorlagen') +
     shortcut('studio:layout', 'Ruler', 'Raster & Hilfslinien') +
     shortcut('studio:check', 'ClipboardCheck', 'Designcheck') +
+    shortcut('pro:variants', 'PanelsTopLeft', 'Formatvarianten') +
     shortcut('resize', 'Scan', 'Format ändern') +
     shortcut('export', 'Download', 'Exportieren') +
     shortcut('help', 'CircleHelp', 'Hilfe')

@@ -34,6 +34,18 @@ function elementControls(e, list) {
   <div class="spread">${button('up', 'ArrowUp', 'Nach vorne', '', false, e.locked || idx === list.length - 1)}${button('down', 'ArrowDown', 'Nach hinten', '', false, e.locked || !idx)}
   ${button('duplicate', 'Copy', 'Duplizieren')}${button('lock:' + e.id, e.locked ? 'Lock' : 'LockOpen', e.locked ? 'Entsperren' : 'Sperren')}${button('remove', 'Trash2', 'Element löschen', 'danger', false, e.locked)}</div>`)
   if (e.locked) return html + block(button('lock:' + e.id, 'LockOpen', 'Ebene entsperren', 'soft', true))
+  if (e.qr) html += block(button('pro:editQr', 'Scan', 'QR-Code bearbeiten', 'primary', true))
+  if (e.svg) html += block(button('pro:editSvg', 'Palette', 'SVG-Farben ändern', 'primary', true))
+  if (e.frame)
+    html += block(
+      button(
+        'pro:fillFrame',
+        'ImageIcon',
+        e.frame === 'empty' ? 'Bild auswählen' : 'Bild austauschen',
+        'primary',
+        true,
+      ),
+    )
   if (e.type === 'audio' || e.type === 'video') {
     html += block(
       button('studio:trim', 'Film', 'Schnitt & Ton', 'outline', true) +
@@ -265,11 +277,33 @@ export function inspector(history, selected, items = []) {
   const format = formats.find(([, x, y]) => x === w && y === h)?.[0] ?? 'Eigene Größe'
   const home = () =>
     block(`<div class="spread"><h2>Seite</h2>${button('hideInspector', 'X', 'Schließen', 'drawer')}</div>
-    <button class="outline" data-act="resize">${icon('Scan')}<span>${esc(format)}<small>${w} × ${h} px</small></span>${icon('ChevronDown')}</button>`) +
-    fillPanel(page.background)
+    <button class="outline" data-act="resize">${icon('Scan')}<span>${esc(format)}<small>${w} × ${h} px</small></span>${icon('ChevronDown')}</button>
+    ${button('pro:variants', 'PanelsTopLeft', 'Formatvarianten', 'soft', true)}`) + fillPanel(page.background)
   const list = page.elements
   $('#inspector').innerHTML =
     (items.length > 1 ? batch(items) : selected ? elementControls(selected, list) : home()) +
+    (selected && selected.type !== 'audio'
+      ? block(
+          (items.length === 1 && !selected.locked
+            ? button(
+                'pro:link',
+                'ArrowUpRight',
+                selected.link ? 'PDF-Link ändern' : 'PDF-Link hinzufügen',
+                selected.link ? 'soft' : 'outline',
+                true,
+              )
+            : '') +
+            (items.length === 1 ? button('pro:copyFormat', 'Copy', 'Format kopieren', 'outline', true) : '') +
+            button(
+              'pro:pasteFormat',
+              'Palette',
+              'Format anwenden',
+              'outline',
+              true,
+              items.every((e) => e.locked),
+            ),
+        )
+      : '') +
     (selected && !selected.locked && items.length === 1
       ? block(
           (selected.type !== 'audio'

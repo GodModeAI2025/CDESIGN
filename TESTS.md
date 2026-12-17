@@ -7,7 +7,7 @@ Geprüft am 17. Dezember 2026 unter macOS mit Node.js 24.19.0, npm 11.17.0, Play
 | Prüfung | Beobachtung |
 | --- | --- |
 | Build | Die erzeugte Einzeldatei enthält 52 Schriftfamilien sowie die Lizenzhinweise. |
-| Modell, lokaler Server und MCP | 24 Tests, einschließlich der neuen Prüfungen in [v3.test.mjs](tests/v3.test.mjs). |
+| Modell, lokaler Server und MCP | 31 Tests einschließlich [v3.test.mjs](tests/v3.test.mjs) und [v4.test.mjs](tests/v4.test.mjs) bestanden. |
 | Vorlagen | 374 eindeutige Entwürfe mit 434 Seiten und 5.155 Elementen durchliefen den Speichern-Öffnen-Vergleich. |
 | Galerie | Der Test hat die Liste im Browser durchlaufen und für alle 374 Vorlagen ein Canvas mit positiver Breite und Höhe festgestellt. |
 | Bearbeitung | Ziehen und Vergrößern mit der Maus, Farbfeld und Hex-Eingabe, Ebenen, Sperren, Sichtbarkeit, Text, Freihandzeichnung, Größenwechsel und Platzhalter funktionierten. |
@@ -20,6 +20,17 @@ Geprüft am 17. Dezember 2026 unter macOS mit Node.js 24.19.0, npm 11.17.0, Play
 | Dokumentexport | Der Test liest das PPTX-Paket, prüft die Beziehungsziele und löst die Verweise auf eingebettete Bilder und Notizen auf. Das Vektor-PDF enthält Textoperatoren und eingebettete Schriftteile. |
 | Entwürfe | Die lokale Variante des Designassistenten und ein OpenTempl-Beispiel wurden in bearbeitbare Projekte übernommen. Der MCP-Test verwendet eine stdio-Verbindung mit dem offiziellen SDK und ruft mit `MCP_RENDER=1` alle neun Werkzeuge einschließlich PNG-Vorschau und PPTX-Export auf. |
 | Film | FFmpeg erzeugte ein Testvideo und eine Sinus-Tonspur. Import, Zuschnitt, Speichern, Öffnen, Animation, Wiedergabe und Export liefen in Chrome. FFmpeg erkannte VP9 und Opus mit einem messbaren Audiosignal. |
+
+## Version 4.0
+
+- [v4.test.mjs](tests/v4.test.mjs) erzeugt zu allen 374 Vorlagen je eine Story, ein Quadrat und eine Folie. Alle 1.122 Kopien ließen sich mit korrekten Abmessungen sowie unveränderter Seitenzahl speichern und öffnen. Die Quelldateien blieben gleich. Das ist eine technische Prüfung. Die Anordnung wurde am Beispiel NOVA visuell geprüft.
+- [sync.mjs](tests/sync.mjs) prüft in zwei Tabs zwei gleichzeitige Verschiebungen auf verschiedenen Ebenen. Bei widersprüchlicher Änderung derselben X-Position hat der Gastgeber den Wert der Gegenseite ausgewählt. Beide Tabs lieferten anschließend diese Position. [direct.mjs](tests/direct.mjs) prüft zusätzlich die beiden unabhängigen Verschiebungen über WebRTC zwischen zwei Profilen auf demselben Rechner.
+- Im CSV-Test ist die markierte Stelle nach dem Einsetzen exakt „Eva“ und „Alexandria“. Die Modelltests decken auch eine Markierung hinter dem Platzhalter, wiederholte Platzhalter mit Emoji sowie gleichzeitiges Löschen und Bearbeiten ab.
+- [four.mjs](tests/four.mjs) prüft lokale Kopien und ZIP, das unveränderte Original, eine Vorlage als Seite, Formatübertragung, Einfügen eines Fotos per Ziehen und Austausch im selben Kreisrahmen. Die Formatvorschau wurde bei 390 Pixeln Fensterbreite auf horizontales Überlaufen geprüft. Mit vorgestellter Browseruhr wurden zwei automatische Stände angelegt und der ältere als Kopie geöffnet.
+- Nach erneutem Öffnen einer Projektdatei wurden QR-Adresse, Hintergrund und SVG-Farbe geändert. Apple Vision erkannte im aus dem Vektor-PDF extrahierten QR-Bild die geänderte Adresse `https://example.org/b`. Ein PDF-Test prüfte Weblinks in Bild-, Vektor- und Druck-PDF. PyMuPDF las in allen drei Dateien die vollständige Zieladresse einschließlich Klammern und Abfrageparametern aus. Abgelehnt wurden unter anderem lokale Dateipfade und Skriptadressen.
+- Die Importbeispiele enthalten PDF-Text in Rot und Blau mit fetter und kursiver Schrift sowie eine PowerPoint-Folie mit vererbter Position und verschiedenen Schriftgrößen, Farben und Stilen in einem Textfeld. Bei komplexen Dokumenten können Schriften, Zeilenumbrüche und Positionen abweichen.
+
+Der lokale 4.0-Build umfasst 10.720.521 Bytes. SHA-256 `ff89364adc0cd3e3f2bc5db358fc508e7edade8b043ce039b077780f0db93cba`. Die Tests liefen mit `SCREENSHOTS=1 MCP_RENDER=1 npm run check` und `npm run test:connections`. Der optionale Apple-Vision-Teil des Begleitdienstes war bei diesem Lauf ausgeschaltet. Externe KI-Dienste wurden simuliert.
 
 ## Version 3.0
 
@@ -39,9 +50,12 @@ Die Browserprüfung deckt konkrete Abläufe in Chrome ab. Sie ersetzt weder eine
 
 ## Prüfung auf GitHub Pages
 
+Für Version 4.0 vergleicht `test:four` bei gesetzter `CDESIGN_URL` die ausgelieferte HTML-Datei vor dem Browserlauf byteweise mit dem lokalen Build.
+
 Für den [Stand vor dem neuen Entwurfsdialog](https://github.com/GodModeAI2025/CDESIGN/tree/cdf7a0bf6d401abcef6bcae8c8684f7096dc9f16) lieferte am 17. Dezember 2026 die [öffentliche Adresse](https://godmodeai2025.github.io/CDESIGN/) HTTP 200 und exakt dieselben 10.657.997 Bytes wie der lokale Build. Die SHA-256-Prüfsumme war `a0e496fb97eed8ef2f42d04a8403e8b3e1e142883b924a7aa2282dc861ea9b3d`. Der Browserlauf mit allen in `tests/pro.mjs` geprüften Abläufen bestand auch direkt auf GitHub Pages. Der HTTP-Vergleich verwendet eine eigene Anfrage, da die Datei die Größe des Chrome-Inspektorcaches für eine einzelne Antwort übersteigen kann.
 
 ```sh
+CDESIGN_URL=https://godmodeai2025.github.io/CDESIGN/ npm run test:four
 CDESIGN_URL=https://godmodeai2025.github.io/CDESIGN/ npm run test:pro
 CDESIGN_URL=https://godmodeai2025.github.io/CDESIGN/ npm run test:settings
 ```

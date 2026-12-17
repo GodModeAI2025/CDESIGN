@@ -1,3 +1,4 @@
+import { annotations } from './pdf-links.js'
 import { loadFonts } from './fonts.js'
 import Konva from 'konva'
 import { elementGradientProps, gradientProps } from './canvix/editor-utils.ts'
@@ -137,7 +138,8 @@ export function nodeFor(e, resolution, interactive = false) {
           y = 0
         for (const line of base.textArr) {
           offset = Math.max(offset, e.text.indexOf(line.text, offset))
-          let x = 0
+          let x = 0,
+            maxSize = e.fontSize
           const parts = []
           for (let i = 0; i < line.text.length;) {
             const styleAt = (k) => e.runs.findLast((r) => offset + k >= r.start && offset + k < r.end) || e
@@ -149,23 +151,30 @@ export function nodeFor(e, resolution, interactive = false) {
               x,
               y,
               text: e.uppercase ? text.toUpperCase() : text,
-              fontFamily: e.fontFamily,
-              fontSize: e.fontSize,
+              fontFamily: style.fontFamily || e.fontFamily,
+              fontSize: style.fontSize || e.fontSize,
               lineHeight: e.lineHeight,
               letterSpacing: e.letterSpacing,
               fill: style.fill,
               fontStyle: (style.bold ? 'bold ' : '') + (style.italic ? 'italic' : '') || 'normal',
-              textDecoration: e.underline ? 'underline' : '',
+              textDecoration: [
+                (style.underline ?? e.underline) ? 'underline' : '',
+                (style.strike ?? e.strike) ? 'line-through' : '',
+              ]
+                .join(' ')
+                .trim(),
             })
             parts.push(t)
+            maxSize = Math.max(maxSize, t.fontSize())
             x += t.width()
             i = j
           }
           for (const t of parts) {
+            t.y(y + (maxSize - t.fontSize()) * 0.87)
             t.x(t.x() + (w - x) * (e.align === 'center' ? 0.5 : e.align === 'right' ? 1 : 0))
             group.add(t)
           }
-          y += e.lineHeight * e.fontSize
+          y += e.lineHeight * maxSize
           offset += line.text.length
         }
         group.height(y)
@@ -308,7 +317,7 @@ export async function pdf(doc, scale, onProgress) {
     )
     const stream = pdf.addStreamObject('', `q ${w} 0 0 ${h} 0 0 cm /PageImage Do Q`)
     const child = pdf.addObject(
-      `<< /Type /Page /Parent ${pdf.ref(tree)} /MediaBox [0 0 ${w} ${h}] /Resources << /XObject << /PageImage ${pdf.ref(image)} >> >> /Contents ${pdf.ref(stream)} >>`,
+      `<< /Type /Page /Parent ${pdf.ref(tree)} /MediaBox [0 0 ${w} ${h}] /Resources << /XObject << /PageImage ${pdf.ref(image)} >> >> /Contents ${pdf.ref(stream)}${annotations(page, doc, w, h)} >>`,
     )
     children.push(pdf.ref(child))
     canvas.width = 0
@@ -329,7 +338,8 @@ function printLayer(e, scale) {
     e.curve ||
     e.shadow?.enabled ||
     (e.type === 'image' &&
-      (e.cutout ||
+      (e.frame ||
+        e.cutout ||
         e.cropZoom > 1 ||
         (e.mask && e.mask !== 'none') ||
         e.brightness ||
@@ -364,6 +374,7 @@ export async function office(doc, type, scale, progress) {
       designHeight: doc.height,
       title: doc.name,
       pixelScale: scale,
+      pageAnnotations: (index, w, h) => annotations(doc.pages[index], doc, w, h),
       onProgress: progress,
     })
   ).blob

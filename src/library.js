@@ -121,7 +121,7 @@ export function toolPanel(key = tool) {
   aside.innerHTML = `<div class="spread"><h2>${tools[key][0]}${key === 'templates' ? '<span class="count" id="count"></span>' : ''}</h2>${button('collapse', small() ? 'X' : 'PanelLeftClose', 'Werkzeuge schließen')}</div><div id="library"></div>`
   const body = $('#library')
   if (key === 'templates') {
-    body.innerHTML = `<div class="pad" style="padding-bottom:13px"><label class="search">${icon('Search')}<input type="search" placeholder="Vorlagen suchen" aria-label="Vorlagen suchen" value="${esc(query)}"></label><div class="filters"></div></div><div class="grid scroll" id="gallery"></div>`
+    body.innerHTML = `<div class="pad" style="padding-bottom:13px"><label class="search">${icon('Search')}<input type="search" placeholder="Vorlagen suchen" aria-label="Vorlagen suchen" value="${esc(query)}"></label><div class="filters"></div><label class="check append-option"><input id="append-template" type="checkbox">Als neue Seite einfügen</label></div><div class="grid scroll" id="gallery"></div>`
     $('.search input').oninput = (e) => filter(category, e.target.value)
     filter()
     return
@@ -187,6 +187,7 @@ export function toolPanel(key = tool) {
         ['versions', 'History', 'Versionen & Vorlagen'],
       ]),
     elements: () =>
+      more('frame', 'Bildrahmen einfügen', 'ImageIcon') +
       more('path', 'Bézierpfad zeichnen', 'PenTool') +
       more('qr', 'QR-Code erstellen', 'Scan') +
       `<h3>Formen</h3><div class="grid three">${Object.entries(shapes)
@@ -209,6 +210,7 @@ export function toolPanel(key = tool) {
         .join(''),
     image: () =>
       button('image', 'Upload', 'Bild einfügen', 'primary', true) +
+      more('frame', 'Bildrahmen einfügen', 'Square') +
       more('assets', 'Medienbibliothek', 'FolderOpen') +
       more('photo', 'Fotowerkzeuge', 'ImageIcon') +
       more('vision', 'Freistellen & Text erkennen', 'Sparkles') +

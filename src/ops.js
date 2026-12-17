@@ -1,3 +1,4 @@
+import { updateText } from './text-edit.js'
 import { parseProject, serialize } from './model.js'
 const editable = new Set([
   'text',
@@ -25,7 +26,7 @@ export function applyOperations(doc, ops) {
     for (const [k, v] of Object.entries(op.set)) {
       if (!editable.has(k) || (!Object.hasOwn(item, k) && k !== 'name'))
         throw Error('Unzulässige Eigenschaft ' + k)
-      if (k === 'text') delete item.runs
+      if (k === 'text' && item.runs && typeof v === 'string') updateText(item, v)
       item[k] = v
     }
   }

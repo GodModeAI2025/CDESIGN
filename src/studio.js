@@ -104,7 +104,9 @@ function shrink(e, before) {
   const measure = () => {
     const g = nodeFor({ ...e, curve: 0 }, 1)
     const t = g.getChildren()[0]
-    const result = [t.textArr.length, t.textArr.some((l) => l.width > e.width + 0.5)]
+    const result = e.runs?.length
+      ? [Math.round(g.height() / (e.lineHeight * e.fontSize)), g.getClientRect().width > e.width + 0.5]
+      : [t.textArr.length, t.textArr.some((l) => l.width > e.width + 0.5)]
     g.destroy()
     return result
   }

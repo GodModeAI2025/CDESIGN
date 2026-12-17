@@ -1,4 +1,4 @@
-CDESIGN 3.0
+CDESIGN 4.0
 Grafikeditor für den Browser
 https://godmodeai2025.github.io/CDESIGN/
 
@@ -13,6 +13,15 @@ Dein erstes Plakat
 4. Öffne „Vorschau“ und kontrolliere das Ergebnis.
 5. Mit „Datei → Projekt speichern“ erhältst du eine bearbeitbare Projektdatei.
 6. Unter „Exportieren“ wählst du ein Bild, SVG, PDF, PowerPoint oder Video.
+
+Neu in CDESIGN 4.0
+• „Datei → Team & Kommentare“ gleicht Änderungen ab. Bei einem Konflikt wählst du den Wert aus.
+• Unter „Datei → Meine Projekte“ öffnet das Uhrsymbol ältere Stände als Kopie.
+• „Datei → Formatvarianten“ erstellt Story, Quadrat und Folie aus einem Entwurf.
+• Unter „Vorlagen“ kannst du „Als neue Seite einfügen“ aktivieren.
+• „Bilder → Bildrahmen einfügen“ legt einen Rahmen an. Ziehe ein Foto darauf.
+• Wähle eine Ebene, um Formate zu übertragen oder einen PDF-Link hinzuzufügen.
+• Neue QR-Codes und SVG-Farben lassen sich auch nach dem Speichern ändern.
 
 Optionaler Gemini-Zugang
 1. Wähle „KI-Studio → KI einrichten“ oder öffne https://godmodeai2025.github.io/CDESIGN/?ki
@@ -38,7 +47,8 @@ lädst du die heruntergeladene Datei mit der Endung .cdesign.json wieder.
 Optional startet npm start im Projektordner einen lokalen Node.js-Server
 auf http://127.0.0.1:4173. Mit Strg+C beendest du ihn.
 
-VERSION-3.md zeigt die neuen Werkzeuge, KI-Optionen und Grenzen der Importe.
+VERSION-4.md erklärt die neuen Werkzeuge mit einem Beispiel.
+VERSION-3.md erläutert die KI-Optionen.
 README.md erklärt die Bedienung und die Exportformate.
 ARCHITEKTUR.md beschreibt Aufbau, Datenfluss und Herkunft.
 TESTS.md enthält die Prüfungen und ihre Grenzen.

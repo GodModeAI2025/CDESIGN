@@ -1,5 +1,6 @@
 import { $, esc, button, field, modal, submitRow, toast, options } from './ui.js'
 import { parseProject, serialize } from './model.js'
+import { merge } from './merge.js'
 import { preserveSlot } from './workspace.js'
 import { storeItem } from './business.js'
 import { readPlugin, runPlugin } from './ops.js'
@@ -109,7 +110,7 @@ function transmit(s, payload) {
   }
   if (!s.peer) {
     s.channel.postMessage(text)
-    return
+    return true
   }
   if (s.channel?.readyState !== 'open') return
   if (s.channel.bufferedAmount > limit) {
@@ -123,14 +124,35 @@ function transmit(s, payload) {
     i = end
   }
   s.channel.send('.')
+  return true
 }
-function send(s) {
-  const doc = s.ctx.history.doc
-  if (doc !== s.doc) {
-    disconnect()
-    return
+function send(s, ack) {
+  if (session !== s || s.doc !== s.ctx.history.doc) return
+  if (!s.host && (!s.synced || s.pending)) return
+  const project = serialize(s.doc)
+  if (s.host) {
+    const revision = s.rev + 1
+    if (!transmit(s, { actor, revision, ack, project })) {
+      if (ack) transmit(s, { actor, rejected: ack })
+      return
+    }
+    s.rev = revision
+    s.revisions.set(revision, project)
+    s.bytes += project.length
+    while (s.revisions.size > 40 || s.bytes > 48000000) {
+      const first = s.revisions.keys().next().value
+      s.bytes -= s.revisions.get(first).length
+      s.revisions.delete(first)
+    }
+  } else {
+    const id = crypto.randomUUID()
+    if (!transmit(s, { actor, base: s.rev, id, project })) return
+    s.pending = { id, project }
+    s.label = 'Wird abgeglichen …'
+    badge()
   }
-  transmit(s, { actor, clock: s.clock, project: serialize(doc) })
+  clearTimeout(timeout)
+  s.changed = false
 }
 export function broadcast(doc) {
   if (!session || quiet) return
@@ -140,12 +162,43 @@ export function broadcast(doc) {
     toast('Projekt gewechselt. Sitzung beendet.')
     return
   }
-  s.clock++
-  s.writer = actor
+  s.changed = true
   clearTimeout(timeout)
-  timeout = setTimeout(() => {
-    if (s === session) send(s)
-  }, 250)
+  timeout = setTimeout(() => send(s), 250)
+}
+function describe(v) {
+  if (v === undefined) return 'Gelöscht'
+  if (v === false || v === true) return v ? 'Ja' : 'Nein'
+  if (v?.src) return v.qr?.value || v.name || 'Bild'
+  if (v?.text != null) return v.text.slice(0, 120)
+  return (typeof v === 'string' ? v : JSON.stringify(v)).slice(0, 120)
+}
+function resolveConflicts(conflicts) {
+  return new Promise((resolve) => {
+    modal(
+      'Gleichzeitige Änderungen',
+      '<p>Beide Seiten haben denselben Wert geändert. Wähle je Feld aus, was für alle gelten soll. Die übrigen Änderungen bleiben erhalten.</p>' +
+        conflicts
+          .map(({ label, mine, theirs }, i) =>
+            field(
+              label,
+              '<select name="pick' +
+                i +
+                '">' +
+                options(
+                  { mine: 'Hier · ' + describe(mine), theirs: 'Gegenseite · ' + describe(theirs) },
+                  'mine',
+                ) +
+                '</select>',
+            ),
+          )
+          .join('') +
+        '<p>Schließen beendet den Abgleich und lässt beide Kopien getrennt.</p><button class="primary" type="submit">Auswahl übernehmen</button>',
+      (data) => resolve(conflicts.map((_, i) => data['pick' + i])),
+      'wide',
+    )
+    $('#modal').addEventListener('close', () => resolve(null), { once: true })
+  })
 }
 async function receive(s, text) {
   if (s !== session || text.length > limit) return
@@ -154,42 +207,95 @@ async function receive(s, text) {
     if (s.host) send(s)
     return
   }
-  if (
-    typeof msg.project !== 'string' ||
-    !Number.isSafeInteger(msg.clock) ||
-    typeof msg.actor !== 'string' ||
-    msg.actor === actor
+  if (msg.actor === actor || typeof msg.actor !== 'string') return
+  if (msg.rejected && msg.rejected === s.pending?.id) {
+    disconnect()
+    toast('Abgleich beendet. Deine Änderungen bleiben hier. Sichere eine Kopie.')
+    return
+  }
+  if (typeof msg.project !== 'string') return
+  if (s.host) {
+    if (!Number.isSafeInteger(msg.base) || typeof msg.id !== 'string') return
+    if (!s.revisions.has(msg.base)) {
+      transmit(s, { actor, rejected: msg.id })
+      return
+    }
+  } else if (
+    !Number.isSafeInteger(msg.revision) ||
+    msg.revision <= s.rev ||
+    (s.pending && s.pending.id !== msg.ack)
   )
     return
-  const newer = () =>
-    s === session && (!s.synced || msg.clock > s.clock || (msg.clock === s.clock && msg.actor > s.writer))
-  if (!newer()) return
-  const doc = parseProject(msg.project)
-  await prepareImages(doc)
-  if (!newer()) return
-  clearTimeout(timeout)
+  const remote = parseProject(msg.project)
+  const base = s.host ? s.revisions.get(msg.base) : s.pending?.project
+  await prepareImages(remote)
+  // Do not discard a partially completed form or change the layer it edits.
+  const dialog = $('#modal')
+  while (s === session && dialog.open && !$('#messages')) {
+    await new Promise((done) => dialog.addEventListener('close', done, { once: true }))
+  }
+  if (s !== session) return
+  if (!s.host && s.synced && !base && (s.pending || s.changed)) {
+    // Deliver local edits against their original revision before accepting the next snapshot.
+    send(s)
+    return
+  }
+  if (!s.synced && s.changed) {
+    disconnect()
+    toast('Während des Beitritts bearbeitet. Bitte sichere die lokale Kopie und tritt erneut bei.')
+    return
+  }
   const { ctx } = s
-  s.synced = true
-  s.writer = msg.actor
-  s.clock = msg.clock
+  let doc = remote
+  if (base) {
+    const args = [parseProject(base), parseProject(serialize(s.doc)), remote]
+    const merged = merge(...args)
+    if (merged.conflicts.length) {
+      const answers = await resolveConflicts(merged.conflicts)
+      if (s !== session) return
+      if (!answers) {
+        if (s.host) transmit(s, { actor, rejected: msg.id })
+        disconnect()
+        toast('Beide Stände bleiben getrennt. Bitte eigene Kopie sichern.')
+        return
+      }
+      doc = merge(...args, answers).doc
+    } else doc = merged.doc
+    doc = parseProject(serialize(doc))
+  }
+  if (serialize(doc).length > limit - 500) throw Error('Zu groß für die Sitzung.')
+  const changedAgain = !s.host && !!s.pending && s.changed
+  clearTimeout(timeout)
+  s.changed = false
+  s.pending = null
+  if (!s.host) {
+    s.rev = msg.revision
+    s.label = s.peer ? 'Direkt verbunden' : 'Lokale Sitzung'
+    badge()
+  }
+  const previous = s.synced ? ctx.current()?.id : null
+  const pageId = ctx.history.page.id
   quiet = true
   try {
-    if (s.synced && s.localKey) preserveSlot(s.doc, doc)
+    if (s.localKey) preserveSlot(s.doc, doc)
     s.localKey = true
+    const fit = !s.synced || s.doc.width !== doc.width || s.doc.height !== doc.height
+    s.synced = true
     ctx.change(
       () => {
-        ctx.history.doc = doc
-        s.doc = doc
-        ctx.history.index = Math.min(ctx.history.index, doc.pages.length - 1)
-        ctx.select(null)
+        ctx.history.doc = s.doc = doc
+        const page = doc.pages.findIndex((p) => p.id === pageId)
+        ctx.history.index = page >= 0 ? page : Math.min(ctx.history.index, doc.pages.length - 1)
+        ctx.select(ctx.history.page.elements.some((e) => e.id === previous) ? previous : null)
       },
-      { fit: true },
+      { fit },
     )
     if ($('#messages')) showMessages(ctx)
-    else if ($('#modal').open) $('#modal').close()
   } finally {
     quiet = false
   }
+  if (s.host) send(s, msg.id)
+  else if (changedAgain) send(s)
 }
 function listen(s) {
   let buf = '',
@@ -208,7 +314,16 @@ function listen(s) {
     }
     chain = chain
       .then(() => receive(s, text))
-      .catch(() => toast('Übertragung konnte nicht übernommen werden.'))
+      .catch(() => {
+        if (s !== session) return
+        if (s.host) {
+          try {
+            const id = JSON.parse(text).id
+            if (id) transmit(s, { actor, rejected: id })
+          } catch {}
+        } else disconnect()
+        toast('Übertragung nicht möglich. Eigene Kopie sichern und Verbindung prüfen.')
+      })
   }
   s.channel.onopen = () => {
     s.label = 'Direkt verbunden'
@@ -229,8 +344,9 @@ function start(ctx, host) {
     doc: ctx.history.doc,
     host,
     localKey: host,
-    clock: 1,
-    writer: actor,
+    rev: 0,
+    revisions: new Map(),
+    bytes: 0,
     synced: host,
     label: 'Warte auf Verbindung',
   })
@@ -240,7 +356,7 @@ function start(ctx, host) {
 function local(ctx, code) {
   const s = start(ctx, !code)
   s.room = code || crypto.randomUUID()
-  s.channel = new BroadcastChannel('cdesign3-' + s.room)
+  s.channel = new BroadcastChannel('cdesign4-' + s.room)
   s.label = 'Lokale Sitzung'
   listen(s)
   badge()
@@ -307,7 +423,7 @@ export function team(ctx) {
       field('Dein Name', '<input name="name" maxlength="64" required value="' + esc(author) + '">') +
       field('Kommentar', '<textarea name="comment" id="comment" required maxlength="2000"></textarea>') +
       submitRow('Kommentieren') +
-      '<h3>Gemeinsam bearbeiten</h3><p>Beide Seiten teilen das ganze Projekt einschließlich Medien. Nur mit vertrauten Personen verbinden. Bei gleichzeitigen Änderungen gewinnt ein kompletter Stand. Vor dem Beitritt die eigene Arbeit sichern.</p>' +
+      '<h3>Gemeinsam bearbeiten</h3><p>Beide Seiten teilen das ganze Projekt einschließlich Medien. Nur mit vertrauten Personen verbinden. Gemeinsam mit CDESIGN 4.0 bearbeiten. Unabhängige Änderungen werden zusammengeführt. Bei einem Konflikt wählt der Gastgeber aus. Vor dem Beitritt die eigene Arbeit sichern.</p>' +
       (session
         ? '<strong>' + esc(session.label) + '</strong>' + button('leave', null, 'Sitzung beenden', 'danger')
         : '') +
@@ -374,7 +490,6 @@ export function team(ctx) {
   on('startLocal', () => local(ctx))
   on('startRTC', () => direct(ctx))
   on('sync', () => {
-    session.clock++
     send(session)
   })
   on('join', async () => {

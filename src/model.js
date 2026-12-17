@@ -60,6 +60,7 @@ export const blank = (width, height) => ({ name: 'Ohne Titel', width, height, pa
 // duplicate megabytes of Base64 string data for an unrelated move.
 export function cloneElement(e) {
   const copy = { ...e }
+  if (e.qr) copy.qr = { ...e.qr }
   if (e.shadow) copy.shadow = { ...e.shadow }
   if (e.fillGradient) copy.fillGradient = { ...e.fillGradient }
   if (e.points) copy.points = e.points.slice()
@@ -115,6 +116,10 @@ export function resizeElement(e, w, h) {
     sy = h / (e.height || 1)
   if (e.points) e.points = e.points.map((v, i) => round(v * (i % 2 ? sy : sx)))
   if (e.fontSize) {
+    if (e.runs)
+      e.runs = e.runs.map((r) =>
+        r.fontSize ? { ...r, fontSize: clamp(round(r.fontSize * sy), 1, 4000) } : r,
+      )
     e.fontSize = clamp(round(e.fontSize * sy), 1, 4000)
     if (e.letterSpacing) e.letterSpacing = round(e.letterSpacing * sy)
   }
@@ -134,6 +139,21 @@ export function resizeDoc(doc, width, height, scaleContent) {
   Object.assign(doc, { width, height })
 }
 
+export function webLink(value) {
+  if (
+    typeof value !== 'string' ||
+    value.length > 2048 ||
+    !/^https?:\/\//i.test(value) ||
+    /[\x00-\x1f\x7f]/.test(value)
+  )
+    return ''
+  try {
+    const url = new URL(value)
+    return url.username || url.password || url.href.length > 2048 ? '' : url.href
+  } catch {
+    return ''
+  }
+}
 const check = (condition) => {
   if (!condition) throw Error('Ungültige oder nicht unterstützte Projektdatei.')
 }
@@ -157,7 +177,7 @@ const numberKeys =
 const allowed = new Set([
   ...booleanKeys,
   ...numberKeys,
-  ...'blend runs type id shadow name text char pathData fontFamily fill stroke align kind palette finish fillGradient points src filter mask groupId effect effectColor fieldName alt animation labels series cells colWidths borderColor headerFill headerTextColor textColor barMode'.split(
+  ...'frame qr svg link blend runs type id shadow name text char pathData fontFamily fill stroke align kind palette finish fillGradient points src filter mask groupId effect effectColor fieldName alt animation labels series cells colWidths borderColor headerFill headerTextColor textColor barMode'.split(
     ' ',
   ),
 ])
@@ -176,6 +196,20 @@ function validateElement(e) {
       [e.x, e.y, e.rotation].every(Number.isFinite),
   )
   check(typeof e.visible === 'boolean' && typeof e.locked === 'boolean')
+  if (e.frame !== undefined) check(e.type === 'image' && ['empty', 'filled'].includes(e.frame))
+  if (e.qr !== undefined)
+    check(
+      e.type === 'image' &&
+        !e.svg &&
+        !e.frame &&
+        e.qr &&
+        string(e.qr.value, 1200) &&
+        e.qr.value.trim() &&
+        [e.qr.ink, e.qr.paper].every((c) => paint(c) && c !== 'transparent') &&
+        Object.keys(e.qr).every((k) => ['value', 'ink', 'paper'].includes(k)),
+    )
+  if (e.svg !== undefined) check(e.type === 'image' && string(e.svg, 20000000) && /^<svg[\s>]/i.test(e.svg))
+  if (e.link !== undefined) check(e.type !== 'audio' && !!webLink(e.link))
   if (e.soundtrack !== undefined) check(e.type === 'audio')
   if (e.fadeOut !== undefined) check(['audio', 'video'].includes(e.type) && between(e.fadeOut, 0, 60))
   if (e.blend !== undefined) check(blends.includes(e.blend))
@@ -191,6 +225,10 @@ function validateElement(e) {
             r.start >= 0 &&
             r.start < r.end &&
             r.end <= 50000 &&
+            (r.fontSize === undefined || between(r.fontSize, 1, 4000)) &&
+            (r.fontFamily === undefined || (string(r.fontFamily, 80) && /^[\w -]+$/.test(r.fontFamily))) &&
+            (r.underline === undefined || typeof r.underline === 'boolean') &&
+            (r.strike === undefined || typeof r.strike === 'boolean') &&
             paint(r.fill) &&
             typeof r.bold === 'boolean' &&
             typeof r.italic === 'boolean',

@@ -1,4 +1,4 @@
-# <img src="icons/cdesign.svg" width="38" alt=""> CDESIGN 3.0
+# <img src="icons/cdesign.svg" width="38" alt=""> CDESIGN 4.0
 
 **[CDESIGN öffnen](https://godmodeai2025.github.io/CDESIGN/) · [Einzeldatei](index.html) · [Schnellstart](START-HIER.txt) · [Architektur](ARCHITEKTUR.md) · [Tests](TESTS.md)**
 
@@ -6,13 +6,19 @@
 
 ![CDESIGN mit dem Festivalplakat NOVA, Vorlagen und Ebenen](CDESIGN-Vorschau.png)
 
-**[Alle Neuerungen in Version 3.0](VERSION-3.md)**
+**[Anleitung für CDESIGN 4.0](VERSION-4.md)**
 
-Unter **Datei → Meine Projekte** findest du deine letzten Entwürfe. **Öffnen** unterstützt zusätzlich PDF, PPTX und SVG. Die neuen Werkzeuge umfassen eigene Schriften, Bézierkurven, QR-Codes, Mischmodi, Markenpakete, Zellenbearbeitung, Audiozeitleiste und Referentenansicht. Die [Anleitung](VERSION-3.md) beschreibt auch die optionale Direktverbindung, KI-Dienste und Plugins.
+- **Datei → Team & Kommentare** führt unabhängige Änderungen zusammen. Bei Konflikten wählt der Gastgeber den passenden Wert. Unter **Meine Projekte** lassen sich bis zu zwölf automatische Stände wieder öffnen. Die CSV-Serie erhält Hervorhebungen auch bei unterschiedlich langen Namen.
+- **Datei → Formatvarianten** erstellt aus einem Motiv eine Story, ein Quadrat und eine Folie. Alle Kopien bleiben bearbeitbar. Bildrahmen, Vorlagen als zusätzliche Seiten und die Formatübertragung erleichtern die Wiederverwendung.
+- **Eigenschaften** bietet je nach Ebene **QR-Code bearbeiten**, **SVG-Farben ändern** und **PDF-Link hinzufügen**. Beim Import von PDF und PowerPoint übernimmt der Editor mehr Textformatierungen.
+
+![NOVA als Story, Quadrat und Folie](CDESIGN-Formate.png)
+
+Unter **Datei → Meine Projekte** findest du deine letzten Entwürfe. **Öffnen** unterstützt zusätzlich PDF, PPTX und SVG. Weitere Werkzeuge umfassen eigene Schriften, Bézierkurven, QR-Codes, Mischmodi, Markenpakete, Zellenbearbeitung, Audiozeitleiste und Referentenansicht. Die [Anleitung](VERSION-3.md) beschreibt auch die optionale Direktverbindung, KI-Dienste und Plugins.
 
 ## Vom Entwurf zur Datei
 
-1. **Starten.** Wähle eine Vorlage oder öffne **Datei → Neues Design**. Ein Vorlagenwechsel ersetzt das aktuelle Projekt im Tab. Mit **Rückgängig** lässt es sich zurückholen.
+1. **Starten.** Wähle eine Vorlage oder öffne **Datei → Neues Design**. Aktiviere unter **Vorlagen** zuerst **Als neue Seite einfügen**, wenn du das aktuelle Projekt ergänzen möchtest. Sonst ersetzt die Vorlage das Projekt im Tab. Mit **Rückgängig** lässt es sich zurückholen.
 2. **Gestalten.** Ziehe Elemente auf der Seite, skaliere sie an den Eckgriffen und drehe sie am oberen Griff. Doppelklicke auf einen Text, um ihn zu bearbeiten. Wähle auf einem kleinen Bildschirm ein Element und tippe auf **Eigenschaften**.
 3. **Organisieren.** Ziehe die Ebenen in die gewünschte Reihenfolge oder verwende die Pfeile in den Eigenschaften. Über das Auge und das Schloss kannst du Ebenen ausblenden und sperren. Die Seitennummer unten öffnet die Übersicht.
 4. **Sichern.** Wähle **Datei → Projekt speichern**, bevor du die Seite neu lädst oder schließt. Bewahre die heruntergeladene `.cdesign.json` auf. Sie enthält alle Seiten, eingebetteten Bilder, Texte, Ebenen und 3D-Einstellungen. **Datei → Öffnen** lädt die Datei wieder.
@@ -51,7 +57,7 @@ Der Browser speichert nach Änderungen automatisch lokale Arbeitskopien. Unter *
 | Animiertes GIF | Sichtbare Seiten nach Wahl | Abmessungen und Bildrate wählbar. |
 | Film | Sichtbare Seiten nach Wahl | Aufnahme in Echtzeit mit Ton. Je nach Browser WebM oder MP4 bis 1.440 Pixel Kantenlänge. Tab im Vordergrund lassen. |
 
-Ausgeblendete Seiten bleiben in der Projektdatei erhalten. Bei mehrseitigen Ausgaben lässt sich ein Seitenbereich wählen. 3D-Objekte, gebogene oder effektbehaftete Texte und bearbeitete Fotos können als Pixelgrafiken eingebettet werden. Dokumentformate zeigen Videos als Standbild. Für bewegte Bilder und Ton wähle den Filmexport.
+Alle drei PDF-Ausgaben unterstützen anklickbare Weblinks auf sichtbaren Ebenen. Ausgeblendete Seiten bleiben in der Projektdatei erhalten. Bei mehrseitigen Ausgaben lässt sich ein Seitenbereich wählen. 3D-Objekte, gebogene oder effektbehaftete Texte und bearbeitete Fotos können als Pixelgrafiken eingebettet werden. Dokumentformate zeigen Videos als Standbild. Für bewegte Bilder und Ton wähle den Filmexport.
 
 ## Von einer Vorlage zur Serie
 

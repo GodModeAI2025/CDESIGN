@@ -27,6 +27,7 @@ export interface PdfExportOptions {
   pages: PageData[]
   /** raster detail for strips + embedded images (the dialog's 1×/2×/3×) */
   pixelScale?: number
+  pageAnnotations?: (index: number, width: number, height: number) => string
   /** document /Title (the design name) */
   title?: string
   /** test seam — inject the font ladder IO (defaults to the live ladder) */
@@ -79,7 +80,7 @@ export async function exportDesignToPdf(opts: PdfExportOptions): Promise<PdfExpo
     const content = pdf.addStreamObject('', ops)
     pageObjects.push(
       pdf.addObject(
-        `<< /Type /Page /Parent ${pdf.ref(pagesTree)} /MediaBox [0 0 ${pw} ${ph}] /Resources ${resources} /Contents ${pdf.ref(content)} >>`,
+        `<< /Type /Page /Parent ${pdf.ref(pagesTree)} /MediaBox [0 0 ${pw} ${ph}] /Resources ${resources} /Contents ${pdf.ref(content)}${opts.pageAnnotations?.(i, pw, ph) ?? ''} >>`,
       ),
     )
   }

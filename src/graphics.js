@@ -43,7 +43,7 @@ export function removeMatte(data, w, h, tolerance) {
 export function photo(e, src, resolution) {
   const { width: w, height: h } = e
   const factor = Math.min(resolution, 3072 / Math.max(1, w, h))
-  const modified = e.cutout || e.cropZoom > 1 || (e.mask && e.mask !== 'none')
+  const modified = e.frame || e.cutout || e.cropZoom > 1 || (e.mask && e.mask !== 'none')
   if (!modified)
     return imageHasFilters(e)
       ? renderFilteredCanvas(e, src, Math.max(1, w * factor), Math.max(1, h * factor))

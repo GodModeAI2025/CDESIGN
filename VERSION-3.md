@@ -1,5 +1,7 @@
 # CDESIGN 3.0
 
+Diese Anleitung beschreibt Version 3. [Die Anleitung zu Version 4.0](VERSION-4.md) erklärt den erweiterten Versionsverlauf, die gemeinsame Bearbeitung und die nachträgliche Änderung von QR-Codes und SVG-Farben.
+
 [Editor auf GitHub Pages öffnen](https://godmodeai2025.github.io/CDESIGN/) · [Bedienung](README.md) · [Prüfbericht](TESTS.md)
 
 Die Anwendung bleibt eine einzelne HTML-Datei. Alle Kernfunktionen einschließlich PDF-Import, ZIP, GIF und QR-Codes arbeiten nach dem Laden offline. Die folgenden Tabellen zeigen, wo die neuen Funktionen zu finden sind.

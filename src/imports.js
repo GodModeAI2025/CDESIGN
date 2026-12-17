@@ -1,3 +1,4 @@
+import { pdfStyles, pptText, placeholder } from './import-styles.js'
 import { unzipSync, strFromU8 } from 'fflate'
 import {
   createTextElement,
@@ -47,12 +48,12 @@ async function renderSvg(source, scale = 1) {
     URL.revokeObjectURL(url)
   }
 }
-export async function svgDialog(file, add) {
+export async function svgDialog(file, add, editing = false) {
   if (file.size > 20000000) throw Error('SVG maximal 20 MB.')
   const doc = xml(await file.text()),
     root = doc.documentElement
   if (root.localName !== 'svg') throw Error('SVG fehlt.')
-  // Keep the XML outside the live DOM. The only image persisted is a canvas snapshot.
+  // Never insert SVG nodes into the live editor. Re-validate saved sources on each edit.
   for (const node of [root, ...root.querySelectorAll('*')]) {
     if (
       ['script', 'foreignObject', 'animate', 'animateMotion', 'animateTransform', 'set', 'iframe'].includes(
@@ -97,16 +98,23 @@ export async function svgDialog(file, add) {
           .join('')
       : s
   modal(
-    'SVG importieren',
+    editing ? 'SVG-Farben ändern' : 'SVG importieren',
     '<div id="svg-sample" class="demo"></div><div class="grid three">' +
       colors
         .map((c, i) => field(c, '<input type="color" name="c' + i + '" value="' + full(c) + '">'))
         .join('') +
-      '</div><p>Farben anpassen und als hochauflösende Bildebene einsetzen.</p>' +
-      submitRow('Bild einfügen'),
+      '</div><p>' +
+      (colors.length
+        ? 'Du kannst die Hex-Farben auch später an der Bildebene ändern.'
+        : 'Keine bearbeitbaren Hex-Farben gefunden.') +
+      '</p>' +
+      submitRow(editing ? 'Farben übernehmen' : 'Bild einfügen'),
     async (data) => {
-      const c = await renderSvg(tinted(data), 2)
-      await add(await decode(c.toDataURL()))
+      const source = tinted(data)
+      const c = await renderSvg(source, 2)
+      const img = await decode(c.toDataURL())
+      if (!form.isConnected || !$('#modal').open) return false
+      await add(img, source)
     },
   )
   function tinted(data) {
@@ -139,6 +147,7 @@ async function pdfImport(data, progress) {
     isEvalSupported: false,
     useWasm: false,
     disableFontFace: false,
+    fontExtraProperties: true,
     maxImageSize: 25000000,
     enableXfa: false,
     useSystemFonts: true,
@@ -161,7 +170,8 @@ async function pdfImport(data, progress) {
       const viewport = p.getViewport({ scale })
       const page = createPage(),
         texts = []
-      const { items } = await p.getTextContent()
+      const { items, styles } = await p.getTextContent()
+      const styling = await pdfStyles(p, OPS, styles)
       const bitmap = canvasOf(viewport.width, viewport.height)
       for (const item of items) {
         if (!item.str?.trim()) continue
@@ -179,7 +189,7 @@ async function pdfImport(data, progress) {
             fontSize: Math.max(1, size),
             align: 'left',
             lineHeight: 1.1,
-            fontFamily: 'Inter',
+            ...styling(item),
           }),
         )
       }
@@ -215,7 +225,7 @@ async function pdfImport(data, progress) {
     }
     return {
       doc,
-      info: 'Textfelder rekonstruiert. Grafik und Scans liegen als Hintergrund vor. Schrift, Farben und Umbrüche bitte prüfen.',
+      info: 'Textfelder mit erkannten Farben und Schrifteigenschaften rekonstruiert. Grafiken und Scans bleiben im Hintergrund. Bitte prüfe die Ersatzschriften und Umbrüche.',
     }
   } finally {
     await task.destroy()
@@ -225,7 +235,11 @@ function parts(data) {
   let total = 0
   const files = unzipSync(data, {
     filter: (f) => {
-      if (!/^ppt\/(?:_rels\/|slides\/|notesSlides\/|media\/|presentation\.xml|theme\/)/.test(f.name))
+      if (
+        !/^ppt\/(?:_rels\/|slides\/|slideLayouts\/|slideMasters\/|notesSlides\/|media\/|presentation\.xml|theme\/)/.test(
+          f.name,
+        )
+      )
         return false
       total += f.originalSize
       if (total > 120000000 || f.originalSize > 25000000)
@@ -263,9 +277,13 @@ async function pptxImport(data, progress) {
     throw Error('Bitte eine Datei mit 1 bis 100 Folien wählen.')
   const scheme = first(read('ppt/theme/theme1.xml'), 'clrScheme')
   function color(fill, fallback) {
-    const key = first(fill, 'schemeClr')?.getAttribute('val')
+    const raw = first(fill, 'schemeClr')?.getAttribute('val')
+    const key = { tx1: 'dk1', tx2: 'dk2', bg1: 'lt1', bg2: 'lt2' }[raw] || raw
+    const tone = key && first(scheme, key)
     const hex =
-      first(fill, 'srgbClr')?.getAttribute('val') || first(first(scheme, key), 'srgbClr')?.getAttribute('val')
+      first(fill, 'srgbClr')?.getAttribute('val') ||
+      first(tone, 'srgbClr')?.getAttribute('val') ||
+      first(tone, 'sysClr')?.getAttribute('lastClr')
     return /^[0-9a-f]{6}$/i.test(hex) ? '#' + hex : fallback
   }
   let skipped = 0
@@ -274,6 +292,11 @@ async function pptxImport(data, progress) {
     const slide = read(path),
       refs = links(path)
     if (!slide) throw Error('Folie fehlt.')
+    const layoutPath = [...refs.values()].find((s) => s.startsWith('ppt/slideLayouts/'))
+    const layout = layoutPath && read(layoutPath)
+    const masterPath =
+      layoutPath && [...links(layoutPath).values()].find((s) => s.startsWith('ppt/slideMasters/'))
+    const master = masterPath && read(masterPath)
     const page = createPage({ type: 'solid', color: color(first(slide, 'bg'), '#ffffff') })
     const notes = [...refs.values()].find((s) => s.startsWith('ppt/notesSlides/'))
     if (notes)
@@ -284,7 +307,11 @@ async function pptxImport(data, progress) {
         .slice(0, 10000)
     for (const node of first(slide, 'spTree')?.children || []) {
       if (['nvGrpSpPr', 'grpSpPr'].includes(node.localName)) continue
-      const tf = first(node, 'xfrm'),
+      const baseShape = placeholder(node, layout)
+      const masterShape = placeholder(baseShape || node, master)
+      const tf = [node, baseShape, masterShape]
+          .map((s) => first(s, 'xfrm'))
+          .find((t) => first(t, 'off') && first(t, 'ext')),
         off = first(tf, 'off'),
         ext = first(tf, 'ext')
       if (!off || !ext || !['sp', 'pic', 'cxnSp'].includes(node.localName)) {
@@ -306,21 +333,28 @@ async function pptxImport(data, progress) {
           skipped++
           continue
         }
-        const src = await urlOf(new Blob([bytes], { type: 'image/' + ext }))
-        const img = await decode(src)
+        let src = await urlOf(new Blob([bytes], { type: 'image/' + ext }))
+        let img = await decode(src)
+        const crop = first(node, 'srcRect')
+        if (crop) {
+          const [l, t, r, b] = ['l', 't', 'r', 'b'].map((k) =>
+            clamp((Number(crop.getAttribute(k)) || 0) / 100000, 0, 1),
+          )
+          if (l + r < 1 && t + b < 1 && l + t + r + b > 0) {
+            const c = canvasOf(img.width * (1 - l - r), img.height * (1 - t - b))
+            c.getContext('2d').drawImage(img, -img.width * l, -img.height * t)
+            src = c.toDataURL()
+            img = await decode(src)
+          }
+        }
         page.elements.push(createImageElement(src, img.width, img.height, { ...box, radius: 0 }))
         continue
       }
       const props = first(node, 'spPr'),
         geom = first(node, 'prstGeom')?.getAttribute('prst'),
         line = first(props, 'ln')
-      const text = all(node, 'p')
-        .map((p) =>
-          all(p, 't')
-            .map((t) => t.textContent)
-            .join(''),
-        )
-        .join('\n')
+      const rich = pptText(node, baseShape, masterShape, color, scale)
+      const { text } = rich
       const solid = [...(props?.children || [])].find((n) => n.localName === 'solidFill')
       if (geom === 'line' || node.localName === 'cxnSp')
         page.elements.push(
@@ -340,23 +374,7 @@ async function pptxImport(data, progress) {
             strokeWidth: Number(line?.getAttribute('w') || 0) * scale,
           }),
         )
-      if (text) {
-        const r = first(node, 'rPr') || first(node, 'defRPr')
-        const fontSize = clamp(Number(r?.getAttribute('sz') || 1800) * 127 * scale, 1, 4000)
-        const family = first(r, 'latin')?.getAttribute('typeface')
-        page.elements.push(
-          createTextElement({
-            ...box,
-            text,
-            fontFamily: __FONTS__.includes(family) ? family : 'Inter',
-            fontSize,
-            fill: color(r, '#161622'),
-            bold: r?.getAttribute('b') === '1',
-            italic: r?.getAttribute('i') === '1',
-            align: { ctr: 'center', r: 'right' }[first(node, 'pPr')?.getAttribute('algn')] || 'left',
-          }),
-        )
-      }
+      if (text) page.elements.push(createTextElement({ ...box, ...rich }))
     }
     doc.pages.push(page)
   }

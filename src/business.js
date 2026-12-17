@@ -1,4 +1,5 @@
 import { createChartElement, createTableElement } from './canvix/types.ts'
+import { editText } from './text-edit.js'
 import { parseCsv, extractFieldKeys } from './canvix/templates/fields.ts'
 import { copyPage, layerName, parseProject, serialize } from './model.js'
 
@@ -190,15 +191,23 @@ export function series(doc, text, pictures = new Map(), fit = () => {}) {
       for (const e of p.elements) {
         if (e.type === 'text') {
           const before = e.text
-          e.text = e.fieldName
-            ? values.get(e.fieldName)
-            : before.replace(/\{\{\s*([a-z][a-z0-9_]*)\s*\}\}/gi, (_, k) => values.get(k.toLowerCase()))
+          const edits = e.fieldName
+            ? [[0, before.length, values.get(e.fieldName)]]
+            : Array.from(before.matchAll(/\{\{\s*([a-z][a-z0-9_]*)\s*\}\}/gi), (m) => [
+                m.index,
+                m.index + m[0].length,
+                values.get(m[1].toLowerCase()),
+              ])
+          editText(e, edits)
           if (e.text !== before) fit(e, before)
         } else if (e.type === 'image' && e.fieldName) {
           const file = values.get(e.fieldName),
             img = pictures.get(file)
           if (!img) throw Error('Lokales Bild fehlt – ' + file)
           Object.assign(e, { src: img.src, naturalWidth: img.width, naturalHeight: img.height })
+          delete e.svg
+          delete e.qr
+          if (e.frame) e.frame = 'filled'
         }
       }
       return p
@@ -270,12 +279,20 @@ export function storeItem(action, key, value) {
       const db = request.result,
         tx = db.transaction('library', action === 'get' || action === 'getAllKeys' ? 'readonly' : 'readwrite')
       const store = tx.objectStore('library')
+      if (action === 'batch') {
+        for (const [name, value] of key) {
+          if (value === undefined) store.delete(name)
+          else store.put(value, name)
+        }
+      }
       const job =
-        action === 'put'
-          ? store.put(value, key)
-          : action === 'getAllKeys'
-            ? store.getAllKeys()
-            : store[action](key)
+        action === 'batch'
+          ? {}
+          : action === 'put'
+            ? store.put(value, key)
+            : action === 'getAllKeys'
+              ? store.getAllKeys()
+              : store[action](key)
       tx.oncomplete = () => {
         db.close()
         resolve(job.result)

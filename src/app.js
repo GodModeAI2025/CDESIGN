@@ -1,4 +1,5 @@
 import { $, $$, esc, button, field, modal, submitRow, toast, init, small } from './ui.js'
+import { updateText } from './text-edit.js'
 import { Board } from './board.js'
 import {
   History,
@@ -40,6 +41,7 @@ import { GRAPHICS } from './canvix/editor-utils.ts'
 
 import { importDocument, svgDialog, urlOf, canvasOf } from './imports.js'
 import { schedule, recovery } from './workspace.js'
+import { appendTemplate, frameAt } from './reuse.js'
 import { pro, broadcast } from './pro.js'
 init()
 const history = new History(instantiate(originals[0]))
@@ -183,7 +185,7 @@ function insert(e, focus = true) {
   right.scrollTop = 0
   closeTools()
 }
-function add(type, arg, point) {
+function add(type, arg, point, svg) {
   const doc = history.doc,
     s = Math.min(doc.width, doc.height)
   let e
@@ -217,6 +219,7 @@ function add(type, arg, point) {
       height: arg.height * ratio,
       radius: 0,
     })
+    if (svg) e.svg = svg
   } else {
     e = createShapeElement(type === 'graphic' ? 'path' : type, {
       width: s * 0.32,
@@ -259,7 +262,7 @@ function updateProp(key, value, live = false) {
   }
   if (e?.locked) return
   history.record(live ? key : null)
-  if (key === 'text' && e?.runs) delete e.runs
+  if (key === 'text' && e?.runs) updateText(e, value)
   if (key === 'curve' && value && e?.runs) delete e.runs
   if (key === 'background') {
     bg.color = value
@@ -532,7 +535,17 @@ function run(action, multi = false) {
       filter(arg)
       break
     case 'template':
-      chooseTemplate(arg, replace)
+      const append = $('#append-template')?.checked
+      chooseTemplate(
+        arg,
+        append
+          ? (t) => {
+              appendTemplate({ history, change, select }, t)
+              closeTools()
+              closeRight()
+            }
+          : replace,
+      )
       break
     case 'add':
       add(arg)
@@ -693,16 +706,37 @@ document.addEventListener('change', (ev) => {
       inspector(history, current(), chosen())
   }
 })
-async function readFile(file, point) {
+async function readFile(file, point, target) {
   if (!file) return
+  const destination =
+    target ||
+    (point ? frameAt(history.page.elements, point) : current()?.frame === 'empty' ? current() : null)
+  function putImage(img, svg) {
+    if (!destination) return add('image', img, point, svg)
+    if (destination.locked || !history.page.elements.includes(destination))
+      throw Error('Bitte zuerst einen entsperrten Rahmen auswählen.')
+    change(() => {
+      Object.assign(destination, {
+        src: img.src,
+        naturalWidth: img.width,
+        naturalHeight: img.height,
+        frame: 'filled',
+        cropZoom: 1,
+        cropX: 50,
+        cropY: 50,
+      })
+      if (svg) destination.svg = svg
+      else delete destination.svg
+      select(destination.id)
+    })
+  }
   if (/\.(pptx|pdf)$/i.test(file.name)) return importDocument(file, replace)
-  if (/\.svg$/i.test(file.name) || file.type === 'image/svg+xml')
-    return svgDialog(file, (img) => add('image', img, point))
+  if (/\.svg$/i.test(file.name) || file.type === 'image/svg+xml') return svgDialog(file, putImage)
   if (file.type === 'image/gif' && file.size <= 20000000) {
     const img = await decode(await urlOf(file)),
       c = canvasOf(img.width, img.height)
     c.getContext('2d').drawImage(img, 0, 0)
-    return add('image', await decode(c.toDataURL()), point)
+    return putImage(await decode(c.toDataURL()))
   }
   if (file.name.endsWith('.json') || file.name.endsWith('.cdesign')) {
     if (file.size > projectLimit) throw Error('Projekt größer als 100 MB.')
@@ -723,7 +757,7 @@ async function readFile(file, point) {
       r.onerror = () => reject(r.error)
       r.readAsDataURL(file)
     })
-    add('image', await decode(url), point)
+    putImage(await decode(url))
   }
 }
 for (const input of $$('input[type=file]'))
@@ -794,6 +828,11 @@ document.addEventListener('keydown', (ev) => {
   }
   if (typing(ev.target)) {
     if (key === 'escape') ev.target.blur()
+    return
+  }
+  if (meta && ev.altKey && ['c', 'v'].includes(key)) {
+    ev.preventDefault()
+    act(key === 'c' ? 'pro:copyFormat' : 'pro:pasteFormat')
     return
   }
   if (meta) {

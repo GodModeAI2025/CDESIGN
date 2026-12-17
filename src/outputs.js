@@ -1,3 +1,4 @@
+import { annotations } from './pdf-links.js'
 import { zipSync } from 'fflate'
 import { GIFEncoder, quantize, applyPalette } from 'gifenc'
 import { raster, vector, imageBlob } from './render.js'
@@ -108,6 +109,7 @@ export async function printPDF(doc, widthMM, bleedMM, progress) {
             pdf.ref(img) +
             ' >> >> /Contents ' +
             pdf.ref(stream) +
+            annotations(p, doc, trim * u, h * u, border * u) +
             ' >>',
         ),
       ),

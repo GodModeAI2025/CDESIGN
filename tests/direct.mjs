@@ -1,5 +1,7 @@
 import { chromium } from 'playwright'
 import { existsSync } from 'node:fs'
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { once } from 'node:events'
 import { makeServer } from '../scripts/server.mjs'
 const server = makeServer().listen(0, '127.0.0.1')
@@ -43,6 +45,22 @@ try {
   await c.locator('#comment').fill('Antwort')
   await c.locator('#modal [type=submit]').click()
   await a.getByText('Antwort', { exact: true }).waitFor()
+  for (const p of [a, c]) await p.keyboard.press('Escape')
+  const positions = async (p) => {
+    const [download] = await Promise.all([p.waitForEvent('download'), click(p, 'save')])
+    return JSON.parse(await readFile(await download.path())).design.pages[0].elements
+  }
+  const original = await positions(a)
+  const moved = original.filter((e) => !e.locked && e.visible).slice(0, 2)
+  assert.equal(moved.length, 2)
+  for (const [i, p] of [a, c].entries()) await click(p, 'select:' + moved[i].id)
+  await Promise.all([a, c].map((p) => p.keyboard.press('ArrowRight')))
+  await a.waitForTimeout(1000)
+  for (const p of [a, c]) {
+    const current = await positions(p)
+    for (const e of moved) assert.equal(current.find((t) => t.id === e.id).x, e.x + 1)
+  }
+  await click(a, 'pro:team')
   await click(a, 'leave')
   console.log('✓ Direkte WebRTC-Sitzung zwischen getrennten Browserprofilen')
 } finally {

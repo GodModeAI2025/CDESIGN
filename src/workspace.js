@@ -55,6 +55,34 @@ export function schedule(doc) {
   clearTimeout(timer)
   timer = setTimeout(flush, 650)
 }
+const previewImage = (doc) =>
+  raster(doc, doc.pages[0], Math.min(184 / doc.width, 132 / doc.height)).toDataURL('image/jpeg', 0.72)
+export async function saveVariants(variants) {
+  await flush()
+  const records = []
+  for (const doc of variants) {
+    const key = id(),
+      time = Date.now(),
+      json = serialize(doc)
+    if (new Blob([json]).size > projectLimit) throw Error('Formatkopie größer als 100 MB.')
+    parseProject(json)
+    records.push(
+      ['body:' + key, json],
+      [
+        'item:' + key,
+        {
+          key,
+          time,
+          name: doc.name,
+          folder: 'Formatvarianten',
+          count: doc.pages.length,
+          thumb: previewImage(doc),
+        },
+      ],
+    )
+  }
+  await storeItem('batch', records)
+}
 export function flush() {
   if (!pending) return queue
   const doc = pending,
@@ -65,10 +93,7 @@ export function flush() {
     json = serialize(doc)
     if (new Blob([json]).size > projectLimit)
       throw Error('Arbeitskopie über 100 MB. Bitte Medien verkleinern.')
-    thumb = raster(doc, doc.pages[0], Math.min(184 / doc.width, 132 / doc.height)).toDataURL(
-      'image/jpeg',
-      0.72,
-    )
+    thumb = previewImage(doc)
   } catch (e) {
     status('Ungesichert')
     error(e)
@@ -83,19 +108,31 @@ export function flush() {
         return
       }
       let checkpoint = old?.checkpoint || old?.time || item.time
-      if (item.time - checkpoint >= 600000) {
+      const versions = old?.versions || []
+      const records = []
+      if (old && item.time - checkpoint >= 600000) {
         const previous = await get('body:' + key)
-        if (previous) await put('backup:' + key, previous)
-        checkpoint = item.time
+        if (previous && previous !== json) {
+          const version = { key: 'version:' + key + ':' + id(), time: old.time }
+          versions.unshift(version)
+          records.push([version.key, previous])
+          for (const stale of versions.splice(12)) records.push([stale.key, undefined])
+          checkpoint = item.time
+        }
       }
-      await put('body:' + key, json)
-      await put('item:' + key, {
-        ...item,
-        folder: old?.folder || '',
-        checkpoint,
-        backup: old?.backup || (checkpoint === item.time && !!old),
-      })
-      await put('last', key)
+      const current = { folder: old?.folder || '', ...item, backup: old?.backup, versions, checkpoint }
+      const main = [
+        ['body:' + key, json],
+        ['item:' + key, current],
+        ['last', key],
+      ]
+      try {
+        await storeItem('batch', [...records, ...main])
+      } catch (err) {
+        if (!records.length) throw err
+        await storeItem('batch', [main[0], [main[1][0], { ...old, ...item }], main[2]])
+        toast('Aktuelle Fassung gesichert. Für den Versionsverlauf fehlt Speicher.')
+      }
       if (!pending) status('Gesichert')
     })
     .catch((e) => {
@@ -188,8 +225,8 @@ export async function projects(ctx, folder = '*') {
         new Date(item.time).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) +
         '</small><div class="row">' +
         button('resume', null, item.trash ? 'Zurücklegen' : 'Öffnen', 'soft') +
-        (item.backup && !item.trash
-          ? button('backup', 'History', 'Letzten Zwischenstand als Kopie öffnen')
+        ((item.backup || item.versions?.length) && !item.trash
+          ? button('backup', 'History', 'Versionsverlauf')
           : '') +
         button('move', 'FolderOpen', 'In Ordner verschieben') +
         button('trash', 'Trash2', item.trash ? 'Endgültig löschen' : 'In den Papierkorb') +
@@ -207,12 +244,37 @@ export async function projects(ctx, folder = '*') {
           card.inert = false
         }
       }
-      if (item.backup && !item.trash)
-        action('backup', async () => {
-          const backup = parseProject(await get('backup:' + item.key))
-          await prepareImages(backup)
-          ctx.replace(backup)
-          $('#modal').close()
+      if ((item.backup || item.versions?.length) && !item.trash)
+        action('backup', () => {
+          const versions = [...(item.versions || [])]
+          if (item.backup) versions.push({ key: 'backup:' + item.key })
+          modal(
+            'Versionsverlauf',
+            '<strong>' +
+              esc(item.name) +
+              '</strong><p>Bei Änderungen wird nach zehn Minuten die vorherige Fassung gesichert. Die letzten zwölf lassen sich als eigene Kopie öffnen.</p>' +
+              field(
+                'Stand auswählen',
+                '<select name="version">' +
+                  options(
+                    Object.fromEntries(
+                      versions.map((v, i) => [
+                        i,
+                        v.time ? new Date(v.time).toLocaleString('de-DE') : 'Älterer Stand aus CDESIGN 3',
+                      ]),
+                    ),
+                    '0',
+                  ) +
+                  '</select>',
+              ) +
+              submitRow('Als Kopie öffnen'),
+            async ({ version }) => {
+              const backup = parseProject(await get(versions[version].key))
+              backup.name = (backup.name.slice(0, 132) + ' · Wiederhergestellt').slice(0, 150)
+              await prepareImages(backup)
+              ctx.replace(backup)
+            },
+          )
         })
       action('resume', () => {
         if (!item.trash) return restore(ctx, item.key)
@@ -232,9 +294,15 @@ export async function projects(ctx, folder = '*') {
           return update()
         }
         if (!confirm('Diese Arbeitskopie endgültig löschen?')) return
-        await storeItem('delete', 'backup:' + item.key)
-        await storeItem('delete', 'body:' + item.key)
-        await storeItem('delete', 'item:' + item.key)
+        await storeItem(
+          'batch',
+          [
+            'backup:' + item.key,
+            'body:' + item.key,
+            'item:' + item.key,
+            ...(item.versions || []).map((v) => v.key),
+          ].map((k) => [k, undefined]),
+        )
         await projects(ctx, folder)
       })
       grid.append(card)

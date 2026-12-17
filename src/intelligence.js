@@ -83,7 +83,11 @@ async function setPixels(ctx, e, c) {
   const src = c.toDataURL()
   if (src.length > 30000000) throw Error('Ausgabe zu groß. Bitte ein kleineres Bild verwenden.')
   await decode(src)
-  ctx.change(() => Object.assign(e, { src, naturalWidth: c.width, naturalHeight: c.height }))
+  ctx.change(() => {
+    Object.assign(e, { src, naturalWidth: c.width, naturalHeight: c.height })
+    delete e.svg
+    delete e.qr
+  })
 }
 export async function photo(ctx) {
   const e = selected(ctx),
@@ -93,6 +97,9 @@ export async function photo(ctx) {
   modal(
     'Fotowerkzeuge',
     '<div class="demo" id="retouch"></div><p>Ziehe auf dem Bild ein Rechteck auf, um diesen Bereich zu verpixeln. Das Ergebnis ersetzt die Bildquelle. Rückgängig bleibt möglich.</p>' +
+      (e.svg || e.qr
+        ? '<p>Nach der Übernahme ist diese Ebene ein Foto. Dupliziere sie vorher, um die SVG-Farben oder den QR-Code weiter bearbeiten zu können.</p>'
+        : '') +
       button('resetPhoto', null, 'Bereiche zurücksetzen', 'outline') +
       field(
         'Vergrößerung',
