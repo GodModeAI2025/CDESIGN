@@ -1,5 +1,6 @@
 CDESIGN
 Grafikeditor für den Browser
+https://godmodeai2025.github.io/CDESIGN/
 
 Zum Starten genügt die Datei index.html im Hauptverzeichnis.
 Öffne sie per Doppelklick in einem aktuellen Browser mit JavaScript.
@@ -11,7 +12,14 @@ Dein erstes Plakat
 3. Drehe den Knoten mit dem Regler „Neigung“ und ziehe ihn an seine Position.
 4. Öffne „Vorschau“ und kontrolliere das Ergebnis.
 5. Mit „Datei → Projekt speichern“ erhältst du eine bearbeitbare Projektdatei.
-6. Mit „Exportieren“ erstellst du ein Bild, eine SVG-Datei oder ein PDF.
+6. Unter „Exportieren“ wählst du ein Bild, SVG, PDF, PowerPoint oder Video.
+
+Weitere Werkzeuge
+• Klicke mit gedrückter Umschalttaste auf mehrere Ebenen und gruppiere sie.
+• „Business“ enthält Tabellen, Diagramme, Marken, Serien aus CSV und Versionen.
+• „Medien“ bietet Animationen, Video, Ton und Notizen.
+• „KI-Studio“ erstellt Vorschläge und öffnet Entwürfe. Details stehen in MCP.md.
+• Über „Datei → Designcheck“ springst du direkt zu betroffenen Ebenen.
 
 Auf kleinen Bildschirmen findest du die Werkzeuge unten und die
 Eigenschaften oben rechts. Über „Datei → Neues Design“ startest du leer.

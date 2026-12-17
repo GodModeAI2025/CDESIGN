@@ -1,0 +1,138 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { build } from 'esbuild'
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
+const result = await build({
+  alias: { '@/lib': process.cwd() + '/src/canvix' },
+  stdin: {
+    contents: ['business.js', 'drafts.js', 'graphics.js', 'model.js', 'canvix/types.ts']
+      .map((name) => "export * from './src/" + name + "'")
+      .join('\n'),
+    resolveDir: process.cwd(),
+  },
+  bundle: true,
+  format: 'esm',
+  write: false,
+})
+const api = await import(
+  'data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].contents).toString('base64')
+)
+const reopen = (doc) => api.parseProject(api.serialize(doc))
+
+test('image, token and named fields fill every duplicate across pages', () => {
+  const d = api.blank(640, 360)
+  const url = 'data:image/png;base64,AAAA'
+  const p = d.pages[0]
+  p.elements.push(
+    api.createTextElement({ text: 'Hallo {{name}}' }),
+    api.createTextElement({ fieldName: 'name' }),
+    api.createImageElement(url, 10, 10, { fieldName: 'logo' }),
+  )
+  d.pages.push(api.copyPage(p))
+  const file = { src: 'data:image/png;base64,BBBB', width: 20, height: 30 }
+  const csv = 'name;logo\r\n"Lisa; M.";neu.png\r\nWolf;neu.png'
+  const out = api.series(d, csv, new Map([['neu.png', file]]))
+  assert.equal(out.pages.length, 4)
+  assert.equal(out.pages[1].elements[0].text, 'Hallo Lisa; M.')
+  assert.equal(out.pages[3].elements[1].text, 'Wolf')
+  assert.equal(out.pages[2].elements[2].src, file.src)
+  assert.equal(JSON.parse(api.serialize(out)).images.length, 1)
+  assert.equal(p.elements[2].src, url)
+  assert.throws(() => api.series(d, csv))
+  assert.throws(() => api.series(d, 'name\nLea'))
+})
+test('mask preserves a light area enclosed by a dark subject', () => {
+  const rgba = new Uint8ClampedArray(5 * 5 * 4).fill(255)
+  for (const i of [6, 7, 8, 11, 13, 16, 17, 18]) rgba.fill(0, i * 4, i * 4 + 3)
+  api.removeMatte(rgba, 5, 5, 20)
+  assert.equal(rgba[3], 0)
+  assert.equal(rgba[12 * 4 + 3], 255)
+  assert.equal(rgba[6 * 4 + 3], 255)
+})
+test('brand assignment preserves extremes and undo isolates nested table and chart data', () => {
+  const d = api.blank(1024, 768)
+  const elements = d.pages[0].elements
+  elements.push(
+    api.dataElement('table', d, 'Name;Wert\nA;12', null, '#111111'),
+    api.dataElement('chart', d, 'Name;Wert\nA;3,5\nB;5', 'bar', '#8855cc'),
+  )
+  assert.equal(elements[1].series[0].values[0], 3.5)
+  const h = new api.History(d)
+  h.record()
+  api.applyBrand(d, { name: 'Test', font: 'Inter', colors: ['#cccccc', '#000000', '#ff6600', '#ffffff'] })
+  assert.equal(reopen(d).pages[0].elements[0].headerFill, '#000000')
+  elements[1].series[0].values[0] = 100
+  h.travel()
+  assert.equal(h.page.elements[0].cells[0].fill, '#111111')
+  assert.equal(h.page.elements[1].series[0].values[0], 3.5)
+  assert.throws(() => api.dataElement('chart', d, 'A;B\nC;xyz', 'bar', '#cccccc'))
+})
+test('design check locates and corrects low contrast on plain backgrounds', () => {
+  const d = api.blank(600, 600)
+  const e = api.createTextElement({ text: 'Test', fill: '#ffffff' })
+  d.pages[0].elements.push(e)
+  const [issue] = api.checkDesign(d)
+  assert.equal(issue.id, e.id)
+  Object.assign(e, issue.fix)
+  assert.equal(api.checkDesign(d).length, 0)
+})
+test('draft replay, text editing, page notes and rejected remote assets', () => {
+  const draft = api.compose('„NOVA“ als Story in Blau\nBerlin')
+  draft.ops.push({ op: 'set_text', id: 'n5', text: 'FEST' }, { op: 'page', id: 'p1', notes: 'Moderation' })
+  const d = api.fromDraft(draft)
+  assert.equal(d.height, 1920)
+  assert.equal(d.pages[0].elements[4].text, 'FEST')
+  assert.equal(d.pages[0].notes, 'Moderation')
+  draft.ops.push({
+    op: 'add',
+    page: 'p1',
+    element: { type: 'image', url: 'https://example.com/image.jpg' },
+  })
+  assert.throws(() => api.fromDraft(draft))
+})
+test('media projects reject remote sources, invalid trims and guide positions', () => {
+  const d = api.blank(600, 600)
+  const e = {
+    ...api.createShapeElement('rect'),
+    type: 'audio',
+    volume: 1,
+    duration: 3,
+    trimStart: 0,
+    trimEnd: 3,
+    src: 'data:audio/wav;base64,AAAA',
+  }
+  d.pages[0].elements.push(e)
+  assert.equal(reopen(d).pages[0].elements[0].type, 'audio')
+  e.trimEnd = 0
+  assert.throws(() => reopen(d))
+  e.trimEnd = 3
+  e.src = 'https://example.org/song.wav'
+  assert.throws(() => reopen(d))
+  d.pages[0].elements = []
+  d.layout = { rulers: true, grid: true, snap: false, spacing: 0, x: [], y: [] }
+  assert.throws(() => reopen(d))
+})
+test('MCP stdio initializes, lists all tools and returns validated drafts and projects', async (t) => {
+  const client = new Client({ name: 'cdesign-test', version: '1.0' })
+  const transport = new StdioClientTransport({ command: process.execPath, args: ['scripts/mcp.mjs'] })
+  await client.connect(transport)
+  t.after(() => client.close())
+  assert.equal((await client.listTools()).tools.length, 4)
+  const call = async (name, args) => {
+    const res = await client.callTool({ name, arguments: args })
+    assert.ok(!res.isError, res.content[0].text.slice(0, 200))
+    return JSON.parse(res.content[0].text)
+  }
+  const templates = await call('search_templates', { query: 'certificate excellence' })
+  assert.ok(templates.some((t) => t.slug === 'certificate-excellence'))
+  const { project } = await call('fill_template', {
+    slug: 'certificate-excellence',
+    fields: { recipient_name: 'Zoë' },
+  })
+  assert.ok(JSON.stringify(api.parseProject(JSON.stringify(project))).includes('Zoë'))
+  const { draft, url } = await call('design', { prompt: 'NOVA\nBerlin' })
+  assert.deepEqual(JSON.parse(decodeURIComponent(new URL(url).hash.slice(7))), draft)
+  const reviewed = await call('review_draft', { draft })
+  assert.equal(reviewed.pages, 1)
+})

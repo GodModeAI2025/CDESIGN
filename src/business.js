@@ -1,0 +1,282 @@
+import { createChartElement, createTableElement } from './canvix/types.ts'
+import { parseCsv, extractFieldKeys } from './canvix/templates/fields.ts'
+import { copyPage, layerName, parseProject, serialize } from './model.js'
+
+const hex = (c) => /^#[0-9a-f]{6}$/i.test(c)
+export function luminance(c) {
+  return c
+    .slice(1)
+    .match(/../g)
+    .reduce((sum, p, i) => {
+      const v = parseInt(p, 16) / 255
+      return sum + [0.2126, 0.7152, 0.0722][i] * (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+    }, 0)
+}
+// Keep the lightness order when assigning a palette, as in OpenDesign.
+export function applyBrand(doc, brand) {
+  const slots = []
+  function collect(o) {
+    if (!o) return
+    for (const key of [
+      'color',
+      'fill',
+      'from',
+      'to',
+      'stroke',
+      'borderColor',
+      'textColor',
+      'headerFill',
+      'headerTextColor',
+      'effectColor',
+    ]) {
+      if (hex(o[key])) slots.push([o, key])
+    }
+  }
+  for (const p of doc.pages) {
+    collect(p.background)
+    for (const e of p.elements) {
+      if (e.locked) continue
+      collect(e)
+      collect(e.fillGradient)
+      e.cells?.forEach(collect)
+      e.series?.forEach(collect)
+      if (e.fontFamily) e.fontFamily = brand.font
+    }
+  }
+  const rank = (a, b) => luminance(a) - luminance(b)
+  const tones = [...new Set(slots.map(([o, key]) => o[key].toLowerCase()))].sort(rank)
+  const target = [...brand.colors].sort(rank)
+  for (const [o, key] of slots) {
+    const i = tones.indexOf(o[key].toLowerCase())
+    o[key] = target[Math.round((i * (target.length - 1)) / Math.max(1, tones.length - 1))]
+  }
+  doc.brand = structuredClone(brand)
+}
+export function csv(text) {
+  text = text.replace(/^\uFEFF/, '')
+  const first = text.split(/\r?\n/)[0],
+    sep = first.includes('\t') ? '\t' : first.includes(';') ? ';' : ','
+  if (sep !== ',') {
+    let quoted = false
+    text = text.replace(/[";,\t]/g, (c) => {
+      if (c === '"') quoted = !quoted
+      if (quoted) return c
+      return c === sep ? ',' : c === ',' ? '\u001f' : c
+    })
+  }
+  const rows = parseCsv(text).map((row) => row.map((c) => c.replaceAll('\u001f', ',')))
+  if (!rows.length || rows.some((r) => r.length !== rows[0].length))
+    throw Error('Bitte gleich viele Spalten in jeder Zeile verwenden.')
+  return rows
+}
+export function dataElement(type, doc, text, kind, accent, old) {
+  const rows = csv(text),
+    cols = rows[0].length
+  const width = old?.width || doc.width * 0.76,
+    height = old?.height || Math.min(width * 0.65, doc.height * 0.72)
+  const box = {
+    width,
+    height,
+    x: (doc.width - width) / 2,
+    y: (doc.height - height) / 2,
+    fontSize: Math.max(1, Math.round(width * 0.034)),
+  }
+  if (old)
+    for (const k of [
+      'id',
+      'x',
+      'y',
+      'opacity',
+      'rotation',
+      'fontSize',
+      'fontFamily',
+      'fill',
+      'textColor',
+      'animation',
+      'groupId',
+    ])
+      if (old[k] !== undefined) box[k] = old[k]
+  if (type === 'table') {
+    if (cols > 12 || rows.length > 40 || rows.flat().some((s) => s.length > 1000))
+      throw Error('Maximal 40 Zeilen, 12 Spalten und 1.000 Zeichen je Zelle.')
+    return createTableElement({
+      ...box,
+      cols,
+      rows: rows.length,
+      headerFill: accent,
+      fill: box.fill || '#ffffff',
+      rowHeight: height / rows.length,
+      cells: rows.flat().map((text) => ({ text })),
+    })
+  }
+  if (
+    cols < 2 ||
+    cols > 7 ||
+    rows.length < 2 ||
+    rows.length > 25 ||
+    rows.flat().some((s) => s.length > 120)
+  )
+    throw Error('Benötigt werden eine Kopfzeile, 1 bis 24 Zeilen und 1 bis 6 Zahlenreihen.')
+  if (kind === 'line' && rows.length < 3)
+    throw Error('Ein Liniendiagramm benötigt mindestens zwei Datenpunkte.')
+  if (kind === 'donut' && cols !== 2)
+    throw Error('Für ein Ringdiagramm bitte nur eine Zahlenreihe verwenden.')
+  const colors = [accent, '#00ac99', '#ff7054', '#fcc44b', '#1876da', '#e7468a']
+  const series = rows[0].slice(1).map((name, i) => ({
+    name,
+    color: colors[i],
+    values: rows.slice(1).map((r) => {
+      const s = r[i + 1].trim(),
+        n = Number(s.replace(',', '.'))
+      if (!s || !Number.isFinite(n) || Math.abs(n) > 1e9 || (kind === 'donut' && n < 0))
+        throw Error('Bitte gültige Zahlen für die Datenreihen eintragen.')
+      return n
+    }),
+  }))
+  return createChartElement(kind, {
+    ...box,
+    series,
+    labels: rows.slice(1).map((row) => row[0]),
+    showValues: true,
+  })
+}
+export function dataText(e) {
+  const rows =
+    e.type === 'table'
+      ? Array.from({ length: e.rows }, (_, i) =>
+          e.cells.slice(i * e.cols, (i + 1) * e.cols).map((c) => c.text),
+        )
+      : [
+          ['Kategorie', ...e.series.map((s) => s.name)],
+          ...e.labels.map((v, i) => [v, ...e.series.map((s) => s.values[i])]),
+        ]
+  return rows.map((row) => row.map((v) => '"' + String(v).replaceAll('"', '""') + '"').join(';')).join('\n')
+}
+export function fields(doc) {
+  const keys = new Map(extractFieldKeys(doc.pages).map((k) => [k, 'text']))
+  for (const p of doc.pages)
+    for (const e of p.elements)
+      if (e.fieldName) {
+        if (keys.has(e.fieldName) && keys.get(e.fieldName) !== e.type)
+          throw Error('Feld „' + e.fieldName + '“ wird zugleich für Text und Bilder verwendet.')
+        keys.set(e.fieldName, e.type)
+      }
+  return keys
+}
+export function series(doc, text, pictures = new Map(), fit = () => {}) {
+  const keys = fields(doc)
+  const [first, ...rows] = csv(text)
+  const header = first.map((s) => s.trim().toLowerCase())
+  if (!keys.size) throw Error('Lege zuerst ein Text- oder Bildfeld an.')
+  for (const k of keys.keys()) if (!header.includes(k)) throw Error('Spalte fehlt – ' + k)
+  if (new Set(header).size !== header.length) throw Error('Spaltennamen müssen eindeutig sein.')
+  if (rows.some((row) => row.some((v) => v.length > 500))) throw Error('Maximal 500 Zeichen je Feld.')
+  if (!rows.length || rows.length * doc.pages.length > 100)
+    throw Error('Die Serie muss 1 bis 100 Seiten ergeben.')
+  const pages = rows.flatMap((row) => {
+    const values = new Map(header.map((k, i) => [k, row[i]]))
+    return doc.pages.map((page) => {
+      const p = copyPage(page)
+      for (const e of p.elements) {
+        if (e.type === 'text') {
+          const before = e.text
+          e.text = e.fieldName
+            ? values.get(e.fieldName)
+            : before.replace(/\{\{\s*([a-z][a-z0-9_]*)\s*\}\}/gi, (_, k) => values.get(k.toLowerCase()))
+          if (e.text !== before) fit(e, before)
+        } else if (e.type === 'image' && e.fieldName) {
+          const file = values.get(e.fieldName),
+            img = pictures.get(file)
+          if (!img) throw Error('Lokales Bild fehlt – ' + file)
+          Object.assign(e, { src: img.src, naturalWidth: img.width, naturalHeight: img.height })
+        }
+      }
+      return p
+    })
+  })
+  return parseProject(serialize({ ...doc, name: (doc.name + ' · Serie').slice(0, 150), pages }))
+}
+export function checkDesign(doc) {
+  const issues = []
+  doc.pages.forEach((p, page) => {
+    p.elements.forEach((e, i) => {
+      if (!e.visible || e.type === 'audio') return
+      function warn(reason, fix) {
+        issues.push({
+          page,
+          id: e.id,
+          title: String(layerName(e)).slice(0, 48),
+          reason,
+          fix: e.locked ? null : fix,
+        })
+      }
+      if (e.x > doc.width || e.y > doc.height || e.x + e.width < 0 || e.y + e.height < 0)
+        warn('Außerhalb der Seite', { x: 0, y: 0 })
+      if (e.type === 'image') {
+        if (!e.alt) warn('Alternativtext fehlt')
+        if (
+          e.naturalWidth < e.width * (e.cropZoom || 1) * 0.8 ||
+          e.naturalHeight < e.height * (e.cropZoom || 1) * 0.8
+        )
+          warn('Geringe Bildauflösung')
+      }
+      if (e.type !== 'text') return
+      if (!e.text.trim()) warn('Leeres Textfeld')
+      if (e.fontSize < Math.max(10, doc.width * 0.012))
+        warn('Sehr kleine Schrift', { fontSize: Math.max(10, Math.ceil(doc.width * 0.012)) })
+      const x = e.x + e.width / 2,
+        y = e.y + e.fontSize / 2
+      const below = p.elements
+        .slice(0, i)
+        .reverse()
+        .find(
+          (b) =>
+            b.visible &&
+            b.type !== 'audio' &&
+            x >= b.x &&
+            x <= b.x + b.width &&
+            y >= b.y &&
+            y <= b.y + b.height,
+        )
+      const bg = below
+        ? below.type === 'rect' && !below.fillGradient && below.opacity === 1 && below.fill
+        : p.background.color
+      if (!hex(bg) || !hex(e.fill) || e.fillGradient) return
+      const l = luminance(bg) + 0.05,
+        t = luminance(e.fill) + 0.05,
+        ratio = Math.max(l / t, t / l)
+      if (ratio < (e.fontSize >= 24 ? 3 : 4.5))
+        warn('Wenig Kontrast · ' + ratio.toFixed(1) + ' ∶ 1', { fill: l > 0.229 ? '#000000' : '#ffffff' })
+    })
+  })
+  return issues
+}
+export function storeItem(action, key, value) {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open('cdesign-studio', 1)
+    request.onupgradeneeded = () => request.result.createObjectStore('library')
+    request.onerror = () => reject(Error('Lokaler Speicher ist nicht verfügbar.'))
+    request.onsuccess = () => {
+      const db = request.result,
+        tx = db.transaction(
+          'library',
+          action === 'get' || action === 'getAllKeys' ? 'readonly' : 'readwrite',
+        )
+      const store = tx.objectStore('library')
+      const job =
+        action === 'put'
+          ? store.put(value, key)
+          : action === 'getAllKeys'
+            ? store.getAllKeys()
+            : store[action](key)
+      tx.oncomplete = () => {
+        db.close()
+        resolve(job.result)
+      }
+      tx.onabort = () => {
+        db.close()
+        reject(Error('Speicherzugriff fehlgeschlagen. Prüfe den freien Speicherplatz.'))
+      }
+    }
+  })
+}

@@ -1,9 +1,10 @@
 import { $, esc, button, field, options, modal, submitRow, toast } from './ui.js'
 import { formats, parseProject, serialize, projectLimit } from './model.js'
-import { raster, vector, pdf, imageBlob } from './render.js'
+import { play, filmSize } from './movie.js'
+import { raster, vector, pdf, imageBlob, office } from './render.js'
 import { library, instantiate, categories } from './designs.js'
 
-function download(blob, name) {
+export function download(blob, name) {
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
   a.download = name.replace(/[\\/:*?"<>|]/g, '-')
@@ -24,7 +25,16 @@ export function saveProject(doc) {
 }
 export function exportDialog(history) {
   const { doc, page, index } = history
-  const types = { png: 'PNG', jpeg: 'JPG', webp: 'WebP', svg: 'SVG', pdf: 'PDF · alle Seiten' }
+  const types = {
+    png: 'PNG',
+    jpeg: 'JPG',
+    webp: 'WebP',
+    svg: 'SVG',
+    pdf: 'PDF · Bildqualität',
+    vectorpdf: 'Vektor-PDF · Text durchsuchbar',
+    pptx: 'PowerPoint · PPTX',
+    movie: 'Video mit Ton',
+  }
   const scales = [1, 2, 3].filter(
     (n) => doc.width * doc.height * n * n <= 32000000 && Math.max(doc.width, doc.height) * n <= 10000,
   )
@@ -41,7 +51,38 @@ export function exportDialog(history) {
       const status = $('#export-hint')
       status.textContent = 'Export wird erstellt …'
       let blob
-      if (type === 'pdf')
+      let ext = type
+      if (type === 'movie') {
+        const controller = new AbortController()
+        const dlg = $('#modal'),
+          stop = () => controller.abort()
+        dlg.addEventListener('close', stop, { once: true })
+        const screen = document.createElement('canvas')
+        screen.className = 'proof'
+        status.before(screen)
+        try {
+          blob = await play(
+            doc,
+            screen,
+            controller.signal,
+            (t, total) =>
+              (status.textContent = 'Aufnahme · ' + t.toFixed(1) + ' / ' + total.toFixed(1) + ' s'),
+            true,
+          )
+          ext = blob.type.split('/')[1]
+        } finally {
+          dlg.removeEventListener('close', stop)
+          screen.remove()
+        }
+      } else if (type === 'vectorpdf' || type === 'pptx') {
+        blob = await office(
+          doc,
+          type,
+          Number(scale),
+          (r) => (status.textContent = 'Export · ' + Math.round(r * 100) + ' %'),
+        )
+        if (type === 'vectorpdf') ext = 'pdf'
+      } else if (type === 'pdf')
         blob = await pdf(doc, Number(scale), (n) => {
           status.textContent = 'Seite ' + n + ' von ' + doc.pages.length
         })
@@ -54,25 +95,31 @@ export function exportDialog(history) {
       download(
         blob,
         doc.name +
-          (type !== 'pdf' && doc.pages.length > 1 ? '-' + (index + 1) : '') +
+          (['png', 'jpeg', 'webp', 'svg'].includes(type) && doc.pages.length > 1 ? '-' + (index + 1) : '') +
           '.' +
-          (type === 'jpeg' ? 'jpg' : type),
+          (type === 'jpeg' ? 'jpg' : ext),
       )
     },
   )
   const change = () => {
     const type = $('[name=type]').value
     $('[name=transparent]').parentElement.hidden = !['png', 'webp'].includes(type)
-    $('[name=scale]').parentElement.hidden = type === 'svg'
+    $('[name=scale]').parentElement.hidden = ['movie', 'svg'].includes(type)
     $('#export-hint').textContent =
-      type === 'pdf'
-        ? 'Alle Seiten als hochauflösende Bilder in einer PDF-Datei.'
-        : 'Aktuelle Seite ' +
-          (index + 1) +
-          ' von ' +
-          doc.pages.length +
-          '.' +
-          (type === 'svg' ? ' 3D-Objekte werden als PNG eingebettet.' : '')
+      type === 'movie'
+        ? 'Alle Seiten in Echtzeit · ' +
+          filmSize(doc).join(' × ') +
+          ' px. Je nach Browser WebM oder MP4. Lass den Tab im Vordergrund.'
+        : type === 'pptx' || type === 'vectorpdf'
+          ? 'Alle Seiten mit Text und Formen. Spezialeffekte, 3D und Videostandbilder werden als Bilder eingebettet.'
+          : type === 'pdf'
+            ? 'Alle Seiten als hochauflösende Bilder in einer PDF-Datei.'
+            : 'Aktuelle Seite ' +
+              (index + 1) +
+              ' von ' +
+              doc.pages.length +
+              '.' +
+              (type === 'svg' ? ' 3D-Objekte werden als PNG eingebettet.' : '')
   }
   $('[name=type]').onchange = change
   change()
@@ -146,6 +193,15 @@ export function preview({ doc, index }, i = index) {
     null,
     'preview',
   )
+  if (doc.pages[i].notes) {
+    const details = document.createElement('details')
+    details.innerHTML = '<summary>Sprechnotizen</summary><p>' + esc(doc.pages[i].notes) + '</p>'
+    $('#modal form').append(details)
+  }
+  $('#modal form').insertAdjacentHTML(
+    'beforeend',
+    button('studio:play', 'Play', 'Alle Seiten abspielen', 'soft', true),
+  )
   $('#preview-content').append(
     raster(doc, doc.pages[i], Math.min(1.5, 2200 / Math.max(doc.width, doc.height))),
   )
@@ -156,8 +212,10 @@ export function help() {
     `<p>Wähle eine Vorlage oder beginne mit <b>Datei → Neues Design</b>. Ein Vorlagenwechsel lässt sich rückgängig machen.</p>
     <h3>Bearbeiten</h3><p>Ziehe Elemente auf der Seite. Die Eckpunkte ändern die Größe, der obere Griff dreht. Halte Alt gedrückt, um ohne Einrasten zu verschieben. Ein Doppelklick öffnet das Textfeld oder die Eigenschaften.</p>
     <p>Ziehe Ebenen in der Liste, um die Reihenfolge zu ändern. Auf kleinen Bildschirmen findest du dieselben Befehle unter „Eigenschaften“.</p>
+    <h3>Gruppen & Layout</h3><p>Mit Umschalt und Klick oder dem Plus in der Ebenenliste wählst du mehrere Objekte aus. Gruppiere sie mit ⌘/Strg G und löse die Gruppe mit ⇧ ⌘/Strg G. Unter „Business“ findest du Lineale, Hilfslinien und den Designcheck.</p>
+    <h3>Serien & Medien</h3><p>Lege Vorlagenfelder in Text- oder Bildebenen an und wähle „Business → Serie aus CSV“. Unter „Medien“ kannst du die Seitendauer, Übergänge und Sprechnotizen anpassen.</p>
     <h3>Tastatur</h3><p>⌘ oder Strg mit Z für Rückgängig, ⇧ Z für Wiederholen, D zum Duplizieren, S zum Speichern und O zum Öffnen. Pfeiltasten verschieben um einen Pixel, mit ⇧ um zehn. Entf löscht die Auswahl.</p>
-    <h3>Lokal speichern</h3><p>Speichere dein Projekt als Datei, bevor du den Tab schließt. Es gibt keine automatische Speicherung. Bilder und Entwürfe bleiben im Browser, bis du sie herunterlädst.</p>
+    <h3>Lokal speichern</h3><p>Speichere dein Projekt als Datei, bevor du den Tab schließt. Es gibt keine automatische Speicherung. „Versionen & Vorlagen“ sichert auf Wunsch lokale Kopien im Browserprofil.</p>
     ${button('licenses', null, 'Quellen und Lizenzen', 'outline')}`,
   )
 }

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>CDESIGN · Grafikeditor</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%235b38df'/%3E%3Cpath d='M23 10A9 9 0 1 0 23 22' fill='none' stroke='white' stroke-width='5'/%3E%3C/svg%3E">
 <style id="fonts">/*FONTS*/</style>
@@ -62,6 +62,7 @@
   </section>
   <aside id="inspector" aria-label="Eigenschaften"></aside>
 </main>
+<input type="file" id="media-input" hidden accept="audio/*,video/*">
 <input type="file" id="image-input" hidden accept="image/png,image/jpeg,image/webp">
 <input type="file" id="project-input" hidden accept="application/json,.json,.cdesign">
 <dialog aria-labelledby="modal-heading" id="modal"></dialog>

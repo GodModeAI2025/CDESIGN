@@ -1,6 +1,6 @@
 # CDESIGN
 
-**[Einzeldatei](index.html) · [Schnellstart](START-HIER.txt) · [Architektur](ARCHITEKTUR.md) · [Tests](TESTS.md)**
+**[CDESIGN öffnen](https://godmodeai2025.github.io/CDESIGN/) · [Einzeldatei](index.html) · [Schnellstart](START-HIER.txt) · [Architektur](ARCHITEKTUR.md) · [Tests](TESTS.md)**
 
 Öffne die heruntergeladene `index.html` per Doppelklick und gestalte ein Plakat, einen Beitrag oder eine Präsentation. Der deutsche Editor enthält 374 Vorlagen, 52 Schriftfamilien und sechs veränderbare 3D-Formen. Du kannst die Datei ohne Installation und ohne Internetverbindung benutzen.
 
@@ -21,11 +21,14 @@ Es gibt keine automatische Speicherung. Ein Browser kann Downloads blockieren od
 | Bereich | Möglichkeiten |
 | --- | --- |
 | Vorlagen | Suche, sechs Kategorien und Platzhalter zum Ausfüllen. Die 366 Canvix-Entwürfe bestehen aus 122 Grundentwürfen und je zwei Varianten. Acht weitere Motive stammen aus CDESIGN. |
-| Elemente | Formen, Linien, Pfeile, Grafiken und Sticker. Farbe, Verlauf, Kontur und Deckkraft lassen sich anpassen. |
-| Text | Eigene Texte, sieben Stilvorlagen, Schriften, Ausrichtung, Zeilenhöhe, Zeichenabstand und Schriftstile. |
-| Bilder | PNG, JPEG oder WebP einfügen, auf die Seite ziehen oder aus der Zwischenablage übernehmen. Filter, Helligkeit, Kontrast, Sättigung, Rundung und Spiegelung. |
+| Elemente | Mehrfachauswahl mit Umschalt oder dem Plus in der Ebenenliste. Gruppieren, ausrichten, verteilen und Ebenen umbenennen. Formen, Linien, Pfeile, Grafiken und Sticker. Farbe, Verlauf, Kontur und Deckkraft lassen sich anpassen. |
+| Text | Eigene Texte, sieben Stilvorlagen, Schriften, Ausrichtung, Zeilenhöhe, Zeichenabstand, Schatten, Kontur, Neon, Hohlschrift und gebogene Schrift. |
+| Bilder | PNG, JPEG oder WebP einfügen, auf die Seite ziehen oder aus der Zwischenablage übernehmen. Filter, Helligkeit, Kontrast, Sättigung, Rundung, Spiegelung, Zuschnitt per Zoom und Position sowie Formmasken. Die Farbtoleranz unter **Hintergrund entfernen** entfernt ähnlich gefärbte, zusammenhängende Bereiche vom Bildrand aus. Das Original bleibt erhalten. |
 | 3D-Objekte | Knoten, Schleife, Ring, Blüte, Kugel oder Spirale. Wähle Farbwelt, Oberfläche und drei Drehwinkel. |
 | Zeichnen | Zeichne mit Maus oder Finger. Jeder Strich erhält eine eigene Ebene. Mit Esc oder **Zeichnen beenden** wechselst du zurück. |
+| Business | Tabellen und Diagramme aus Text oder CSV, Marken mit Logo und Farben, eigene Vorlagen, lokale Versionen und Serien. Lineale, Raster und Hilfslinien sind im Export unsichtbar. |
+| Medien | Seitendauer, Übergänge, Animationen, Video, Ton, Sprechnotizen und Wiedergabe. |
+| KI-Studio | Entwürfe aus einem Briefing, passende Vorlagen mit eigenem Text, OpenTempl-Entwürfe und Designcheck. |
 
 ![Ausgewählter 3D-Knoten mit Reglern für Material, Farbe und Drehung](CDESIGN-3D.png)
 
@@ -36,7 +39,27 @@ Es gibt keine automatische Speicherung. Ein Browser kann Downloads blockieren od
 | CDESIGN-Projekt | Alle Seiten | Bearbeitbare JSON-Datei mit eingebetteten Bildern. Eigenes Dateiformat für CDESIGN. |
 | PNG, JPG, WebP | Aktuelle Seite | Bis zu 3× Auflösung je nach Seitenformat. PNG und WebP erlauben einen transparenten Seitenhintergrund. |
 | SVG | Aktuelle Seite | Text und Formen bleiben vektorbasiert. Die verwendeten Schriften und Bilder werden eingebettet. 3D-Objekte erscheinen als PNG. |
-| PDF | Alle Seiten | Eine JPEG-Abbildung pro Seite. Texte und Formen sind Teil des Bildes. Die Seitengröße folgt 96 Pixeln pro Zoll. |
+| Bild-PDF | Alle Seiten | Eine JPEG-Abbildung pro Seite. Texte und Formen sind Teil des Bildes. Die Seitengröße folgt 96 Pixeln pro Zoll. |
+| Vektor-PDF | Alle Seiten | Durchsuchbarer Text mit eingebetteten Schriftteilen und Vektorformen, soweit darstellbar. |
+| PowerPoint | Alle Seiten | Bearbeitbare Standardtexte und Formen, Sprechnotizen und unterstützte Animationen. Tabellen, Diagramme und komplexe Effekte können als Bilder erscheinen. |
+| Film | Alle Seiten | Aufnahme in Echtzeit mit Ton. Je nach Browser WebM oder MP4 bis 1.440 Pixel Kantenlänge. Tab im Vordergrund lassen. |
+
+3D-Objekte, gebogene oder effektbehaftete Texte und bearbeitete Fotos können als Pixelgrafiken eingebettet werden. Dokumentformate zeigen Videos als Standbild. Für bewegte Bilder und Ton wähle den Filmexport.
+
+## Von einer Vorlage zur Serie
+
+1. Schreibe zum Beispiel **Hallo {{name}}** in ein Textfeld. Für den Austausch ganzer Text- oder Bildebenen vergib unter **Vorlagenfeld einrichten** einen Feldnamen wie **foto**. Derselbe Name kann auf mehreren Seiten erscheinen.
+2. Speichere das Ausgangsdesign unter **Business → Versionen & Vorlagen** als eigene Vorlage. Die Kopie liegt im aktuellen Browserprofil. Sie lässt sich wieder öffnen und löschen.
+3. Wähle **Business → Serie aus CSV**. Trage die Spaltennamen in die erste Zeile ein, etwa `name;foto`. Trage pro Person eine Zeile ein, etwa `Lea;lea.png`. Wähle auch die lokalen Bilder aus. CDESIGN erstellt pro Zeile eine Kopie aller Seiten, insgesamt bis zu 100 Seiten. Die Textanpassung verkleinert die Schrift bis auf 40 Prozent. Kontrolliere lange Werte in der Vorschau.
+4. Überprüfe unter **Designcheck** Kontraste, Textgrößen, Bildauflösung und Seitenposition. Öffne einen Hinweis, um die Ebene auszuwählen. Die Kontrastschätzung ist für einfarbige Flächen gedacht.
+
+## Medien und Entwürfe
+
+Unter **Medien** fügst du eine lokale Datei bis 40 MB ein. Die Seitendauer beträgt anfangs vier Sekunden. Über **Schnitt & Ton** wählst du den Ausschnitt, die Lautstärke und bei Bedarf die passende Seitendauer. Das Projekt kann maximal 100 MB groß sein. Wähle **Seite animieren** oder lege den Effekt für eine einzelne Ebene fest. Die Vorschau spielt auf Wunsch alle Seiten ab.
+
+Unter **KI-Studio → Design entwerfen** kannst du beispielsweise **„Nacht der Museen“ in Blau als Story** eingeben und in der nächsten Zeile das Datum ergänzen. Der Editor gewichtet Begriffe aus dem lokalen Vorlagenkatalog. Ohne Sprachmodell erstellt er zusätzlich ein regelbasiertes Layout. Unterstützt der Browser die [Prompt API](https://developer.chrome.com/docs/ai/prompt-api), kann ein lokales Modell Titel, Unterzeile und Farbe vorschlagen. Ein Modelldownload erfordert eine ausdrückliche Auswahl und kann mehrere GB umfassen. Prüfe den Vorschlag vor der Übernahme.
+
+Der [optionale MCP-Server](MCP.md) verwendet Node.js und die Standardein- und -ausgabe. Der Editor auf GitHub Pages bleibt eine eigenständige HTML-Datei.
 
 ## Tastatur
 
@@ -46,6 +69,8 @@ Verwende auf dem Mac ⌘ und unter Windows oder Linux Strg.
 | --- | --- |
 | ⌘/Strg + S oder O | Projekt speichern oder öffnen |
 | ⌘/Strg + Z oder ⇧ + ⌘/Strg + Z | Rückgängig oder wiederholen |
+| ⌘/Strg + A | Alle sichtbaren, entsperrten Grafikebenen auswählen |
+| ⌘/Strg + G oder ⇧ + ⌘/Strg + G | Gruppieren oder Gruppe auflösen |
 | ⌘/Strg + D | Auswahl duplizieren |
 | T | Text einfügen |
 | Pfeiltasten | Auswahl um 1 Pixel verschieben, mit ⇧ um 10 Pixel |
@@ -77,6 +102,6 @@ Die [Browserprüfung](TESTS.md) läuft mit Playwright. Die Anwendung selbst ben�
 
 CDESIGN verwendet ausgewählte Module und Vorlagen aus [Canvix](https://github.com/mir-ashiq/canvix/tree/f9ea9caf96d91226b4049f6e168d8aaa1ef2d0fa). Die Einzeldatei, die deutsche Bedienung, die visuelle Gestaltung und die Dokumentation orientieren sich an [Echo](https://github.com/GodModeAI2025/Echo/tree/32fe15268be52aaa821bb3483c2ca942536b23c1). Die englischen Namen und Beispieltexte der Canvix-Vorlagen bleiben erhalten.
 
-Die lokale Ausgabe konzentriert sich auf Grafik und mehrseitige Dokumente. Benutzerkonten, Live-Zusammenarbeit, KI-Dienste, externe Medienkataloge, Video- und PPTX-Export sind nicht enthalten. CDESIGN öffnet eigene Projektdateien. Ein vollständiger Import von Canvix-Datenbanken ist nicht vorgesehen.
+Das [Entwurfsformat von OpenTempl](https://github.com/noah-thing/opentempl/blob/015064f1005e63563f73ebe0dfbeb84d90439bcc/mcp/recipe.ts) verbindet Editor und MCP. Der Designcheck orientiert sich an OpenTempl. Benannte Felder, Textanpassung und Farbzuordnung nach Helligkeit folgen Ideen aus [OpenDesign](https://github.com/clawnify/OpenDesign/tree/827839e2a977bcd783c42c2b0f770b5c95bab6b9/src). CDESIGN arbeitet ohne Benutzerkonto und ohne Synchronisierung. Ein vollständiger Import fremder Datenbanken oder Vorlagenpakete ist nicht vorgesehen.
 
-Die Lizenzen findest du unter [CDESIGN](LICENSE), [Canvix](src/canvix/LICENSE) und in der Einzeldatei unter **Hilfe → Quellen und Lizenzen**.
+Die Lizenzen findest du unter [CDESIGN](LICENSE), [Canvix](src/canvix/LICENSE), [OpenTempl](src/opentempl/LICENSE) und in der Einzeldatei unter **Hilfe → Quellen und Lizenzen**.

@@ -5,6 +5,7 @@ import { resolve } from 'node:path'
 const load = (path) => read(path, 'utf8')
 const { dependencies } = JSON.parse(load('package.json'))
 const licenses = [
+  'OpenTempl · 015064f1005e63563f73ebe0dfbeb84d90439bcc\n' + load('src/opentempl/LICENSE'),
   'CDESIGN\n' + load('LICENSE'),
   'Canvix · f9ea9caf96d91226b4049f6e168d8aaa1ef2d0fa\n' + load('src/canvix/LICENSE'),
 ]

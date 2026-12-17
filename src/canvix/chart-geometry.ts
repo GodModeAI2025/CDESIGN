@@ -279,7 +279,7 @@ function noDataPrimitives(el: ChartElement): ChartPrimitive[] {
       kind: 'text',
       x: el.width / 2,
       y: el.height / 2 + el.fontSize * 0.36,
-      text: 'No data',
+      text: 'Keine Daten',
       size: Math.max(12, el.fontSize),
       family: el.fontFamily,
       fill: el.textColor,
@@ -298,9 +298,9 @@ function barPrimitives(el: ChartElement): ChartPrimitive[] {
   const labelW = Math.max(...scale.ticks.map((t) => formatChartNumber(t).length), 1) * el.fontSize * 0.6 + 6
   const plot: Plot = {
     x: labelW + 8,
-    y: 8,
+    y: el.fontSize + 10,
     w: el.width - labelW - 18,
-    h: el.height - 16 - el.fontSize - 12 - legendH,
+    h: el.height - 36 - 2 * el.fontSize - legendH,
   }
   if (plot.w < 40 || plot.h < 40) return noDataPrimitives(el)
   out.push(...yAxisPrimitives(el, plot, scale))
@@ -312,7 +312,7 @@ function barPrimitives(el: ChartElement): ChartPrimitive[] {
   const n = el.labels.length
   const bandW = plot.w / n
   const maxChars = Math.max(2, Math.floor(bandW / (el.fontSize * 0.55)))
-  const valueSize = Math.max(9, Math.min(el.fontSize, 13))
+  const valueSize = Math.max(9, el.fontSize * .78)
 
   if (el.barMode === 'stack') {
     const seriesW = Math.min(bandW * 0.6, 120)
@@ -377,9 +377,9 @@ function linePrimitives(el: ChartElement): ChartPrimitive[] {
   const labelW = Math.max(...scale.ticks.map((t) => formatChartNumber(t).length), 1) * el.fontSize * 0.6 + 6
   const plot: Plot = {
     x: labelW + 8,
-    y: 10,
-    w: el.width - labelW - 18,
-    h: el.height - 18 - el.fontSize - 12 - legendH,
+    y: el.fontSize + 12,
+    w: el.width - labelW - 18 - Math.min(el.width * .15, el.fontSize * Math.max(1, el.labels.at(-1)!.length * .34)),
+    h: el.height - 38 - 2 * el.fontSize - legendH,
   }
   if (plot.w < 40 || plot.h < 40 || el.labels.length < 2) return noDataPrimitives(el)
   out.push(...yAxisPrimitives(el, plot, scale))
@@ -390,7 +390,7 @@ function linePrimitives(el: ChartElement): ChartPrimitive[] {
   const span = scale.hi - scale.lo || 1
   const py = (v: number): number => plot.y + plot.h * (1 - (v - scale.lo) / span)
   const maxChars = Math.max(2, Math.floor((stepX + 4) / (el.fontSize * 0.55)))
-  const valueSize = Math.max(9, Math.min(el.fontSize, 13))
+  const valueSize = Math.max(9, el.fontSize * .78)
 
   el.series.forEach((s) => {
     const pts: (Point & { v: number })[] = []

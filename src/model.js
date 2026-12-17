@@ -26,16 +26,22 @@ export const types = {
   image: 'Bild',
   sculpture: '3D-Objekt',
   stroke: 'Zeichnung',
+  chart: 'Diagramm',
+  table: 'Tabelle',
+  video: 'Video',
+  audio: 'Audio',
 }
 export const layerName = (e) => e.name || e.text?.trim() || e.char || forms[e.kind] || types[e.type]
 export const blank = (width, height) => ({ name: 'Ohne Titel', width, height, pages: [createPage()] })
-// Only these element fields are mutable objects. In particular, never
+// Copy mutable element fields for undo and duplication. Never
 // duplicate megabytes of Base64 string data for an unrelated move.
 export function cloneElement(e) {
   const copy = { ...e }
   if (e.shadow) copy.shadow = { ...e.shadow }
   if (e.fillGradient) copy.fillGradient = { ...e.fillGradient }
   if (e.points) copy.points = e.points.slice()
+  for (const key of ['cells', 'colWidths', 'labels', 'series', 'animation'])
+    if (e[key]) copy[key] = structuredClone(e[key])
   return copy
 }
 const clonePage = (p) => ({ ...p, background: { ...p.background }, elements: p.elements.map(cloneElement) })
@@ -118,15 +124,17 @@ const gradient = (g) =>
   between(g.angle, -360, 360)
 const string = (v, n) => typeof v === 'string' && v.length <= n
 const booleanKeys =
-  'visible locked bold italic underline strike uppercase dashed arrowStart arrowEnd flipH flipV'.split(' ')
+  'visible locked bold italic underline strike uppercase dashed arrowStart arrowEnd flipH flipV smooth showGrid showValues showLegend loop'.split(
+    ' ',
+  )
 const numberKeys =
-  'rotation x y width height fontSize strokeWidth cornerRadius radius naturalWidth naturalHeight sides numPoints innerRatio lineHeight letterSpacing opacity tilt turn roll brightness saturation contrast filterIntensity'.split(
+  'rotation x y width height fontSize strokeWidth cornerRadius radius naturalWidth naturalHeight sides numPoints innerRatio lineHeight letterSpacing opacity tilt turn roll brightness saturation contrast filterIntensity curve cropZoom cropX cropY cutout rows cols rowHeight borderWidth hole duration volume trimStart trimEnd'.split(
     ' ',
   )
 const allowed = new Set([
   ...booleanKeys,
   ...numberKeys,
-  ...'type id shadow name text char pathData fontFamily fill stroke align kind palette finish fillGradient points src filter'.split(
+  ...'type id shadow name text char pathData fontFamily fill stroke align kind palette finish fillGradient points src filter mask groupId effect effectColor fieldName alt animation labels series cells colWidths borderColor headerFill headerTextColor textColor barMode'.split(
     ' ',
   ),
 ])
@@ -149,10 +157,126 @@ function validateElement(e) {
   )
   check(typeof e.visible === 'boolean' && typeof e.locked === 'boolean')
   if (e.name !== undefined) check(string(e.name, 200))
-  if (e.shadow) check(e.shadow.enabled === false)
-  if (e.kind !== undefined) check(e.type === 'sculpture' && string(e.kind, 16) && string(e.palette, 16))
+  if (e.type !== 'table')
+    for (const k of ['cells', 'colWidths', 'headerTextColor', 'headerFill', 'borderColor']) check(!(k in e))
+  if (e.type !== 'chart') for (const k of ['series', 'labels', 'barMode']) check(!(k in e))
+  if (e.type !== 'text' && e.type !== 'chart' && e.type !== 'table') check(!('fontFamily' in e))
+  if (e.groupId !== undefined) check(string(e.groupId, 128) && /^[\w-]+$/.test(e.groupId))
+  if (e.fieldName !== undefined)
+    check(
+      ['image', 'text'].includes(e.type) &&
+        string(e.fieldName, 48) &&
+        /^[a-z][a-z0-9_]*$/.test(e.fieldName),
+    )
+  if (e.alt !== undefined) check(string(e.alt, 500))
+  if (e.shadow) {
+    const s = e.shadow
+    check(
+      typeof s.enabled === 'boolean' &&
+        paint(s.color) &&
+        between(s.blur, 0, 500) &&
+        [s.offsetX, s.offsetY].every((n) => between(n, -1000, 1000)),
+    )
+  }
+  if (e.animation) {
+    const a = e.animation
+    check(
+      ['rise', 'fade', 'pan', 'pop', 'wipe', 'zoom', 'rotate', 'breathe'].includes(a.kind) &&
+        between(a.duration, 0.05, 10) &&
+        between(a.delay, 0, 60),
+    )
+    check(!a.direction || ['left', 'right', 'up', 'down'].includes(a.direction))
+    check(!a.easing || ['linear', 'easeIn', 'easeOut', 'easeInOut', 'spring'].includes(a.easing))
+    check(!('sfxId' in a))
+  }
+  if (e.effect !== undefined) check(e.type === 'text' && ['outline', 'hollow', 'neon'].includes(e.effect))
+  if (e.effectColor !== undefined) check(paint(e.effectColor))
+  if (e.mask !== undefined)
+    check(
+      e.type === 'image' &&
+        ['none', 'circle', 'arch', 'triangle', 'diamond', 'hexagon', 'heart', 'star', 'blob'].includes(
+          e.mask,
+        ),
+    )
+  if (e.type === 'image')
+    check(
+      between(e.cropZoom ?? 1, 1, 6) &&
+        [e.cropX ?? 50, e.cropY ?? 50, e.cutout ?? 0].every((n) => between(n, 0, 100)),
+    )
+  if (['audio', 'video'].includes(e.type)) {
+    check(
+      string(e.src, 56000000) &&
+        new RegExp(
+          '^data:' + e.type + '/(?:webm|mp4|mpeg|wav|x-wav|ogg|x-m4a|aac|quicktime);base64,[a-z0-9+/]+=*$',
+          'i',
+        ).test(e.src),
+    )
+    check(
+      between(e.volume, 0, 1) &&
+        between(e.duration, 0.01, 86400) &&
+        between(e.trimStart, 0, e.duration) &&
+        between(e.trimEnd, e.trimStart, e.duration) &&
+        e.trimEnd > e.trimStart,
+    )
+  }
+  if (['chart', 'table'].includes(e.type)) {
+    check(
+      string(e.fontFamily, 80) &&
+        /^[\w -]+$/.test(e.fontFamily) &&
+        between(e.fontSize, 1, 4000) &&
+        paint(e.fill) &&
+        paint(e.textColor),
+    )
+    if (e.type === 'table') {
+      check(
+        Number.isInteger(e.rows) &&
+          between(e.rows, 1, 40) &&
+          Number.isInteger(e.cols) &&
+          between(e.cols, 1, 12),
+      )
+      check([e.headerFill, e.headerTextColor, e.borderColor].every(paint) && between(e.borderWidth, 0, 100))
+      check(
+        Array.isArray(e.colWidths) &&
+          e.colWidths.length === e.cols &&
+          e.colWidths.every((n) => between(n, 0.001, 50000)),
+      )
+      check(
+        Array.isArray(e.cells) &&
+          e.cells.length === e.cols * e.rows &&
+          e.cells.every(
+            (c) =>
+              string(c.text, 1000) &&
+              (!c.fill || paint(c.fill)) &&
+              Object.keys(c).every((k) => ['fill', 'bold', 'text'].includes(k)),
+          ),
+      )
+    } else {
+      check(
+        ['bar', 'line', 'donut'].includes(e.kind) &&
+          between(e.hole, 0, 1) &&
+          ['group', 'stack'].includes(e.barMode),
+      )
+      check(
+        Array.isArray(e.labels) && between(e.labels.length, 1, 24) && e.labels.every((n) => string(n, 120)),
+      )
+      check(
+        Array.isArray(e.series) &&
+          between(e.series.length, 1, 6) &&
+          e.series.every(
+            (s) =>
+              string(s.name, 120) &&
+              paint(s.color) &&
+              Array.isArray(s.values) &&
+              s.values.length === e.labels.length &&
+              s.values.every((n) => between(n, -1e9, 1e9)),
+          ),
+      )
+    }
+  }
+  if (e.kind !== undefined && e.type !== 'chart')
+    check(e.type === 'sculpture' && string(e.kind, 16) && string(e.palette, 16))
   if (e.points !== undefined) check(e.type === 'stroke')
-  if (e.src !== undefined) check(e.type === 'image')
+  if (e.src !== undefined) check(['image', 'video', 'audio'].includes(e.type))
   if (e.text !== undefined) check(e.type === 'text')
   if (e.char !== undefined) check(e.type === 'sticker')
   if (['rect', 'star', 'polygon', 'ellipse', 'triangle', 'text', 'path'].includes(e.type))
@@ -170,6 +294,9 @@ function validateElement(e) {
         between(e.lineHeight, 0.1, 10),
     )
   if (e.type === 'sticker') check(string(e.char, 64) && between(e.fontSize, 1, 4000))
+  if (e.type === 'polygon' && e.sides !== undefined) check(between(e.sides, 3, 12))
+  if (e.type === 'star' && e.numPoints !== undefined) check(between(e.numPoints, 3, 16))
+  if (e.type === 'text' && e.curve !== undefined) check(between(e.curve, -180, 180))
   if (e.type === 'path')
     check(string(e.pathData, 100000) && /^[MmLlHhVvCcSsQqTtAaZz0-9.,\s+-]+$/.test(e.pathData))
   if (e.type === 'stroke')
@@ -195,13 +322,13 @@ function validateElement(e) {
   return e
 }
 export function parseProject(json) {
-  const obj = JSON.parse(json)
+  const obj = typeof json === 'string' ? JSON.parse(json) : json
   check(obj.format === 'CDESIGN' && obj.version === 1)
-  const { name, width, height, pages, slug } = obj.design
+  const { name, width, height, pages, slug, layout, brand } = obj.design
   const images = obj.images ?? []
   check(Array.isArray(images))
   function resolveImage(e) {
-    if (e.type === 'image' && Number.isInteger(e.src)) {
+    if (['image', 'audio', 'video'].includes(e.type) && Number.isInteger(e.src)) {
       check(e.src >= 0 && e.src < images.length)
       return validateElement({ ...e, src: images[e.src] })
     }
@@ -213,7 +340,7 @@ export function parseProject(json) {
     name,
     width,
     height,
-    pages: pages.map(({ id, background, elements }) => {
+    pages: pages.map(({ id, background, elements, notes, duration, transition }) => {
       check(
         string(id, 128) &&
           Array.isArray(elements) &&
@@ -225,14 +352,51 @@ export function parseProject(json) {
           ? paint(background.color)
           : background.type === 'gradient' && gradient(background),
       )
-      return { id, background, elements: elements.map(resolveImage) }
+      const p = { id, background, elements: elements.map(resolveImage) }
+      if (notes !== undefined) {
+        check(string(notes, 10000))
+        p.notes = notes
+      }
+      if (duration !== undefined) {
+        check(between(duration, 0.2, 300))
+        p.duration = duration
+      }
+      if (transition) {
+        check(['slide', 'fade'].includes(transition.kind) && between(transition.duration, 0.1, 3))
+        p.transition = { kind: transition.kind, duration: transition.duration }
+      }
+      return p
     }),
   }
   if (string(slug, 128)) result.slug = slug
+  if (layout) {
+    check(
+      ['grid', 'rulers', 'snap'].every((k) => typeof layout[k] === 'boolean') &&
+        between(layout.spacing, 5, 2000),
+    )
+    for (const key of ['x', 'y'])
+      check(
+        Array.isArray(layout[key]) &&
+          layout[key].length <= 50 &&
+          layout[key].every((n) => between(n, 0, 8000)),
+      )
+    result.layout = layout
+  }
+  if (brand) {
+    check(
+      string(brand.name, 80) &&
+        string(brand.font, 80) &&
+        /^[\w -]+$/.test(brand.font) &&
+        Array.isArray(brand.colors) &&
+        brand.colors.length === 4 &&
+        brand.colors.every((c) => paint(c) && c !== 'transparent'),
+    )
+    result.brand = { name: brand.name, font: brand.font, colors: brand.colors }
+  }
   return result
 }
 export const projectLimit = 100000000
-// Keep each image once when a page or a layer is duplicated. Older inline
+// Keep each local media source once when a page or a layer is duplicated. Older inline
 // sources are also accepted, so a saved design is self-contained either way.
 export function serialize(doc) {
   const indices = new Map()
@@ -240,7 +404,7 @@ export function serialize(doc) {
   const pages = doc.pages.map((page) => ({
     ...page,
     elements: page.elements.map((e) => {
-      if (e.type !== 'image') return e
+      if (!['image', 'audio', 'video'].includes(e.type)) return e
       if (!indices.has(e.src)) {
         indices.set(e.src, images.length)
         images.push(e.src)

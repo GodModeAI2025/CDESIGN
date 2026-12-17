@@ -30,10 +30,39 @@ function elementControls(e, list) {
   const idx = list.indexOf(e)
   const title = e.type === 'sculpture' ? '3D · ' + forms[e.kind] : types[e.type]
   let html =
-    block(`<div class="spread"><h2>${title}</h2>${button('deselect', 'X', 'Zurück zur Seite')}</div>
+    block(`<div class="spread"><h2>${title}</h2>${button('layername', 'Pencil', 'Ebene umbenennen')}${button('deselect', 'X', 'Zurück zur Seite')}</div>
   <div class="spread">${button('up', 'ArrowUp', 'Nach vorne', '', false, e.locked || idx === list.length - 1)}${button('down', 'ArrowDown', 'Nach hinten', '', false, e.locked || !idx)}
   ${button('duplicate', 'Copy', 'Duplizieren')}${button('lock:' + e.id, e.locked ? 'Lock' : 'LockOpen', e.locked ? 'Entsperren' : 'Sperren')}${button('remove', 'Trash2', 'Element löschen', 'danger', false, e.locked)}</div>`)
   if (e.locked) return html + block(button('lock:' + e.id, 'LockOpen', 'Ebene entsperren', 'soft', true))
+  if (e.type === 'audio' || e.type === 'video') {
+    html += block(
+      button('studio:trim', 'Film', 'Schnitt & Ton', 'outline', true) +
+        button('studio:play', 'Play', 'Abspielen', 'soft', true),
+    )
+    if (e.type === 'audio') return html
+  }
+  if (['table', 'chart'].includes(e.type))
+    html += block(
+      button('studio:data', 'Pencil', 'Daten bearbeiten', 'soft', true) +
+        numeric('fontSize', e.fontSize, 'Schriftgröße', 1, 4000) +
+        color('textColor', e.textColor, 'Textfarbe'),
+    )
+  if (e.type === 'text' || e.type === 'image')
+    html += block(
+      button(
+        'studio:field',
+        'ListPlus',
+        e.fieldName ? 'Feld · ' + e.fieldName : 'Vorlagenfeld einrichten',
+        'outline',
+        true,
+      ),
+    )
+  html += block(
+    '<div class="row">' +
+      button('studio:animate', 'Play', 'Animation', 'outline', true) +
+      (!['chart', 'table'].includes(e.type) ? button('studio:shadow', null, 'Schatten', 'outline') : '') +
+      '</div>',
+  )
   if (e.type === 'sculpture') {
     html +=
       block(`<div class="row">${field('Form', picker('kind', forms, e.kind))}${field('Oberfläche', picker('finish', { Rillen: 'Rillen', Glanz: 'Glanz', Satin: 'Satin' }, e.finish))}</div>
@@ -53,7 +82,47 @@ function elementControls(e, list) {
     <div class="spread">${toggle(e, 'bold', 'Bold', 'Fett')}${toggle(e, 'italic', 'Italic', 'Kursiv')}${toggle(e, 'underline', 'Underline', 'Unterstrichen')}${toggle(e, 'strike', 'Strikethrough', 'Durchgestrichen')}${button('toggle:uppercase', null, 'AA', e.uppercase ? 'on' : '')}</div>
     <div class="segment">${['left', 'center', 'right'].map((a, i) => button('align:' + a, ['AlignLeft', 'AlignCenter', 'AlignRight'][i], ['Linksbündig', 'Zentriert', 'Rechtsbündig'][i], a === e.align ? 'on' : '')).join('')}</div>`)
   }
+  if (e.type === 'text') {
+    html += block(
+      field(
+        'Texteffekt',
+        picker(
+          'effect',
+          { none: 'Ohne', outline: 'Kontur', hollow: 'Hohl', neon: 'Neon' },
+          e.effect || 'none',
+        ),
+      ) +
+        (e.effect ? color('effectColor', e.effectColor || '#6841e8', 'Effektfarbe') : '') +
+        slider('curve', e.curve || 0, 'Schrift biegen', -180, 180, 1, '°'),
+    )
+  }
   if (e.type === 'image') {
+    html += block(
+      '<h3>Zuschnitt & Maske</h3>' +
+        field(
+          'Maske',
+          picker(
+            'mask',
+            {
+              none: 'Keine',
+              circle: 'Ellipse',
+              arch: 'Bogen',
+              triangle: 'Dreieck',
+              diamond: 'Raute',
+              hexagon: 'Sechseck',
+              heart: 'Herz',
+              star: 'Stern',
+              blob: 'Organisch',
+            },
+            e.mask || 'none',
+          ),
+        ) +
+        slider('cropZoom', e.cropZoom || 1, 'Ausschnitt', 1, 6, 0.05, '×') +
+        slider('cropX', e.cropX ?? 50, 'Horizontal', 0, 100, 1, '%') +
+        slider('cropY', e.cropY ?? 50, 'Vertikal', 0, 100, 1, '%') +
+        slider('cutout', e.cutout || 0, 'Hintergrund entfernen', 0, 100) +
+        '<p class="muted">0 behält das Original. Für gleichmäßige Hintergründe die Farbtoleranz erhöhen.</p>',
+    )
     html += block(
       field(
         'Filter',
@@ -87,7 +156,9 @@ function elementControls(e, list) {
         '</div>',
     )
   }
-  if (e.fill && e.type !== 'sculpture') html += fillPanel(null, e)
+  if (e.type === 'chart' || e.type === 'table')
+    html += block('<h3>Hintergrund</h3>' + color('fill', e.fill))
+  else if (e.fill && !['sculpture', 'video'].includes(e.type)) html += fillPanel(null, e)
   if (e.type === 'rect')
     html += block(
       slider('cornerRadius', e.cornerRadius, 'Rundung', 0, Math.ceil(Math.min(e.width, e.height) / 2)),
@@ -98,7 +169,7 @@ function elementControls(e, list) {
         slider('innerRatio', e.innerRatio ?? 0.55, 'Innenradius', 0.15, 0.85, 0.01),
     )
   if (e.type === 'polygon') html += block(slider('sides', e.sides ?? 6, 'Seiten', 3, 12))
-  if (e.stroke && e.type !== 'sculpture') {
+  if (e.stroke && !['sculpture', 'video'].includes(e.type)) {
     const isLine = ['line', 'stroke'].includes(e.type)
     html +=
       block(`<h3>${isLine ? 'Linie' : 'Kontur'}</h3>${color('stroke', e.stroke, 'Konturfarbe')}${slider('strokeWidth', e.strokeWidth, 'Stärke', isLine ? 1 : 0, 100)}
@@ -120,6 +191,8 @@ function elementControls(e, list) {
 }
 
 function layerMark(e) {
+  if (e.type === 'audio' || e.type === 'video') return icon(e.type === 'audio' ? 'Music' : 'Film')
+  if (e.type === 'chart' || e.type === 'table') return icon(e.type === 'chart' ? 'ChartColumn' : 'Table2')
   if (e.type === 'text') return icon('Type')
   if (e.type === 'sticker') return esc(e.char)
   if (e.type === 'sculpture')
@@ -137,7 +210,57 @@ function layerMark(e) {
   node.destroy()
   return '<img alt="" style="padding:4px" src="' + canvas.toDataURL() + '">'
 }
-export function inspector(history, selected) {
+function batch(items) {
+  const grouped = items[0].groupId && items.every((t) => t.groupId === items[0].groupId)
+  const frozen = items.some((t) => t.locked)
+  let html =
+    '<div class="spread"><h2>' +
+    items.length +
+    ' Ebenen</h2>' +
+    button('deselect', 'X', 'Zurück zur Seite') +
+    '</div>' +
+    button(
+      grouped ? 'ungroup' : 'group',
+      grouped ? 'Ungroup' : 'Group',
+      grouped ? 'Gruppe auflösen' : 'Gruppieren',
+      'soft',
+      true,
+      frozen,
+    ) +
+    '<div class="row">' +
+    button('duplicate', 'Copy', 'Duplizieren', 'outline', true) +
+    button('remove', 'Trash2', 'Löschen', 'danger', true, frozen) +
+    '</div>'
+  if (!frozen && !items.some((e) => !e.visible || e.type === 'audio')) {
+    html +=
+      '<h3>Ausrichten</h3><div class="row wrap">' +
+      [
+        'HorizontalJustifyStart',
+        'HorizontalJustifyCenter',
+        'HorizontalJustifyEnd',
+        'VerticalJustifyStart',
+        'VerticalJustifyCenter',
+        'VerticalJustifyEnd',
+      ]
+        .map((suffix, i) =>
+          button(
+            'alignMany:' + i,
+            'Align' + suffix,
+            ['Links', 'Horizontal zentrieren', 'Rechts', 'Oben', 'Vertikal zentrieren', 'Unten'][i],
+          ),
+        )
+        .join('') +
+      '</div>'
+    if (items.length > 2)
+      html +=
+        '<h3>Abstände verteilen</h3><div class="row">' +
+        button('alignMany:6', null, 'Horizontal', 'outline') +
+        button('alignMany:7', null, 'Vertikal', 'outline') +
+        '</div>'
+  }
+  return block(html)
+}
+export function inspector(history, selected, items = []) {
   const { doc, page } = history
   const { width: w, height: h } = doc
   const format = formats.find(([, x, y]) => x === w && y === h)?.[0] ?? 'Eigene Größe'
@@ -147,17 +270,17 @@ export function inspector(history, selected) {
     fillPanel(page.background)
   const list = page.elements
   $('#inspector').innerHTML =
-    (selected ? elementControls(selected, list) : home()) +
-    `<section id="layers"><div class="spread"><h3>Ebenen <span class="count">${list.length}</span></h3>${icon('Layers')}</div>
+    (items.length > 1 ? batch(items) : selected ? elementControls(selected, list) : home()) +
+    `<section id="layers"><div class="spread"><h3>Ebenen <span class="count">${list.length}</span></h3>${button('selectAll', 'Layers', 'Alle auswählen')}</div>
    ${
      [...list]
        .reverse()
        .map(
          (
            e,
-         ) => `<div class="layer ${selected === e ? 'active' : ''} ${!e.visible ? 'off' : ''}" draggable="${!e.locked}" data-id="${e.id}">
+         ) => `<div class="layer ${items.includes(e) ? 'active' : ''} ${!e.visible ? 'off' : ''}" draggable="${!e.locked}" data-id="${e.id}">
      <button class="entry" data-act="select:${e.id}" title="${esc(layerName(e))}"><span class="mark">${layerMark(e)}</span><span class="truncate">${esc(layerName(e))}</span></button>
-     ${button('lock:' + e.id, e.locked ? 'Lock' : 'LockOpen', e.locked ? 'Entsperren' : 'Sperren', e.locked ? '' : 'lock')}${button('visibility:' + e.id, e.visible ? 'Eye' : 'EyeOff', e.visible ? 'Ausblenden' : 'Einblenden')}
+     ${button('multi:' + e.id, items.includes(e) ? 'Minus' : 'Plus', items.includes(e) ? 'Aus Auswahl entfernen' : 'Zur Auswahl hinzufügen', 'multi')}${button('lock:' + e.id, e.locked ? 'Lock' : 'LockOpen', e.locked ? 'Entsperren' : 'Sperren', e.locked ? '' : 'lock')}${button('visibility:' + e.id, e.visible ? 'Eye' : 'EyeOff', e.visible ? 'Ausblenden' : 'Einblenden')}
      </div>`,
        )
        .join('') || '<p class="empty">Füge Text, Bilder oder eine Form hinzu.</p>'

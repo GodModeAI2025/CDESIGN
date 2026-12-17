@@ -1,7 +1,12 @@
 import Konva from 'konva'
 import { elementGradientProps, gradientProps } from './canvix/editor-utils.ts'
 import { starPointsEx, polygonPoints, stretchPts } from './canvix/shapes.ts'
-import { renderFilteredCanvas, imageHasFilters } from './canvix/image-filters.ts'
+import { photo, dataGraphic } from './graphics.js'
+import { arcForCurve } from './canvix/v06-geometry.ts'
+import { createImageElement } from './canvix/types.ts'
+import { loadClip } from './clips.js'
+import { exportDesignToPdf } from './canvix/pdf-export.ts'
+import { exportDesignToPptx } from './canvix/pptx-export.ts'
 import { exportPageToSVG } from './canvix/svg-export.ts'
 import { PdfWriter } from './canvix/pdf-writer.ts'
 import { sculpture } from './sculpture.js'
@@ -9,6 +14,16 @@ import { sculpture } from './sculpture.js'
 const images = new Map()
 export async function decode(src) {
   if (images.has(src)) return images.get(src)
+  if (src.startsWith('data:video/')) {
+    const clip = await loadClip(src)
+    const canvas = document.createElement('canvas')
+    const ratio = Math.min(1, 1920 / Math.max(clip.videoWidth, clip.videoHeight))
+    canvas.width = clip.videoWidth * ratio
+    canvas.height = clip.videoHeight * ratio
+    canvas.getContext('2d').drawImage(clip, 0, 0, canvas.width, canvas.height)
+    images.set(src, canvas)
+    return canvas
+  }
   const img = new Image()
   img.src = src
   await img.decode()
@@ -22,7 +37,9 @@ export function keepImages(doc) {
 }
 export async function prepareImages(doc) {
   const files = new Set(
-    doc.pages.flatMap((p) => p.elements.filter((e) => e.type === 'image').map((e) => e.src)),
+    doc.pages.flatMap((p) =>
+      p.elements.filter((e) => ['image', 'video'].includes(e.type)).map((e) => e.src),
+    ),
   )
   for (const src of files) await decode(src)
 }
@@ -106,7 +123,10 @@ export function nodeFor(e, resolution, interactive = false) {
       break
     }
     case 'text': {
-      shape = new Konva.Text({
+      const arc = arcForCurve(e.curve || 0, w)
+      const TextClass = arc ? Konva.TextPath : Konva.Text
+      shape = new TextClass({
+        ...(arc ? { data: arc.data, y: e.fontSize * 0.6 } : {}),
         text: e.uppercase ? e.text.toUpperCase() : e.text,
         width: w,
         fontFamily: e.fontFamily,
@@ -118,7 +138,18 @@ export function nodeFor(e, resolution, interactive = false) {
         textDecoration: [e.underline ? 'underline' : '', e.strike ? 'line-through' : ''].join(' ').trim(),
         ...colors,
       })
-      group.height(shape.height())
+      group.height(arc ? arc.height + e.fontSize : shape.height())
+      if (e.effect) {
+        const color = e.effectColor || '#6841e8'
+        if (e.effect === 'neon')
+          shape.setAttrs({ shadowColor: color, shadowBlur: e.fontSize * 0.24, shadowOpacity: 1 })
+        else
+          shape.setAttrs({
+            stroke: color,
+            strokeWidth: e.fontSize * 0.04,
+            ...(e.effect === 'hollow' ? { fill: 'transparent', fillPriority: 'color' } : {}),
+          })
+      }
       break
     }
     case 'sticker':
@@ -130,11 +161,15 @@ export function nodeFor(e, resolution, interactive = false) {
         wrap: 'none',
       })
       break
+    case 'table':
+    case 'chart':
+      group.add(dataGraphic(e))
+      return group
+    case 'video':
     case 'image': {
       const src = images.get(e.src)
       if (!src) throw Error('Das Bild konnte nicht geladen werden.')
-      const factor = Math.min(resolution, 2048 / Math.max(w, h))
-      const image = imageHasFilters(e) ? renderFilteredCanvas(e, src, w * factor, h * factor) : src
+      const image = type === 'video' ? src : photo(e, src, resolution)
       shape = new Konva.Image({
         ...box,
         image,
@@ -150,6 +185,14 @@ export function nodeFor(e, resolution, interactive = false) {
       shape = new Konva.Image({ ...box, image: sculpture(e, resolution) })
       break
   }
+  if (e.shadow?.enabled)
+    shape.setAttrs({
+      shadowColor: e.shadow.color,
+      shadowBlur: e.shadow.blur,
+      shadowOffsetX: e.shadow.offsetX,
+      shadowOffsetY: e.shadow.offsetY,
+      shadowOpacity: 0.64,
+    })
   shape.perfectDrawEnabled(false)
   group.add(shape)
   return group
@@ -172,7 +215,7 @@ export function paint(doc, p, resolution, interactive = false, transparent = fal
     )
   const nodes = new Map()
   for (const el of p.elements) {
-    if (!el.visible) continue
+    if (!el.visible || el.type === 'audio') continue
     const node = nodeFor(el, resolution, interactive)
     nodes.set(el.id, node)
     content.add(node)
@@ -225,10 +268,58 @@ export async function pdf(doc, scale, onProgress) {
   const root = pdf.addObject(`<< /Type /Catalog /Pages ${pdf.ref(tree)} >>`)
   return new Blob([pdf.finalize(root)], { type: 'application/pdf' })
 }
+// Flatten only the layers whose appearance the target format cannot express.
+function printLayer(e, scale) {
+  if (!(
+    e.type === 'sculpture' ||
+    e.type === 'video' ||
+    e.effect ||
+    e.curve ||
+    e.shadow?.enabled ||
+    (e.type === 'image' &&
+      (e.cutout ||
+        e.cropZoom > 1 ||
+        (e.mask && e.mask !== 'none') ||
+        e.brightness ||
+        e.contrast ||
+        e.saturation ||
+        (e.filter && e.filter !== 'none')))
+  ))
+    return e
+  const g = nodeFor(e, scale)
+  const bounds = g.getClientRect()
+  const factor = Math.min(scale, 4096 / Math.max(bounds.width, bounds.height))
+  const c = g.toCanvas({ ...bounds, pixelRatio: factor })
+  g.destroy()
+  return createImageElement(c.toDataURL(), c.width, c.height, {
+    ...bounds,
+    radius: 0,
+    animation: e.animation,
+  })
+}
+export async function office(doc, type, scale, progress) {
+  const run = type === 'pptx' ? exportDesignToPptx : exportDesignToPdf
+  const pages = doc.pages.map((page) => ({
+    ...page,
+    elements: page.elements.filter((e) => e.visible && e.type !== 'audio').map((e) => printLayer(e, scale)),
+  }))
+  return (
+    await run({
+      pages,
+      designWidth: doc.width,
+      designHeight: doc.height,
+      title: doc.name,
+      pixelScale: scale,
+      onProgress: progress,
+    })
+  ).blob
+}
 export function vector(doc, page) {
   const elements = page.elements
-    .filter((e) => e.visible)
+    .filter((e) => e.visible && e.type !== 'audio')
     .map((e) => {
+      const printed = printLayer(e, 1.5)
+      if (printed !== e) return printed
       if (e.type === 'text') {
         const node = nodeFor(e, 1)
         const text = node.getChildren()[0]
@@ -242,8 +333,6 @@ export function vector(doc, page) {
         node.destroy()
         return { ...e, canvasLayout }
       }
-      if (e.type === 'sculpture')
-        return { ...e, type: 'image', src: sculpture(e, 1.5).toDataURL(), radius: 0 }
       if (e.type === 'line' && e.height)
         return {
           ...e,

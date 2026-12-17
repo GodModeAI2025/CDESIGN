@@ -32,7 +32,8 @@ export class Board {
           ? prev
           : next,
     })
-    this.overlay.add(this.guides, this.handles)
+    this.grid = new Konva.Group({ listening: false })
+    this.overlay.add(this.grid, this.guides, this.handles)
     this.stage.on('mousedown touchstart', (e) => {
       if (this.brush) return this.beginStroke()
       if (e.target === this.stage) this.events.select(null)
@@ -64,9 +65,55 @@ export class Board {
     this.stage.size({ width: Math.ceil(sw) + pad * 2, height: Math.ceil(sh) + pad * 2 })
     this.design.position({ x: pad, y: pad })
     this.design.scale({ x: this.scale, y: this.scale })
+    this.layout()
     this.handles.forceUpdate()
     $('#percent').textContent = Math.round(this.scale * 100) + ' %'
     $('#magnify').value = Math.round(this.scale * 100)
+  }
+  layout() {
+    this.grid.destroyChildren()
+    const { layout: l, width, height } = this.history.doc
+    $('#sheet').classList.toggle('has-rulers', !!l?.rulers)
+    if (!l) return
+    for (const axis of ['x', 'y']) {
+      const horizontal = axis === 'x',
+        size = horizontal ? width : height,
+        other = horizontal ? height : width
+      const mark = (n, start, end, color) => {
+        const v = pad + n * this.scale
+        this.grid.add(
+          new Konva.Line({
+            stroke: color,
+            strokeWidth: 1,
+            points: horizontal ? [v, start, v, end] : [start, v, end, v],
+          }),
+        )
+      }
+      if (l.grid)
+        for (let n = l.spacing; n < size; n += l.spacing)
+          mark(n, pad, pad + other * this.scale, '#563bb837')
+      if (l.rulers) {
+        const step =
+          [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find((v) => v * this.scale >= 42) || 5000
+        for (let i = 0; (i * step) / 5 <= size; i++) {
+          const n = (i * step) / 5,
+            v = pad + n * this.scale
+          mark(n, pad - (i % 5 ? 4 : 8), pad, '#766f90')
+          if (!(i % 5))
+            this.grid.add(
+              new Konva.Text({
+                text: String(n),
+                fontSize: 10,
+                fill: '#625d75',
+                x: horizontal ? v + 2 : pad - 21,
+                y: horizontal ? pad - 20 : v - 2,
+                rotation: horizontal ? 0 : -90,
+              }),
+            )
+        }
+      }
+      for (const n of l[axis]) if (n <= size) mark(n, pad - 4, pad + other * this.scale, '#00a4dc')
+    }
   }
   magnify(value) {
     const { width, height } = this.history.doc
@@ -84,6 +131,7 @@ export class Board {
   }
   draw(id) {
     const { doc, page } = this.history
+    this.layout()
     this.handles.nodes([])
     this.design.destroyChildren()
     const { content, nodes } = paint(
@@ -94,17 +142,41 @@ export class Board {
     )
     this.design.add(content)
     this.nodes = nodes
+    const frozen = new Set(page.elements.filter((e) => e.groupId && e.locked).map((e) => e.groupId))
     for (const e of page.elements) {
       const node = nodes.get(e.id)
       if (!node || e.locked || this.brush) continue
-      node.on('mousedown touchstart', () => this.events.select(e.id))
+      if (frozen.has(e.groupId)) {
+        node.draggable(false)
+        node.listening(false)
+        continue
+      }
+      node.on('mousedown touchstart', (ev) => {
+        const multi = ev.evt.shiftKey || ev.evt.metaKey || ev.evt.ctrlKey
+        if (multi || !this.events.ids().includes(e.id)) this.events.select(e.id, false, multi)
+      })
       node.on('dblclick dbltap', () => this.events.edit(e.id))
-      node.on('dragstart', () => this.events.select(e.id))
+      node.on('dragstart', () => {
+        if (!this.events.ids().includes(e.id)) this.events.select(e.id)
+      })
       node.on('dragmove', (ev) => {
         this.guides.destroyChildren()
-        if (ev.evt?.altKey || e.rotation !== 0) return
+        if (ev.evt?.altKey || e.rotation !== 0 || this.handles.nodes().length > 1) return
         const rect = (n) => n.getClientRect({ relativeTo: this.design, skipStroke: true })
         const others = [...nodes.values()].filter((n) => n !== node).map(rect)
+        const l = doc.layout
+        if (l?.snap)
+          for (const axis of ['x', 'y']) {
+            const values = [...l[axis]]
+            if (l.grid) values.push(Math.round(rect(node)[axis] / l.spacing) * l.spacing)
+            for (const pos of values)
+              others.unshift({
+                width: 0,
+                height: 0,
+                x: axis === 'x' ? pos : -100000,
+                y: axis === 'y' ? pos : -100000,
+              })
+          }
         const { dx, dy, guides } = computeSnap({ ...rect(node), rotation: 0 }, others, doc)
         node.move({ x: dx, y: dy })
         for (const g of guides) {
@@ -123,20 +195,32 @@ export class Board {
       })
       node.on('dragend transformend', (ev) => {
         this.guides.destroyChildren()
-        const sx = node.scaleX(),
-          sy = node.scaleY()
-        const width = round(e.width * sx),
-          height = round(e.height * sy)
-        if (width > 50000 || height > 50000) {
-          this.draw(e.id)
-          return
-        }
-        this.history.record()
-        if (ev.type === 'transformend') resizeElement(e, width, height)
-        e.x = round(node.x() - node.offsetX() * sx)
-        e.y = round(node.y() - node.offsetY() * sy)
-        e.rotation = round(node.rotation())
-        this.events.commit()
+        if (this.pending) return
+        this.pending = true
+        queueMicrotask(() => {
+          this.pending = false
+          if (nodes !== this.nodes) return
+          const changed = this.handles
+            .nodes()
+            .map((n) => ({ element: page.elements.find((el) => el.id === n.id()), n }))
+          if (
+            !changed.length ||
+            changed.some(
+              ({ element: t, n }) => t.width * n.scaleX() > 50000 || t.height * n.scaleY() > 50000,
+            )
+          )
+            return this.draw(e.id)
+          this.history.record()
+          for (const { element: t, n } of changed) {
+            const sx = n.scaleX(),
+              sy = n.scaleY()
+            if (ev.type === 'transformend') resizeElement(t, t.width * sx, t.height * sy)
+            t.x = round(n.x() - n.offsetX() * sx)
+            t.y = round(n.y() - n.offsetY() * sy)
+            t.rotation = round(n.rotation())
+          }
+          this.events.commit()
+        })
       })
     }
     const model = page.elements.find((e) => e.type === 'sculpture' && e.visible)
@@ -146,10 +230,13 @@ export class Board {
     this.select(id)
   }
   select(id) {
-    const node = this.nodes?.get(id)
+    const selected = this.events
+      .ids()
+      .map((key) => this.nodes?.get(key))
+      .filter((n) => n?.draggable())
     const element = this.history.page.elements.find((e) => e.id === id)
     const anchors =
-      element?.type === 'line'
+      selected.length === 1 && element?.type === 'line'
         ? element.width
           ? ['middle-left', 'middle-right']
           : ['top-center', 'bottom-center']
@@ -164,7 +251,10 @@ export class Board {
             'bottom-right',
           ]
     this.handles.enabledAnchors(anchors)
-    this.handles.nodes(node && node.draggable() ? [node] : [])
+    this.handles.nodes(selected)
+    this.handles.keepRatio(true)
+    if (selected.length > 1)
+      this.handles.enabledAnchors(['top-left', 'top-right', 'bottom-left', 'bottom-right'])
   }
   setBrush(value) {
     this.brush = value

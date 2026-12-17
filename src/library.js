@@ -12,6 +12,9 @@ export const tools = {
   image: ['Bilder', 'ImageIcon'],
   models: ['3D-Objekte', 'Box'],
   draw: ['Zeichnen', 'PenTool'],
+  business: ['Business', 'BriefcaseBusiness'],
+  motion: ['Medien', 'Film'],
+  assist: ['KI-Studio', 'Sparkles'],
 }
 export const brushes = { size: 12, color: '#623bea' }
 const shapes = {
@@ -125,7 +128,47 @@ export function toolPanel(key = tool) {
   }
   const tile = (key, label, html) =>
     `<button class="tool-item" data-act="${key}" aria-label="${esc(label)}" title="${esc(label)}">${html}</button>`
+  const actions = (items) =>
+    items
+      .map(([action, ic, title]) => button('studio:' + action, ic, title, 'outline studio-action', true))
+      .join('')
   const list = {
+    business: () =>
+      '<h3>Daten einfügen</h3>' +
+      actions([
+        ['table', 'Table2', 'Tabelle'],
+        ['chart', 'ChartColumn', 'Diagramm'],
+      ]) +
+      '<h3>Vorlagen & Marke</h3>' +
+      actions([
+        ['brand', 'Palette', 'Marken verwalten'],
+        ['series', 'FileSpreadsheet', 'Serie aus CSV'],
+        ['versions', 'History', 'Versionen & Vorlagen'],
+      ]) +
+      '<h3>Layout</h3>' +
+      actions([
+        ['layout', 'Ruler', 'Raster & Hilfslinien'],
+        ['check', 'ClipboardCheck', 'Designcheck'],
+      ]),
+    motion: () =>
+      button('studio:media', 'Upload', 'Video oder Audio', 'primary', true) +
+      '<p>Füge eine Datei von deinem Gerät hinzu. Wähle eine Ebene, um Start, Ende und Lautstärke einzustellen.</p><h3>Bewegung</h3>' +
+      actions([
+        ['auto', 'WandSparkles', 'Seite animieren'],
+        ['timing', 'Clock', 'Dauer & Übergang'],
+        ['notes', 'NotebookPen', 'Sprechnotizen'],
+        ['play', 'PlayCircle', 'Alles abspielen'],
+        ['clear', 'X', 'Animationen entfernen'],
+      ]) +
+      '<p>Unter „Exportieren“ kannst du deine Seiten als Film mit Ton herunterladen.</p>',
+    assist: () =>
+      button('studio:ai', 'Sparkles', 'Design entwerfen', 'primary', true) +
+      '<p>Beschreibe dein Motiv. Prüfe den Vorschlag und bearbeite anschließend jede Ebene.</p><h3>Entwürfe</h3>' +
+      actions([
+        ['draft', 'FileJson', 'OpenTempl & MCP'],
+        ['check', 'ClipboardCheck', 'Designcheck'],
+        ['versions', 'History', 'Versionen & Vorlagen'],
+      ]),
     elements: () => `<h3>Formen</h3><div class="grid three">${Object.entries(shapes)
       .map(([k, ic]) => tile('add:' + k, types[k] || 'Pfeil', icon(ic)))
       .join('')}</div>

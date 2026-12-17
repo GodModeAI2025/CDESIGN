@@ -60,6 +60,26 @@ import {
   PanelLeftClose,
   GalleryVerticalEnd,
   Scan,
+  Sparkles,
+  BriefcaseBusiness,
+  Film,
+  Ruler,
+  Table2,
+  ChartColumn,
+  WandSparkles,
+  ClipboardCheck,
+  History,
+  Palette,
+  FileSpreadsheet,
+  Group,
+  Ungroup,
+  Music,
+  PlayCircle,
+  Clock,
+  FileJson,
+  ListPlus,
+  NotebookPen,
+  PanelsTopLeft,
 } from 'lucide'
 
 const icons = {
@@ -123,6 +143,26 @@ const icons = {
   PanelLeftClose,
   GalleryVerticalEnd,
   Scan,
+  Sparkles,
+  BriefcaseBusiness,
+  Film,
+  Ruler,
+  Table2,
+  ChartColumn,
+  WandSparkles,
+  ClipboardCheck,
+  History,
+  Palette,
+  FileSpreadsheet,
+  Group,
+  Ungroup,
+  Music,
+  PlayCircle,
+  Clock,
+  FileJson,
+  ListPlus,
+  NotebookPen,
+  PanelsTopLeft,
 }
 export const $ = (q) => document.querySelector(q)
 export const $$ = (q) => [...document.querySelectorAll(q)]
@@ -195,7 +235,7 @@ export function modal(title, content, submit, cls = '') {
     const btn = ev.submitter
     if (btn) btn.disabled = true
     try {
-      if (submit) await submit(Object.fromEntries(new FormData(ev.target)))
+      if (submit && (await submit(Object.fromEntries(new FormData(ev.target)))) === false) return
       dlg.close()
     } catch (error) {
       alert.hidden = false
@@ -231,6 +271,9 @@ export function init() {
     shortcut('open', 'FolderOpen', 'Projekt öffnen') +
     shortcut('save', 'Save', 'Projekt speichern') +
     shortcut('rename', 'Pencil', 'Umbenennen') +
+    shortcut('studio:versions', 'History', 'Versionen & Vorlagen') +
+    shortcut('studio:layout', 'Ruler', 'Raster & Hilfslinien') +
+    shortcut('studio:check', 'ClipboardCheck', 'Designcheck') +
     shortcut('resize', 'Scan', 'Format ändern') +
     shortcut('export', 'Download', 'Exportieren') +
     shortcut('help', 'CircleHelp', 'Hilfe')

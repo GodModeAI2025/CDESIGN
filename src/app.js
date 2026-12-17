@@ -34,6 +34,8 @@ import {
   createStickerElement,
   createImageElement,
 } from './canvix/types.ts'
+import { studio, readMedia, openDraft } from './studio.js'
+import { uid } from './canvix/types.ts'
 import { GRAPHICS } from './canvix/editor-utils.ts'
 
 init()
@@ -41,9 +43,13 @@ const history = new History(instantiate(originals[0]))
 let selected = null,
   dirty = false,
   clipboard = null
+let selection = []
+const ids = () => (selected ? (selection.includes(selected) ? selection : [selected]) : [])
+const chosen = () => history.page.elements.filter((e) => ids().includes(e.id))
 const current = () => history.page.elements.find((e) => e.id === selected)
 const board = new Board(history, {
   select,
+  ids,
   edit: (id) => select(id, true),
   commit: () => commit(),
   stroke: (e) => insert(e, false),
@@ -62,13 +68,22 @@ function openRight() {
   right.classList.add('open')
   right.scrollTop = 0
 }
-function select(id, open = false) {
-  if (selected !== id || open) {
-    selected = id
-    board.select(id)
-    inspector(history, current())
-    right.scrollTop = 0
-  }
+function select(id, open = false, multi = false) {
+  const group = history.page.elements.find((e) => e.id === id)?.groupId
+  const targets = group ? history.page.elements.filter((e) => e.groupId === group).map((e) => e.id) : [id]
+  const before = ids()
+  selection = !id
+    ? []
+    : !multi
+      ? targets
+      : before.includes(id)
+        ? before.filter((k) => !targets.includes(k))
+        : [...new Set([...before, ...targets])]
+  id = selection.includes(id) ? id : (selection.at(-1) ?? null)
+  selected = id
+  board.select(id)
+  inspector(history, current(), chosen())
+  right.scrollTop = 0
   if (open) {
     openRight()
     const area = right.querySelector('textarea')
@@ -98,7 +113,7 @@ function controls() {
 function render({ fit = false, live = false } = {}) {
   if (fit) board.magnify(null)
   board.draw(selected)
-  if (!live) inspector(history, current())
+  if (!live) inspector(history, current(), chosen())
   controls()
 }
 let frame
@@ -130,6 +145,7 @@ function replace(doc, saved = false) {
       history.doc = doc
       history.index = 0
       selected = null
+      selection = []
     },
     { fit: true },
   )
@@ -140,6 +156,7 @@ function replace(doc, saved = false) {
 }
 async function travel(redo = false) {
   if (!history.travel(redo)) return
+  selection = []
   selected = null
   endPen()
   await prepareImages(history.doc)
@@ -154,6 +171,7 @@ function insert(e, focus = true) {
   if (focus) endPen()
   change(() => {
     history.page.elements.push(e)
+    selection = []
     selected = focus ? e.id : null
   })
   right.scrollTop = 0
@@ -206,14 +224,25 @@ function add(type, arg, point) {
   insert(e)
   if (type === 'text') select(e.id, true)
 }
-function duplicate(e) {
-  if (!e) return
-  const copy = copyElement(e)
-  copy.locked = false
-  copy.visible = true
-  copy.x += 20
-  copy.y += 20
-  insert(copy)
+function duplicate(items) {
+  if (!items.length) return
+  const list = history.page.elements
+  if (list.length + items.length > 1000) return toast('Maximal 1.000 Ebenen pro Seite.')
+  const groups = new Map()
+  change(() => {
+    const copies = items.map((e) => {
+      const copy = copyElement(e)
+      if (e.groupId) {
+        if (!groups.has(e.groupId)) groups.set(e.groupId, uid('group'))
+        copy.groupId = groups.get(e.groupId)
+      }
+      Object.assign(copy, { x: e.x + 20, y: e.y + 20, locked: false, visible: true })
+      return copy
+    })
+    list.push(...copies)
+    selection = copies.map((e) => e.id)
+    selected = selection.at(-1)
+  })
 }
 function updateProp(key, value, live = false) {
   const e = current(),
@@ -230,6 +259,10 @@ function updateProp(key, value, live = false) {
     ;(e ? e.fillGradient : bg)[key] = value
   } else if (e) {
     switch (key) {
+      case 'effect':
+        if (value === 'none') delete e.effect
+        else e.effect = value
+        break
       case 'opacity':
         e.opacity = value / 100
         break
@@ -248,7 +281,7 @@ function updateProp(key, value, live = false) {
         e.strokeWidth ||= 3
         break
       case 'fontSize':
-        e.height *= value / e.fontSize
+        if (e.type === 'text') e.height *= value / e.fontSize
         e.fontSize = value
         break
       default:
@@ -274,6 +307,7 @@ function pageAction(cmd, arg) {
   if (['copypage', 'blankpage'].includes(cmd) && count >= 100)
     return toast('Maximal 100 Seiten pro Projekt.')
   $('#modal').close()
+  selection = []
   selected = null
   if (['next', 'prev', 'page'].includes(cmd)) {
     history.index =
@@ -295,7 +329,7 @@ function fileMenu(open) {
   $('#file-menu').hidden = !open
   $('[data-act=file]').setAttribute('aria-expanded', String(open))
 }
-function run(action) {
+function run(action, multi = false) {
   const [cmd, arg, value] = action.split(':')
   const e = current(),
     { doc, page } = history,
@@ -303,6 +337,69 @@ function run(action) {
   const target = list.find((x) => x.id === arg)
   if (cmd !== 'file') fileMenu(false)
   switch (cmd) {
+    case 'studio':
+      return studio(arg, {
+        history,
+        change,
+        insert,
+        replace,
+        select,
+        current,
+        openRight,
+        render,
+      })
+    case 'layername':
+      modal(
+        'Ebene umbenennen',
+        field('Ebenenname', '<input name="name" maxlength="200" value="' + esc(e.name) + '">') +
+          submitRow('Übernehmen'),
+        (d) =>
+          change(() => {
+            e.name = d.name.trim()
+          }),
+      )
+      break
+    case 'alignMany': {
+      const k = +arg,
+        axis = k < 3 || k === 6 ? 'x' : 'y',
+        size = axis === 'x' ? 'width' : 'height'
+      const items = chosen()
+        .map((t) => ({
+          t,
+          box: board.nodes.get(t.id).getClientRect({ relativeTo: board.design, skipStroke: true }),
+        }))
+        .sort((a, b) => a.box[axis] - b.box[axis])
+      const start = items[0].box[axis],
+        end = Math.max(...items.map(({ box }) => box[axis] + box[size]))
+      const gap = (end - start - items.reduce((s, { box }) => s + box[size], 0)) / (items.length - 1)
+      let cursor = start
+      change(() => {
+        for (const { t, box } of items) {
+          const target = k >= 6 ? cursor : start + ((end - start - box[size]) * (k % 3)) / 2
+          t[axis] = round(t[axis] + target - box[axis])
+          cursor += box[size] + gap
+        }
+      })
+      break
+    }
+    case 'selectAll':
+      selection = list.filter((e) => e.visible && !e.locked && e.type !== 'audio').map((e) => e.id)
+      selected = selection.at(-1) ?? null
+      render()
+      break
+    case 'group':
+    case 'ungroup': {
+      const items = chosen()
+      if ((items.length < 2 && cmd === 'group') || items.some((e) => e.locked)) return
+      const group = uid('group')
+      change(() => {
+        for (const t of items)
+          if (cmd === 'group') t.groupId = group
+          else delete t.groupId
+      })
+      if (cmd === 'ungroup') select(selected)
+      break
+    }
     case 'file':
       fileMenu($('#file-menu').hidden)
       break
@@ -315,7 +412,7 @@ function run(action) {
     case 'licenses':
       modal(
         'Quellen und Lizenzen',
-        '<p>CDESIGN verwendet Komponenten von Canvix und orientiert sich an Echo.</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere">' +
+        '<p>CDESIGN verwendet Komponenten von Canvix und OpenTempl. Echo und OpenDesign dienten als Vorbilder.</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere">' +
           esc($('#licenses').content.textContent) +
           '</pre>',
         null,
@@ -429,10 +526,11 @@ function run(action) {
       }
       break
     }
+    case 'multi':
+      multi = true
     case 'select':
       endPen()
-      select(arg)
-      board.draw(arg)
+      select(arg, false, multi)
       right.scrollTop = 0
       break
     case 'deselect':
@@ -442,16 +540,21 @@ function run(action) {
     case 'visibility':
     case 'lock': {
       const key = cmd === 'visibility' ? 'visible' : 'locked'
-      change(() => (target[key] = !target[key]))
+      change(() => {
+        const value = !target[key]
+        for (const t of list)
+          if (t === target || (target.groupId && t.groupId === target.groupId)) t[key] = value
+      })
       break
     }
     case 'duplicate':
-      duplicate(e)
+      duplicate(chosen())
       break
     case 'remove':
-      if (e && !e.locked)
+      if (e && !chosen().some((t) => t.locked))
         change(() => {
-          list.splice(list.indexOf(e), 1)
+          page.elements = list.filter((t) => !ids().includes(t.id))
+          selection = []
           selected = null
           keepImages(doc)
         })
@@ -502,9 +605,9 @@ function fail(err) {
   console.error(err)
   toast(err.message || 'Die Aktion konnte nicht abgeschlossen werden.')
 }
-function act(action) {
+function act(action, multi) {
   try {
-    Promise.resolve(run(action)).catch(fail)
+    Promise.resolve(run(action, multi)).catch(fail)
   } catch (error) {
     fail(error)
   }
@@ -513,7 +616,7 @@ function act(action) {
 document.addEventListener('click', (ev) => {
   if (!ev.target.closest('#file-area')) fileMenu(false)
   const btn = ev.target.closest('[data-act]')
-  if (btn && !btn.disabled) act(btn.dataset.act)
+  if (btn && !btn.disabled) act(btn.dataset.act, ev.shiftKey || ev.ctrlKey || ev.metaKey)
 })
 $('#view').addEventListener('pointerdown', (ev) => {
   closeTools()
@@ -552,23 +655,27 @@ document.addEventListener('change', (ev) => {
     if (el.value !== '' && el.validity.valid) updateProp(key, Number(el.value))
     else {
       toast('Bitte einen Wert von ' + el.min + ' bis ' + el.max + ' eingeben.')
-      inspector(history, current())
+      inspector(history, current(), chosen())
     }
   } else if (el.tagName === 'SELECT') updateProp(key, el.value)
   else {
     history.active = null
     if (el.type === 'color' && Object.hasOwn(el.dataset, 'prop') && key !== 'brush')
-      inspector(history, current())
+      inspector(history, current(), chosen())
   }
 })
 async function readFile(file, point) {
   if (!file) return
   if (file.name.endsWith('.json') || file.name.endsWith('.cdesign')) {
     if (file.size > projectLimit) throw Error('Projekt größer als 100 MB.')
-    const project = parseProject(await file.text())
+    const raw = JSON.parse(await file.text())
+    if (raw?.v === 1) return openDraft(raw, replace)
+    const project = parseProject(raw)
     await prepareImages(project)
     replace(project, true)
     toast('Projekt geöffnet.')
+  } else if (/^(audio|video)\//.test(file.type)) {
+    await readMedia(file, history, insert)
   } else {
     if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 20000000)
       throw Error('Bitte PNG, JPEG oder WebP mit höchstens 20 MB auswählen.')
@@ -658,6 +765,8 @@ document.addEventListener('keydown', (ev) => {
       z: ev.shiftKey ? 'redo' : 'undo',
       y: 'redo',
       d: 'duplicate',
+      g: ev.shiftKey ? 'ungroup' : 'group',
+      a: 'selectAll',
       0: 'fit',
     }[key]
     if (command) {
@@ -666,7 +775,7 @@ document.addEventListener('keydown', (ev) => {
     }
     if (e && ['c', 'x'].includes(key)) {
       ev.preventDefault()
-      clipboard = cloneElement(e)
+      clipboard = chosen().map(cloneElement)
       if (key === 'x') act('remove')
     }
     return
@@ -690,8 +799,11 @@ document.addEventListener('keydown', (ev) => {
     ev.preventDefault()
     const step = ev.shiftKey ? 10 : 1
     change(() => {
-      e.x += moves[0] * step
-      e.y += moves[1] * step
+      if (!chosen().some((t) => t.locked))
+        for (const item of chosen()) {
+          item.x += moves[0] * step
+          item.y += moves[1] * step
+        }
     })
   }
 })
@@ -707,5 +819,12 @@ Promise.all([...document.fonts].map((face) => face.load()))
     render({ fit: true })
     toolPanel('templates')
     document.body.dataset.ready = 'true'
+    if (location.hash.startsWith('#draft=') && location.hash.length <= 500000) {
+      try {
+        openDraft(JSON.parse(decodeURIComponent(location.hash.slice(7))), replace)
+      } catch (error) {
+        toast(error.message)
+      }
+    }
   })
   .catch(fail)

@@ -18,8 +18,10 @@ flowchart LR
   E --> H[Projekt im Arbeitsspeicher]
   H --> I[Konva und Three.js]
   I --> J[Zeichenfläche und Vorschau]
-  I --> K[PNG, JPG, WebP, SVG, PDF]
+  I --> K[PNG, JPG, WebP, SVG, PDF, PPTX, Film]
   H --> L[Projekt als JSON]
+  H -->|auf Wunsch| M[(IndexedDB)]
+  N[MCP über stdio] -->|Entwurf oder Projektdatei| E
 ```
 
 Der [Build](scripts/build.mjs) bündelt JavaScript, TypeScript und CSS mit esbuild, bettet lateinische WOFF2-Schriften ein und nimmt die Lizenztexte der Laufzeitpakete auf. Die Schriftfamilien decken die Originale und ihre Varianten ab. Für weitere Schriftzeichen und Emojis greift der Browser auf Systemschriften zurück. Das Erscheinungsbild kann dadurch zwischen Geräten variieren.
@@ -39,13 +41,21 @@ Der optionale [Server](scripts/server.mjs) verwendet nur Node.js-Standardmodule.
 | [sculpture.js](src/sculpture.js) | Three.js-Geometrie, Farbverläufe, Beleuchtung und CPU-Darstellung |
 | [inspector.js](src/inspector.js), [ui.js](src/ui.js), [dialogs.js](src/dialogs.js) | Eigenschaften, Ebenen, Bedienelemente und Dialoge |
 
+### Ergänzungen in Version 2
+
+- [studio.js](src/studio.js) verbindet die Dialoge mit dem Verlauf und den gemeinsamen Werkzeugen. [business.js](src/business.js) enthält die CSV-Verarbeitung, die lokale Bibliothek, die Helligkeitszuordnung und den Designcheck. Ein benanntes Bildfeld erwartet einen lokalen Dateinamen.
+- [graphics.js](src/graphics.js) zeichnet Tabellen und Diagramme aus gemeinsamen Geometriedaten. Zuschnitt, Formmasken und Freistellung ändern die Quelldatei nicht. Die Freistellung vergleicht zusammenhängende Pixel vom Rand aus mit der geschätzten Hintergrundfarbe.
+- [movie.js](src/movie.js) arbeitet mit der Animationslogik von Canvix. Eine gemeinsame Zeitleiste steuert Konva, die Videoelemente und den Web-Audio-Mix. MediaRecorder nimmt das Canvas und den Mix in Echtzeit auf. Browser und Codecs bestimmen das Ausgabeformat.
+- [drafts.js](src/drafts.js) und [MCP](MCP.md) verwenden denselben OpenTempl-Interpreter. Die lokale Vorlagensuche gewichtet die Begriffe mit TF-IDF. Der optionale Sprachmodellaufruf erfolgt über die Browser-API. Ein Modelldownload kann auf Wunsch vom Browser durchgeführt werden. Im HTML liegen keine API-Schlüssel.
+- Der Vektor-PDF- und PPTX-Export übernimmt geeignete Elemente als Text und Formen. Für Spezialeffekte erzeugt der Renderer einzelne PNG-Ebenen. Der Build übernimmt [119 komprimierte Schriftdateien](src/print-fonts.json) zur Offline-Einbettung. Nach einer Änderung der Fontsource-Pakete erzeugt [prepare-fonts.py](scripts/prepare-fonts.py) das Archiv mit Python, FontTools und Brotli neu. Für den normalen Build genügen Node.js und die festgeschriebenen npm-Abhängigkeiten.
+
 ### Daten und Verarbeitung
 
 Ein Projekt hat eine gemeinsame Seitengröße. Jede Seite enthält einen Hintergrund und eine geordnete Liste von Elementen. Positionsangaben beziehen sich auf die Pixelkoordinaten der Seite. Der Zoom verändert nur die Ansicht. Auswahlgriffe und Hilfslinien liegen auf einer eigenen Konva-Ebene und erscheinen in keinem Export.
 
-Die Version 1 des Projektformats verwendet `format`, `version`, `design` und `images`. In `images` steht jede eingebettete Bildquelle nur einmal. Die Bildelemente verweisen über ihren Index darauf. Der Import akzeptiert auch direkt eingebettete Bilddaten. Vor dem Austausch des Projekts prüft der Editor Typen, Größen, Farben, Geometrien und Bildquellen und dekodiert die Bilder. Entfernte URLs werden für Bildelemente abgelehnt.
+Die Version 1 des Projektformats verwendet `format`, `version`, `design` und `images`. In `images` steht jede eingebettete Bild-, Video- oder Tonquelle nur einmal. Die Bildelemente verweisen über ihren Index darauf. Der Import akzeptiert auch direkt eingebettete Bilddaten. Vor dem Austausch des Projekts prüft der Editor Typen, Größen, Farben, Geometrien und Bildquellen und dekodiert die Bilder. Entfernte URLs werden für Bildelemente abgelehnt.
 
-Das Projekt bleibt im Arbeitsspeicher. Es gibt keinen automatischen Upload, keine Telemetrie, keine Browserdatenbank und keine lokale Entwurfsablage. Wer die Projektdatei erhält, kann auch eingebettete Bilder und ausgeblendete Elemente lesen. Für die Weitergabe einer fertigen Ansicht eignet sich der Bildexport.
+Das laufende Projekt bleibt im Arbeitsspeicher. Beim ausdrücklichen Speichern von Marken, Versionen oder Vorlagen verwendet CDESIGN IndexedDB im aktuellen Browserprofil. Das Löschen von Websitedaten kann diese Kopien entfernen. Die Einzeldatei und die gehostete Seite haben getrennte Speicherbereiche. Es gibt keinen automatischen Upload und keine Telemetrie. Wer die Projektdatei erhält, kann auch eingebettete Bilder und ausgeblendete Elemente lesen. Für die Weitergabe einer fertigen Ansicht eignet sich der Bildexport.
 
 ### 3D und Rechenaufwand
 
@@ -60,10 +70,12 @@ Die Ausgabe wird als Bildebene in Konva eingefügt. Die Parameter bleiben im Pro
 
 ### Grenzen
 
-Die Oberfläche erlaubt 32 bis 8.000 Pixel pro Seitenkante, maximal 100 Seiten und bis zu 1.000 Ebenen pro Seite. Das Dateilimit beträgt 100 MB für Projekte, 20 MB und 25 Megapixel je eingefügtem Bild. Große Dokumente können den verfügbaren Gerätespeicher schon vorher ausschöpfen. 3D-Bilder werden bis 3.072 Pixel Kantenlänge berechnet, gefilterte Fotos bis 2.048 Pixel. Ein hochskalierter Export erzeugt in diesen Ebenen keine zusätzlichen Details.
+Die Oberfläche erlaubt 32 bis 8.000 Pixel pro Seitenkante, maximal 100 Seiten und bis zu 1.000 Ebenen pro Seite. Das Dateilimit beträgt 100 MB für Projekte, 20 MB und 25 Megapixel je eingefügtem Bild. Große Dokumente können den verfügbaren Gerätespeicher schon vorher ausschöpfen. 3D-Bilder werden bis 3.072 Pixel Kantenlänge berechnet, bearbeitete Fotos bis 3.072 Pixel. Ein hochskalierter Export erzeugt in diesen Ebenen keine zusätzlichen Details.
 
 ## Übernommene Komponenten
 
-Aus [Canvix 0.36.2](https://github.com/mir-ashiq/canvix/tree/f9ea9caf96d91226b4049f6e168d8aaa1ef2d0fa/src/lib) stammen Modellfabriken, Vorlagen und Varianten, Platzhalter, Grafikpfade, Einrasten, Formgeometrie, Bildfilter, SVG-Serialisierung samt Hilfsmodulen und der PDF-Writer. Der Quellstand liegt unter [src/canvix](src/canvix) mit [MIT-Lizenz](src/canvix/LICENSE). Die PDF-Writer-Datei liegt direkt im Modulordner. Der Verweis auf den nachladenden Schriftkatalog wurde entfernt. Der SVG-Export übernimmt Zeilen und Grundlinien aus Konva und berücksichtigt die Drehpunkte des lokalen Editors.
+Aus [Canvix 0.36.2](https://github.com/mir-ashiq/canvix/tree/f9ea9caf96d91226b4049f6e168d8aaa1ef2d0fa/src/lib) stammen Modellfabriken, Vorlagen und Varianten, Platzhalter, Grafikpfade, Einrasten, Formgeometrie, Bildfilter, SVG-Serialisierung samt Hilfsmodulen, die Animationsberechnung, die Vektor-PDF- und PowerPoint-Module und der PDF-Writer. Der Quellstand liegt unter [src/canvix](src/canvix) mit [MIT-Lizenz](src/canvix/LICENSE). Die PDF-Writer-Datei liegt direkt im Modulordner. Der Verweis auf den nachladenden Schriftkatalog wurde entfernt. Der SVG-Export übernimmt Zeilen und Grundlinien aus Konva und berücksichtigt die Drehpunkte des lokalen Editors.
+
+Der [OpenTempl-Interpreter](src/opentempl/recipe.ts) liegt mit der [MIT-Lizenz](src/opentempl/LICENSE) im Repository. CDESIGN liest eine begrenzte Menge seiner Operationen und validiert die übersetzten Ebenen vor der Vorschau. Die Gestaltung des Designchecks folgt dem [CheckPanel](https://github.com/noah-thing/opentempl/blob/015064f1005e63563f73ebe0dfbeb84d90439bcc/apps/editor/src/panels/CheckPanel.tsx). Die Ideen für wiederholbare Felder, Textanpassung und das Sortieren von Markenfarben nach Helligkeit stammen aus [OpenDesign](https://github.com/clawnify/OpenDesign/tree/827839e2a977bcd783c42c2b0f770b5c95bab6b9/src). Die Umsetzung ist eigenständig.
 
 Die [Echo-Referenz](https://github.com/GodModeAI2025/Echo/tree/32fe15268be52aaa821bb3483c2ca942536b23c1) dient als Vorbild für die Verteilung als Einzeldatei, die deutsche Oberfläche mit Manrope und die Trennung von Bedienungsanleitung, Architektur und Prüfbericht. CDESIGN enthält keine Live-Sitzungslogik von Echo.
