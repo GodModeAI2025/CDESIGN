@@ -1,8 +1,8 @@
 import { $, esc, field, modal, options, submitRow, toast } from './ui.js'
 import { saveVariants, projects } from './workspace.js'
 import { raster, decode } from './render.js'
-import { copyPage, serialize, projectLimit, parseProject, cloneElement } from './model.js'
-import { adapt, targets, styleType, transferStyle } from './layout.js'
+import { copyPage, serialize, projectLimit, parseProject } from './model.js'
+import { adapt, targets, styleProperties, styleType, transferStyle } from './layout.js'
 import { createImageElement } from './canvix/types.ts'
 import { canvasOf } from './imports.js'
 import { zipSync, strToU8 } from 'fflate'
@@ -102,17 +102,31 @@ export function appendTemplate(ctx, t) {
   toast(added.length === 1 ? 'Vorlage als Seite eingefügt.' : added.length + ' Seiten eingefügt.')
 }
 let brush
+export function formatHint(items) {
+  if (!brush) return 'Kopiere zuerst das Format einer Ebene.'
+  const compatible = items.filter((e) => !e.locked && styleType(e) === styleType(brush))
+  if (!compatible.length) return 'Wähle eine entsperrte Ebene des gleichen Typs. Formen passen zueinander.'
+  if (
+    compatible.every((e) => {
+      const test = { ...e }
+      transferStyle(brush, test)
+      return styleProperties(e).every((key) => JSON.stringify(test[key]) === JSON.stringify(e[key]))
+    })
+  )
+    return 'Diese Auswahl hat bereits das kopierte Format.'
+  return ''
+}
 export function copyFormat(ctx) {
   const e = ctx.current()
   if (!e) throw Error('Wähle zuerst eine Ebene aus.')
-  brush = cloneElement(e)
+  brush = { type: e.type }
+  transferStyle(e, brush)
   toast('Format kopiert. Wähle das Ziel und klicke auf „Format anwenden“.')
 }
 export function pasteFormat(ctx) {
-  if (!brush) throw Error('Kopiere zuerst ein Format.')
+  const hint = formatHint(ctx.chosen())
+  if (hint) return toast(hint)
   const targets = ctx.chosen().filter((e) => !e.locked && styleType(e) === styleType(brush))
-  if (!targets.length)
-    throw Error('Wähle eine entsperrte Ebene des gleichen Typs. Formen sind untereinander kompatibel.')
   ctx.change(() => targets.forEach((e) => transferStyle(brush, e)))
   toast('Format angewendet.')
 }

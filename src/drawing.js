@@ -127,6 +127,9 @@ export function paths(ctx) {
   let handles = [],
     drag
   function draw() {
+    $('[data-act=deletePoint]').disabled = selected.path.segments.length <= 2
+    $('[data-act=edge]').disabled = !selected.handleIn.length && !selected.handleOut.length
+    $('[data-act=seal]').textContent = selected.path.closed ? 'Pfad öffnen' : 'Pfad schließen'
     g.setTransform(5, 0, 0, 5, 50, 50)
     g.clearRect(-10, -10, 120, 120)
     g.strokeStyle = '#c9c1ef'
@@ -336,7 +339,7 @@ export function rich(ctx) {
       '</textarea>' +
       field('Textfarbe', '<input type="color" name="color" value="#6841e8">') +
       '<div class="row"><label><input type="checkbox" name="bold" checked> Fett</label><label><input type="checkbox" name="italic"> Kursiv</label></div>' +
-      button('plain', null, 'Einzelformate entfernen', 'outline') +
+      button('plain', null, 'Einzelformate entfernen', 'outline', false, !e.runs?.length) +
       submitRow('Auswahl formatieren'),
     (data) => {
       const el = $('#words'),
@@ -422,7 +425,7 @@ export function cells(ctx) {
     '<div class="row wrap">' +
       button('rowAdd', null, '+ Zeile', 'soft') +
       button('colAdd', null, '+ Spalte', 'soft') +
-      '</div><div class="pro-scroll"><table id="cells"></table></div><p>Mit × entfernst du eine Zeile oder Spalte.</p>' +
+      '</div><div class="pro-scroll"><table id="cells"></table></div><p>Mit × entfernst du eine Zeile oder Spalte. Möglich sind 1 bis 40 Zeilen und 1 bis 12 Spalten.</p>' +
       submitRow('Tabelle übernehmen'),
     () => {
       const n = rows[0].length
@@ -439,15 +442,19 @@ export function cells(ctx) {
     'wide',
   )
   function draw() {
+    $('[data-act=rowAdd]').disabled = rows.length >= 40
+    $('[data-act=colAdd]').disabled = rows[0].length >= 12
     $('#cells').innerHTML =
       '<tr><th></th>' +
-      rows[0].map((_, i) => '<th>' + button('dropCol:' + i, null, '×') + '</th>').join('') +
+      rows[0]
+        .map((_, i) => '<th>' + button('dropCol:' + i, null, '×', '', false, rows[0].length <= 1) + '</th>')
+        .join('') +
       '</tr>' +
       rows
         .map(
           (r, i) =>
             '<tr><td>' +
-            button('dropRow:' + i, null, '×') +
+            button('dropRow:' + i, null, '×', '', false, rows.length <= 1) +
             '</td>' +
             r
               .map(
@@ -473,7 +480,10 @@ export function cells(ctx) {
         const [i, j] = el.dataset.cell.split(',')
         rows[i][j].text = el.value
       }
-    for (const btn of $$('#cells button'))
+    for (const btn of $$('#cells button')) {
+      const [action, index] = btn.dataset.act.split(':')
+      btn.title = (action === 'dropCol' ? 'Spalte ' : 'Zeile ') + (Number(index) + 1) + ' entfernen'
+      btn.setAttribute('aria-label', btn.title)
       btn.onclick = () => {
         const [cmd, i] = btn.dataset.act.split(':')
         if (cmd === 'dropRow') {
@@ -481,6 +491,7 @@ export function cells(ctx) {
         } else if (rows[0].length > 1) rows.forEach((r) => r.splice(+i, 1))
         draw()
       }
+    }
   }
   $('[data-act=rowAdd]').onclick = () => {
     if (rows.length < 40) rows.push(rows[0].map(() => ({ text: '' })))

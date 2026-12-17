@@ -31,7 +31,7 @@ try {
   }
   const a = await tab(),
     { at, btn, field, submit, close, save, p } = a
-  assert.equal(await at('.release').innerText(), '4.0')
+  assert.equal(await at('.release').innerText(), '4.0.1')
   await btn('file')
   await btn('new')
   await submit()
@@ -71,6 +71,13 @@ try {
   await guest.at('#code').fill(code)
   await guest.btn('join')
   await guest.p.waitForFunction(() => document.querySelector('#pager')?.textContent.includes('/ 3'))
+  await guest.at('#modal [data-act=sync]:enabled').waitFor()
+  await btn('pro:team')
+  await at('#comment').fill('Meine Rückfrage')
+  await btn('sync')
+  await p.waitForFunction(() => document.querySelector('#team-status')?.textContent.includes('gesendet'))
+  assert.equal(await at('#comment').inputValue(), 'Meine Rückfrage')
+  await close()
   await guest.close()
 
   for (const t of [a, guest]) {
@@ -115,6 +122,11 @@ try {
   await p.waitForTimeout(750)
   for (const t of [a, guest]) assert.equal((await positions(t))[0], old[0])
   console.log('✓ Widersprüchliche Änderungen entschieden und in beiden Tabs übernommen')
+  await btn('pro:team')
+  await guest.btn('pro:team')
+  await guest.btn('leave')
+  for (const t of [a, guest]) await t.at('#modal [data-act=startLocal]:enabled').waitFor()
+  console.log('✓ Manuelles Senden, Kommentarentwurf und Ende der Sitzung in beiden Tabs')
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

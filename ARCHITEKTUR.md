@@ -73,6 +73,10 @@ Der optionale [Server](scripts/server.mjs) verwendet nur Node.js-Standardmodule.
 - Das bestehende Projektformat erhält optionale Felder für QR-Daten, bereinigte SVG-Quellen, Rahmen, Textstile und Weblinks. Die Pixelvorschau bleibt in den Bilddaten. Eine erneut bearbeitete SVG wird vor der Rasterung nochmals geprüft. Der Editor fügt die SVG-Knoten nicht in seine Oberfläche ein.
 - [import-styles.js](src/import-styles.js) verfolgt PDF-Schrift- und Farbwechsel und wertet PowerPoint-Zeichenstile und Platzhalter aus. [pdf-links.js](src/pdf-links.js) erzeugt Link-Annotationen für HTTP- und HTTPS-Adressen. Die Koordinaten berücksichtigen Drehung, Seitenrand und den Versatz des Druckbereichs.
 
+### Menüprüfung in Version 4.0.1
+
+[app.js](src/app.js) aktualisiert die verfügbaren Befehle bei Werkzeug-, Auswahl- und Projektwechseln. Die einzelnen Dialoge steuern ihre lokalen Aktionen anhand der ausgewählten Dateien, Verbindungszustände und Eingabewerte. Ein lokal behandelter Klick wird nicht zusätzlich als globaler Befehl ausgeführt. Die [Menütests](TESTS.md) prüfen die Zuordnung und ausgewählte Ergebnisse einschließlich der Bildwirkung.
+
 ### Daten und Verarbeitung
 
 Ein Projekt hat eine gemeinsame Seitengröße. Jede Seite enthält einen Hintergrund und eine geordnete Liste von Elementen. Positionsangaben beziehen sich auf die Pixelkoordinaten der Seite. Der Zoom verändert nur die Ansicht. Auswahlgriffe und Hilfslinien liegen auf einer eigenen Konva-Ebene und erscheinen in keinem Export.

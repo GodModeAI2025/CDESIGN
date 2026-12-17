@@ -1,4 +1,4 @@
-# <img src="icons/cdesign.svg" width="38" alt=""> CDESIGN 4.0
+# <img src="icons/cdesign.svg" width="38" alt=""> CDESIGN 4.0.1
 
 **[CDESIGN öffnen](https://godmodeai2025.github.io/CDESIGN/) · [Einzeldatei](index.html) · [Schnellstart](START-HIER.txt) · [Architektur](ARCHITEKTUR.md) · [Tests](TESTS.md)**
 
@@ -6,7 +6,9 @@
 
 ![CDESIGN mit dem Festivalplakat NOVA, Vorlagen und Ebenen](CDESIGN-Vorschau.png)
 
-**[Anleitung für CDESIGN 4.0](VERSION-4.md)**
+**[Anleitung für CDESIGN 4.0.1](VERSION-4.md)**
+
+Die Korrektur 4.0.1 zeigt, wann eine Aktion verfügbar ist. Wähle zum Beispiel zuerst ein Foto für die Bildwerkzeuge oder kopiere ein Format, bevor du es anwendest. Bei Text mit einzeln formatierten Wörtern funktionieren jetzt auch Verläufe, Konturen, Neon und Schatten. Vor dem Biegen bleibt die Formatierung geschützt.
 
 - **Datei → Team & Kommentare** führt unabhängige Änderungen zusammen. Bei Konflikten wählt der Gastgeber den passenden Wert. Unter **Meine Projekte** lassen sich bis zu zwölf automatische Stände wieder öffnen. Die CSV-Serie erhält Hervorhebungen auch bei unterschiedlich langen Namen.
 - **Datei → Formatvarianten** erstellt aus einem Motiv eine Story, ein Quadrat und eine Folie. Alle Kopien bleiben bearbeitbar. Bildrahmen, Vorlagen als zusätzliche Seiten und die Formatübertragung erleichtern die Wiederverwendung.

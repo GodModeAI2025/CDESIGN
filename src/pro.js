@@ -38,5 +38,6 @@ const tools = {
   kits,
 }
 export function pro(key, ctx) {
+  if (!Object.hasOwn(tools, key)) throw Error('Dieses Werkzeug ist nicht verfügbar. Bitte lade CDESIGN neu.')
   return tools[key](ctx)
 }

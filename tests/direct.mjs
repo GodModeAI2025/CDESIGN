@@ -30,6 +30,8 @@ try {
   }
   await click(a, 'startRTC')
   const get = (p) => p.locator('textarea[readonly]').inputValue()
+  await a.waitForSelector('textarea[readonly]')
+  assert.equal(await a.locator('[data-act=sync]').isDisabled(), true)
   await c.locator('#code').fill(await get(a))
   await click(c, 'join')
   await a.locator('#code').fill(await get(c))
@@ -39,6 +41,10 @@ try {
       p.waitForFunction(() => document.querySelector('#live')?.textContent.includes('Direkt verbunden')),
     ),
   )
+  for (const p of [a, c]) {
+    await p.locator('#modal [data-act=sync]:enabled').waitFor()
+    assert.equal(await p.locator('#modal [data-act=join]').count(), 0)
+  }
   await a.locator('#comment').fill('NOVA läuft')
   await a.locator('#modal [type=submit]').click()
   await c.getByText('NOVA läuft', { exact: true }).waitFor()

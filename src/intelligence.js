@@ -151,7 +151,18 @@ export async function photo(ctx) {
   }
   c.style.cssText = 'max-width:100%;touch-action:none;cursor:crosshair'
   $('#retouch').append(c)
-  const refresh = () => draw(c, Object.fromEntries(new FormData($('#modal form'))))
+  const form = $('#modal form')
+  const refresh = () => {
+    const active = boxes.some(([, , w, h]) => w * c.width >= 1 && h * c.height >= 1)
+    $('[data-act=resetPhoto]').disabled = !active
+    for (const input of [form.elements.low, form.elements.high]) input.disabled = !form.elements.duo.checked
+    form.querySelector('button[type=submit]').disabled =
+      !active &&
+      !form.elements.duo.checked &&
+      Number(form.elements.hue.value) === 0 &&
+      form.elements.size.value === '1'
+    draw(c, Object.fromEntries(new FormData(form)))
+  }
   $('#modal form').oninput = refresh
   $('[data-act=resetPhoto]').onclick = () => {
     boxes.length = 0
@@ -241,14 +252,21 @@ export function vision(ctx) {
         g.drawImage(mask, 0, 0, c.width, c.height)
         const alpha = g.getImageData(0, 0, c.width, c.height).data
         const layers = []
+        delete e.svg
+        delete e.qr
         for (const front of data.mode === 'mask' ? [true] : [false, true]) {
           const part = new ImageData(new Uint8ClampedArray(pixels.data), c.width, c.height)
           for (let j = 0; j < alpha.length; j += 4)
             part.data[j + 3] *= front ? alpha[j] / 255 : 1 - alpha[j] / 255
           g.putImageData(part, 0, 0)
           const source = c.toDataURL()
+          const layer = { ...e }
+          if (!front) {
+            delete layer.fieldName
+            delete layer.link
+          }
           layers.push({
-            ...e,
+            ...layer,
             id: front ? e.id : crypto.randomUUID(),
             src: source,
             name: front ? 'Motiv' : 'Hintergrund',
@@ -292,6 +310,7 @@ function textEntries(doc) {
   return list
 }
 export function translate(ctx) {
+  const hasRuns = textEntries(ctx.history.doc).some(([el]) => el.runs?.length)
   modal(
     'Gesamtes Design übersetzen',
     '<p>Übersetzt ungesperrte Texte, Tabellen, Diagrammbeschriftungen, Seitennamen und Notizen. Prüfe danach Umbrüche.</p><div class="row">' +
@@ -299,6 +318,9 @@ export function translate(ctx) {
       field('Nach', '<input name="to" required value="en">') +
       '</div>' +
       provider('Übersetzungsdienst', 'Für die Übersetzung werden Texte und Notizen an Google gesendet.') +
+      (hasRuns
+        ? '<label class="check"><input type="checkbox" name="resetStyles" required>Beim Übersetzen dürfen die Einzelstile markierter Wörter entfallen. Die Grundformatierung der Textfelder bleibt erhalten.</label>'
+        : '') +
       submitRow('Übersetzen'),
     async (data) => {
       const next = structuredClone(ctx.history.doc),
@@ -339,8 +361,8 @@ export function translate(ctx) {
           if (out.length !== batch.length || !out.every((v) => typeof v === 'string'))
             throw Error('Übersetzung unvollständig.')
           batch.forEach(([o, k], j) => {
+            if (o[k] !== out[j]) delete o.runs
             o[k] = out[j]
-            delete o.runs
           })
         }
         await apply(ctx, next)

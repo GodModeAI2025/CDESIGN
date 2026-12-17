@@ -318,16 +318,28 @@ export async function assets(ctx) {
     'Medienbibliothek',
     field(
       'Für alle Projekte auf diesem Gerät speichern',
-      '<input type="file" name="media" multiple accept="image/png,image/jpeg,image/webp,.svg,.gif,audio/*,video/*">',
+      '<input type="file" name="media" required multiple accept="image/png,image/jpeg,image/webp,.svg,.gif,audio/*,video/*">',
     ) +
+      '<small class="action-hint">Wähle Bilder bis 20 MB oder Audio- und Videodateien bis 40 MB aus.</small>' +
       submitRow('Hinzufügen') +
       field('Suchen', '<input type="search" id="search-assets">') +
-      '<div class="cards" id="assets"></div>',
+      '<div class="cards" id="assets"></div><p id="no-assets" hidden></p>',
     async () => {
-      for (const file of $('[name=media]').files) {
-        if (file.size > 40000000) throw Error('Maximal 40 MB je Datei.')
-        await put('asset:' + id(), file)
+      const files = Array.from($('[name=media]').files)
+      if (!files.length) throw Error('Bitte zuerst Dateien auswählen.')
+      for (const file of files) {
+        if (/^image\/(png|jpeg|webp|gif|svg\+xml)$/i.test(file.type) || /\.svg$/i.test(file.name)) {
+          if (file.size > 20000000) throw Error('Bilder bis 20 MB auswählen.')
+        } else if (
+          !/^(video|audio)\/(webm|mp4|mpeg|wav|x-wav|ogg|x-m4a|aac|quicktime)$/i.test(file.type) ||
+          file.size > 40000000
+        )
+          throw Error('Wähle ein unterstütztes Bild oder eine Audio- oder Videodatei bis 40 MB.')
       }
+      await storeItem(
+        'batch',
+        files.map((file) => ['asset:' + id(), file]),
+      )
       await assets(ctx)
       return false
     },
@@ -336,10 +348,27 @@ export async function assets(ctx) {
   const grid = $('#assets'),
     urls = []
   $('#modal').addEventListener('close', () => urls.forEach((s) => URL.revokeObjectURL(s)), { once: true })
-  $('#search-assets').oninput = (e) => {
-    for (const child of grid.children)
-      child.hidden = !child.textContent.toLowerCase().includes(e.target.value.toLowerCase())
+  const picker = $('#modal [name=media]'),
+    add = $('#modal button[type=submit]'),
+    search = $('#search-assets'),
+    empty = $('#no-assets')
+  picker.onchange = () => {
+    add.disabled = !picker.files.length
   }
+  picker.onchange()
+  const refresh = () => {
+    search.disabled = !grid.children.length
+    for (const child of grid.children)
+      child.hidden = !child
+        .querySelector('strong')
+        .textContent.toLowerCase()
+        .includes(search.value.trim().toLowerCase())
+    empty.hidden = !!grid.querySelector('article:not([hidden])')
+    empty.textContent = grid.children.length
+      ? 'Keine passenden Medien gefunden.'
+      : 'Die Medienbibliothek ist leer.'
+  }
+  search.oninput = refresh
   for (const key of list) {
     const file = await get(key)
     const card = document.createElement('article')
@@ -364,10 +393,12 @@ export async function assets(ctx) {
       if (confirm('Medium aus der Bibliothek entfernen?')) {
         await storeItem('delete', key)
         card.remove()
+        refresh()
       }
     }
     grid.append(card)
   }
+  refresh()
 }
 export async function typography(ctx) {
   const { doc } = ctx.history
@@ -380,7 +411,9 @@ export async function typography(ctx) {
     ) +
       field(
         'Oder aus der lokalen Bibliothek',
-        '<select name="existing">' +
+        '<select name="existing" ' +
+          (files.length ? '' : 'disabled') +
+          '>' +
           options({ '': 'Schrift wählen', ...Object.fromEntries(files.map((f) => [f, f.slice(5)])) }) +
           '</select>',
       ) +
@@ -416,6 +449,13 @@ export async function typography(ctx) {
       })
     },
   )
+  const form = $('#modal form')
+  const refresh = () => {
+    form.querySelector('button[type=submit]').disabled =
+      !form.elements.fontFile.files.length && !form.elements.existing.value
+  }
+  form.onchange = refresh
+  refresh()
 }
 export function kits(ctx) {
   const { doc } = ctx.history
@@ -440,6 +480,11 @@ export function kits(ctx) {
       await put('brand:' + brand.name, brand)
     },
   )
+  const kit = $('#modal [name=kit]')
+  kit.onchange = () => {
+    $('#modal button[type=submit]').disabled = !kit.files.length
+  }
+  kit.onchange()
   if (doc.brand)
     $('[data-act=pack]').onclick = () =>
       download(

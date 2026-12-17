@@ -92,7 +92,7 @@ function elementControls(e, list) {
     ${field('Schriftart', picker('fontFamily', Object.fromEntries([...__FONTS__, ...(activeFonts || []).map((f) => f.family)].map((f) => [f, f])), e.fontFamily))}
     <div class="row">${numeric('fontSize', e.fontSize, 'Größe', 1, 4000)}${numeric('lineHeight', e.lineHeight, 'Zeilenhöhe', 0.1, 10, 0.05)}${numeric('letterSpacing', e.letterSpacing, 'Abstand', -200, 500)}</div>
     <div class="spread">${toggle(e, 'bold', 'Bold', 'Fett')}${toggle(e, 'italic', 'Italic', 'Kursiv')}${toggle(e, 'underline', 'Underline', 'Unterstrichen')}${toggle(e, 'strike', 'Strikethrough', 'Durchgestrichen')}${button('toggle:uppercase', null, 'AA', e.uppercase ? 'on' : '')}</div>
-    <div class="segment">${['left', 'center', 'right'].map((a, i) => button('align:' + a, ['AlignLeft', 'AlignCenter', 'AlignRight'][i], ['Linksbündig', 'Zentriert', 'Rechtsbündig'][i], a === e.align ? 'on' : '')).join('')}</div>`)
+    <small id="style-hint" hidden class="action-hint"></small><div class="segment">${['left', 'center', 'right'].map((a, i) => button('align:' + a, ['AlignLeft', 'AlignCenter', 'AlignRight'][i], ['Linksbündig', 'Zentriert', 'Rechtsbündig'][i], a === e.align ? 'on' : '')).join('')}</div>`)
   }
   if (e.type === 'text') {
     html += block(
@@ -105,7 +105,8 @@ function elementControls(e, list) {
         ),
       ) +
         (e.effect ? color('effectColor', e.effectColor || '#6841e8', 'Effektfarbe') : '') +
-        slider('curve', e.curve || 0, 'Schrift biegen', -180, 180, 1, '°'),
+        slider('curve', e.curve || 0, 'Schrift biegen', -180, 180, 1, '°') +
+        '<small class="action-hint" id="curve-hint" hidden>Zum Biegen zuerst unter „Textstellen formatieren“ die Einzelformate entfernen.</small>',
     )
   }
   if (e.type === 'image') {
@@ -132,6 +133,7 @@ function elementControls(e, list) {
         slider('cropZoom', e.cropZoom || 1, 'Ausschnitt', 1, 6, 0.05, '×') +
         slider('cropX', e.cropX ?? 50, 'Horizontal', 0, 100, 1, '%') +
         slider('cropY', e.cropY ?? 50, 'Vertikal', 0, 100, 1, '%') +
+        '<small class="action-hint">Vergrößere den Ausschnitt, um das Bild im Rahmen zu verschieben.</small>' +
         slider('cutout', e.cutout || 0, 'Hintergrund entfernen', 0, 100) +
         '<p class="muted">0 behält das Original. Für gleichmäßige Hintergründe die Farbtoleranz erhöhen.</p>',
     )
@@ -162,6 +164,10 @@ function elementControls(e, list) {
     )
   }
   if (e.type === 'chart' || e.type === 'table') html += block('<h3>Hintergrund</h3>' + color('fill', e.fill))
+  else if (e.type === 'text' && e.effect === 'hollow')
+    html += block(
+      '<small class="action-hint">Bei Hohlschrift bestimmt die Effektfarbe die Kontur. Wähle „Ohne“, um die Füllung zu ändern.</small>',
+    )
   else if (e.fill && !['sculpture', 'video'].includes(e.type)) html += fillPanel(null, e)
   if (e.type === 'rect')
     html += block(
@@ -341,8 +347,10 @@ export function inspector(history, selected, items = []) {
             ({
               text: button('pro:rich', null, 'Textstellen formatieren', 'soft'),
               image:
-                button('pro:photo', null, 'Foto bearbeiten', 'soft') +
-                button('pro:vision', null, 'Motiv und Text trennen', 'outline'),
+                selected.frame === 'empty'
+                  ? ''
+                  : button('pro:photo', null, 'Foto bearbeiten', 'soft') +
+                    button('pro:vision', null, 'Motiv und Text trennen', 'outline'),
               path: button('pro:path', null, 'Ankerpunkte bearbeiten', 'soft'),
               table: button('pro:cells', null, 'Zellen bearbeiten', 'soft'),
               audio: button('pro:timeline', null, 'Musik & Zeitleiste', 'soft'),

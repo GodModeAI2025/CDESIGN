@@ -41,7 +41,7 @@ import { GRAPHICS } from './canvix/editor-utils.ts'
 
 import { importDocument, svgDialog, urlOf, canvasOf } from './imports.js'
 import { schedule, recovery } from './workspace.js'
-import { appendTemplate, frameAt } from './reuse.js'
+import { appendTemplate, frameAt, formatHint } from './reuse.js'
 import { pro, broadcast } from './pro.js'
 init()
 const history = new History(instantiate(originals[0]))
@@ -88,6 +88,7 @@ function select(id, open = false, multi = false) {
   selected = id
   board.select(id)
   inspector(history, current(), chosen())
+  refreshActions()
   right.scrollTop = 0
   if (open) {
     openRight()
@@ -98,7 +99,114 @@ function select(id, open = false, multi = false) {
     }
   }
 }
+function refreshActions() {
+  const { page, doc } = history,
+    items = chosen()
+  const image =
+    items.length === 1 && items[0].type === 'image' && !items[0].locked && items[0].frame !== 'empty'
+  const displayable = doc.pages.some((p) => !p.hidden)
+  const editable = page.elements.filter((e) => !e.locked && e.type !== 'audio')
+  function state(selector, reason, explain = false) {
+    const button = $(selector)
+    if (!button) return
+    button.disabled = !!reason
+    button.title = reason || button.getAttribute('aria-label') || ''
+    if (!explain) return
+    const id = 'hint-' + button.dataset.act.replace(':', '-')
+    let hint = document.getElementById(id)
+    if (!reason) {
+      hint?.remove()
+      button.removeAttribute('aria-describedby')
+      return
+    }
+    if (!hint) {
+      hint = document.createElement('small')
+      hint.className = 'action-hint'
+      hint.id = id
+      button.after(hint)
+    }
+    hint.textContent = reason
+    button.setAttribute('aria-describedby', id)
+  }
+  const imageHint = image
+    ? ''
+    : items.length === 1 && items[0].frame === 'empty'
+      ? 'Fülle zuerst den Bildrahmen.'
+      : 'Wähle ein einzelnes, entsperrtes Bild auf der Seite.'
+  state('#library [data-act="pro:photo"]', imageHint)
+  state('#library [data-act="pro:vision"]', imageHint, true)
+  state(
+    '#library [data-act="studio:auto"]',
+    editable.some((e) => e.visible) ? '' : 'Füge zuerst ein sichtbares, entsperrtes Element ein.',
+    true,
+  )
+  state(
+    '#library [data-act="studio:clear"]',
+    page.transition || editable.some((e) => e.animation && e.animation.kind !== 'none')
+      ? ''
+      : 'Keine entfernbaren Animationen oder Übergänge auf dieser Seite.',
+  )
+  const visibleReason = displayable ? '' : 'Blende in der Seitenübersicht mindestens eine Seite ein.'
+  state('header [data-act="preview"]', visibleReason)
+  state('header .actions [data-act="export"]', visibleReason)
+  state('#file-menu [data-act="export"]', visibleReason, true)
+  state('#library [data-act="studio:play"]', visibleReason)
+  state('#inspector [data-act="studio:play"]', visibleReason)
+  state('#library [data-act="pro:present"]', visibleReason, true)
+  state('#inspector [data-act="pro:pasteFormat"]', formatHint(items), true)
+  state(
+    '#inspector [data-act=selectAll]',
+    editable.some((e) => e.visible) ? '' : 'Keine sichtbaren, entsperrten Ebenen.',
+  )
+  state(
+    '#inspector [data-act="pro:rich"]',
+    current()?.curve ? 'Stelle „Schrift biegen“ für Einzelstile auf 0° zurück.' : '',
+    true,
+  )
+  if (items.length === 1 && items[0].type === 'image' && !items[0].locked) {
+    const e = items[0]
+    const cover = e.frame || e.cutout || (e.mask && e.mask !== 'none')
+    const ratio = e.naturalWidth * e.height - e.naturalHeight * e.width
+    for (const axis of ['X', 'Y']) {
+      const input = $('#inspector [data-prop=crop' + axis + ']')
+      if (!input) continue
+      input.disabled = !(e.cropZoom > 1 || (cover && (axis === 'X' ? ratio > 0 : ratio < 0)))
+      input.title = input.disabled ? 'Vergrößere zuerst den Ausschnitt.' : ''
+      input.closest('label').classList.toggle('inactive', input.disabled)
+    }
+  }
+  const curve = $('#inspector [data-prop=curve]')
+  if (curve) {
+    const disabled = !!current()?.runs?.length
+    curve.disabled = disabled
+    curve.title = disabled ? 'Entferne vor dem Biegen die Einzelstile unter „Textstellen formatieren“.' : ''
+    curve.closest('label').classList.toggle('inactive', disabled)
+    const note = $('#curve-hint')
+    if (note) note.hidden = !disabled
+    const text = current()
+    const ranges = [...(text.runs || [])].sort((a, b) => a.start - b.start)
+    let end = 0
+    for (const r of ranges) {
+      if (text.text.slice(end, r.start).trim()) break
+      end = Math.max(end, r.end)
+    }
+    const fullyStyled = disabled && !text.text.slice(end).trim()
+    const reason = fullyStyled
+      ? 'Alle Wörter haben Einzelstile. Ändere Farbe und Schriftschnitt unter „Textstellen formatieren“.'
+      : ''
+    state('#inspector [data-act="toggle:bold"]', reason)
+    state('#inspector [data-act="toggle:italic"]', reason)
+    const styleHint = $('#style-hint')
+    if (styleHint) {
+      styleHint.hidden = !fullyStyled
+      styleHint.textContent = reason
+    }
+    const paint = $('#inspector [data-act="paint:solid"]')?.closest('.block')
+    if (paint) paint.hidden = fullyStyled
+  }
+}
 function controls() {
+  refreshActions()
   const { doc, index, past, future } = history
   $('#project span').textContent = doc.name
   document.title = doc.name + ' · CDESIGN'
@@ -261,9 +369,9 @@ function updateProp(key, value, live = false) {
     return
   }
   if (e?.locked) return
+  if (key === 'curve' && value && e?.runs?.length) return
   history.record(live ? key : null)
   if (key === 'text' && e?.runs) updateText(e, value)
-  if (key === 'curve' && value && e?.runs) delete e.runs
   if (key === 'background') {
     bg.color = value
   } else if (['angle', 'from', 'to'].includes(key)) {
@@ -300,6 +408,7 @@ function updateProp(key, value, live = false) {
     }
   }
   commit({ live })
+  if (live && ['curve', 'text', 'cropZoom', 'cutout'].includes(key)) refreshActions()
 }
 
 function moveLayer(e, target) {
@@ -350,6 +459,7 @@ function run(action, multi = false) {
     case 'pro':
       return pro(arg, {
         history,
+        previewIndex: arg === 'present' && value !== undefined ? Number(value) : undefined,
         change,
         insert,
         replace,
@@ -513,6 +623,7 @@ function run(action, multi = false) {
       left.hidden = false
       left.classList.add('open')
       toolPanel(arg)
+      refreshActions()
       board.draw(selected)
       break
     case 'collapse':
@@ -641,15 +752,23 @@ function run(action, multi = false) {
       updateProp(axis, round(e[axis] - rect[axis] + ((doc[size] - rect[size]) * (arg % 3)) / 2))
       break
     }
+    default:
+      throw Error('Diese Aktion ist nicht verfügbar. Bitte lade CDESIGN neu.')
   }
 }
 function fail(err) {
   console.error(err)
-  toast(err.message || 'Die Aktion konnte nicht abgeschlossen werden.')
+  const alert = $('#modal[open] [role=alert]')
+  const message = err.message || 'Die Aktion konnte nicht abgeschlossen werden.'
+  if (alert) {
+    alert.hidden = false
+    alert.textContent = message
+  } else toast(message)
 }
 function act(action, multi) {
   try {
     Promise.resolve(run(action, multi)).catch(fail)
+    if (action === 'pro:copyFormat') refreshActions()
   } catch (error) {
     fail(error)
   }
@@ -658,7 +777,7 @@ function act(action, multi) {
 document.addEventListener('click', (ev) => {
   if (!ev.target.closest('#file-area')) fileMenu(false)
   const btn = ev.target.closest('[data-act]')
-  if (btn && !btn.disabled) act(btn.dataset.act, ev.shiftKey || ev.ctrlKey || ev.metaKey)
+  if (btn && !btn.disabled && !btn.onclick) act(btn.dataset.act, ev.shiftKey || ev.ctrlKey || ev.metaKey)
 })
 $('#view').addEventListener('pointerdown', (ev) => {
   closeTools()
@@ -698,12 +817,14 @@ document.addEventListener('change', (ev) => {
     else {
       toast('Bitte einen Wert von ' + el.min + ' bis ' + el.max + ' eingeben.')
       inspector(history, current(), chosen())
+      refreshActions()
     }
   } else if (el.tagName === 'SELECT') updateProp(key, el.value)
   else {
     history.active = null
     if (el.type === 'color' && Object.hasOwn(el.dataset, 'prop') && key !== 'brush')
       inspector(history, current(), chosen())
+    refreshActions()
   }
 })
 async function readFile(file, point, target) {
@@ -830,9 +951,9 @@ document.addEventListener('keydown', (ev) => {
     if (key === 'escape') ev.target.blur()
     return
   }
-  if (meta && ev.altKey && ['c', 'v'].includes(key)) {
+  if (meta && ev.altKey && ['KeyC', 'KeyV'].includes(ev.code)) {
     ev.preventDefault()
-    act(key === 'c' ? 'pro:copyFormat' : 'pro:pasteFormat')
+    act(ev.code === 'KeyC' ? 'pro:copyFormat' : 'pro:pasteFormat')
     return
   }
   if (meta) {
@@ -898,6 +1019,7 @@ Promise.all([...document.fonts].map((face) => face.load()))
     const startDraft = location.search === '?entwerfen' && !location.hash
     const setupAI = location.search === '?ki' && !location.hash
     toolPanel(startDraft || setupAI ? 'assist' : 'templates')
+    refreshActions()
     document.body.dataset.ready = 'true'
     recovery({ history, replace }).catch(fail)
     if (startDraft) act('studio:ai')

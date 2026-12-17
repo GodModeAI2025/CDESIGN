@@ -32,12 +32,12 @@ export async function plugins(ctx) {
       ) +
       '<div class="row wrap">' +
       button('example', null, 'Beispiel herunterladen', 'outline') +
-      button('removePlugin', null, 'Deinstallieren', 'outline') +
+      button('removePlugin', null, 'Deinstallieren', 'outline', true, true) +
       '</div>' +
       submitRow('Anwenden') +
       '<hr>' +
       field('Lokales Plugin installieren', '<input type="file" id="pluginFile" accept=".json">') +
-      button('install', null, 'Installieren', 'soft'),
+      button('install', null, 'Installieren', 'soft', true, true),
     async ({ plugin }) => {
       const next = runPlugin(
         ctx.history.doc,
@@ -53,27 +53,49 @@ export async function plugins(ctx) {
   )
   $('[data-act=example]').onclick = () =>
     download(new Blob([JSON.stringify(example, null, 2)]), 'Beispiel.plugin.json')
-  $('[data-act=install]').onclick = async () => {
+  const choice = $('#modal [name=plugin]')
+  const file = $('#pluginFile')
+  const remove = $('[data-act=removePlugin]')
+  const install = $('[data-act=install]')
+  const alert = $('#modal [role=alert]')
+  const refresh = () => {
+    remove.disabled = !choice.value
+    install.disabled = !file.files.length
+  }
+  choice.onchange = file.onchange = refresh
+  async function update(job) {
+    choice.disabled = file.disabled = remove.disabled = install.disabled = true
+    alert.hidden = true
     try {
-      const f = $('#pluginFile').files[0]
+      await job()
+    } catch (e) {
+      alert.hidden = false
+      alert.textContent = e.message
+    } finally {
+      choice.disabled = file.disabled = false
+      refresh()
+    }
+  }
+  install.onclick = () =>
+    update(async () => {
+      const f = file.files[0]
       if (!f || f.size > 50000) throw Error('Eine JSON-Datei bis 50 KB auswählen.')
       const plugin = readPlugin(JSON.parse(await f.text()))
-      await storeItem('put', 'plugin:' + plugin.name, plugin)
-      await plugins(ctx)
-      $('[name=plugin]').value = 'plugin:' + plugin.name
-    } catch (e) {
-      const a = $('#modal [role=alert]')
-      a.hidden = false
-      a.textContent = e.message
-    }
-  }
-  $('[data-act=removePlugin]').onclick = async () => {
-    const key = $('[name=plugin]').value
-    if (key) {
+      const key = 'plugin:' + plugin.name
+      await storeItem('put', key, plugin)
+      if (![...choice.options].some((o) => o.value === key)) choice.add(new Option(plugin.name, key))
+      choice.value = key
+      file.value = ''
+    })
+  remove.onclick = () =>
+    update(async () => {
+      const key = choice.value
+      if (!key) return
       await storeItem('delete', key)
-      await plugins(ctx)
-    }
-  }
+      choice.selectedOptions[0].remove()
+      choice.value = ''
+    })
+  refresh()
 }
 // Two-peer sessions use ordered data channels. No public rendezvous or TURN server.
 let session,
@@ -82,14 +104,33 @@ let session,
   author = 'Ich'
 const actor = crypto.randomUUID()
 const limit = 12000000
-function disconnect() {
+function notice(message) {
+  const status = $('#modal[open] #team-status')
+  if (!status) return toast(message)
+  status.hidden = false
+  status.textContent = message
+}
+function canSend(s) {
+  if (!s || s !== session || !s.synced || s.pending || s.doc !== s.ctx.history.doc) return false
+  return s.room ? s.joined : s.channel?.readyState === 'open' && s.peer?.connectionState !== 'disconnected'
+}
+function disconnect(notify = true) {
   clearTimeout(timeout)
   const s = session
   session = null
+  // BroadcastChannel has no close event on the other tab.
+  if (s?.room && s.channel && notify) transmit(s, { actor, bye: true })
   s?.peer?.close()
   s?.channel?.close()
   $('#live')?.remove()
+  if (s) {
+    updateTeam(s.ctx)
+    if ($('#modal[open] #team-status')) notice('Sitzung beendet.')
+  }
 }
+window.addEventListener('pagehide', () => {
+  if (session?.room) disconnect()
+})
 function badge() {
   if (!session) return
   let b = $('#live')
@@ -100,12 +141,13 @@ function badge() {
     b.dataset.act = 'pro:team'
     $('#workspace').append(b)
   }
-  b.textContent = session.label + ' · Beenden'
+  b.textContent = session.label + ' · Verwalten'
+  updateTeam(session.ctx)
 }
 function transmit(s, payload) {
   const text = JSON.stringify(payload)
   if (text.length > limit) {
-    toast('Gemeinsame Bearbeitung ist auf 12 MB begrenzt.')
+    notice('Gemeinsame Bearbeitung ist auf 12 MB begrenzt.')
     return
   }
   if (!s.peer) {
@@ -114,7 +156,7 @@ function transmit(s, payload) {
   }
   if (s.channel?.readyState !== 'open') return
   if (s.channel.bufferedAmount > limit) {
-    toast('Übertragung läuft noch. Bitte erneut synchronisieren.')
+    notice('Übertragung läuft noch. Bitte erneut synchronisieren.')
     return
   }
   for (let i = 0; i < text.length;) {
@@ -153,6 +195,7 @@ function send(s, ack) {
   }
   clearTimeout(timeout)
   s.changed = false
+  return true
 }
 export function broadcast(doc) {
   if (!session || quiet) return
@@ -204,13 +247,23 @@ async function receive(s, text) {
   if (s !== session || text.length > limit) return
   const msg = JSON.parse(text)
   if (msg.hello) {
-    if (s.host) send(s)
+    if (s.host && s.room) {
+      s.joined = true
+      s.label = 'Lokale Sitzung'
+      badge()
+      send(s)
+    }
     return
   }
   if (msg.actor === actor || typeof msg.actor !== 'string') return
+  if (s.room && msg.bye) {
+    disconnect(false)
+    notice('Der andere Tab hat die Sitzung beendet.')
+    return
+  }
   if (msg.rejected && msg.rejected === s.pending?.id) {
     disconnect()
-    toast('Abgleich beendet. Deine Änderungen bleiben hier. Sichere eine Kopie.')
+    notice('Abgleich beendet. Deine Änderungen bleiben hier. Sichere eine Kopie.')
     return
   }
   if (typeof msg.project !== 'string') return
@@ -242,7 +295,7 @@ async function receive(s, text) {
   }
   if (!s.synced && s.changed) {
     disconnect()
-    toast('Während des Beitritts bearbeitet. Bitte sichere die lokale Kopie und tritt erneut bei.')
+    notice('Während des Beitritts bearbeitet. Bitte sichere die lokale Kopie und tritt erneut bei.')
     return
   }
   const { ctx } = s
@@ -264,14 +317,14 @@ async function receive(s, text) {
     doc = parseProject(serialize(doc))
   }
   if (serialize(doc).length > limit - 500) throw Error('Zu groß für die Sitzung.')
-  const changedAgain = !s.host && !!s.pending && s.changed
+  const confirmed = !s.host && !!s.pending
+  const changedAgain = confirmed && s.changed
   clearTimeout(timeout)
   s.changed = false
   s.pending = null
   if (!s.host) {
     s.rev = msg.revision
     s.label = s.peer ? 'Direkt verbunden' : 'Lokale Sitzung'
-    badge()
   }
   const previous = s.synced ? ctx.current()?.id : null
   const pageId = ctx.history.page.id
@@ -294,6 +347,11 @@ async function receive(s, text) {
   } finally {
     quiet = false
   }
+  if (!s.host) {
+    s.joined = true
+    badge()
+    if (confirmed && !changedAgain && $('#modal[open] #team-status')) notice('Aktueller Stand bestätigt.')
+  }
   if (s.host) send(s, msg.id)
   else if (changedAgain) send(s)
 }
@@ -301,6 +359,7 @@ function listen(s) {
   let buf = '',
     chain = Promise.resolve()
   s.channel.onmessage = (ev) => {
+    if (s !== session) return
     let text = ev.data
     if (typeof text !== 'string') return
     if (s.peer) {
@@ -322,18 +381,19 @@ function listen(s) {
             if (id) transmit(s, { actor, rejected: id })
           } catch {}
         } else disconnect()
-        toast('Übertragung nicht möglich. Eigene Kopie sichern und Verbindung prüfen.')
+        notice('Übertragung nicht möglich. Eigene Kopie sichern und Verbindung prüfen.')
       })
   }
   s.channel.onopen = () => {
-    s.label = 'Direkt verbunden'
+    if (s !== session) return
+    s.label = s.host ? 'Direkt verbunden' : 'Lade Projekt …'
     badge()
     if (s.host) send(s)
   }
   s.channel.onclose = () => {
     if (s === session) {
       disconnect()
-      toast('Sitzung beendet.')
+      notice('Sitzung beendet.')
     }
   }
 }
@@ -354,36 +414,60 @@ function start(ctx, host) {
   return s
 }
 function local(ctx, code) {
+  if (!window.BroadcastChannel) throw Error('Dieser Browser unterstützt keine lokalen Räume.')
   const s = start(ctx, !code)
   s.room = code || crypto.randomUUID()
   s.channel = new BroadcastChannel('cdesign4-' + s.room)
-  s.label = 'Lokale Sitzung'
+  s.label = s.host ? 'Warte auf zweiten Tab' : 'Warte auf Gastgeber'
   listen(s)
   badge()
   if (code) transmit(s, { hello: true })
 }
 async function direct(ctx, remote) {
+  if (!window.RTCPeerConnection) throw Error('Dieser Browser unterstützt keine Direktverbindung.')
   const s = start(ctx, !remote)
-  const peer = (s.peer = new RTCPeerConnection({ iceServers: [] }))
-  if (remote) {
-    peer.ondatachannel = (ev) => {
-      s.channel = ev.channel
+  try {
+    const peer = (s.peer = new RTCPeerConnection({ iceServers: [] }))
+    peer.onconnectionstatechange = () => {
+      if (s !== session) return
+      if (['failed', 'closed'].includes(peer.connectionState)) {
+        disconnect()
+        notice('Direktverbindung beendet. Bitte bei Bedarf neu verbinden.')
+      } else if (peer.connectionState === 'disconnected') {
+        s.label = 'Verbindung unterbrochen'
+        badge()
+      } else if (peer.connectionState === 'connected' && s.channel?.readyState === 'open' && s.synced) {
+        s.label = s.pending ? 'Wird abgeglichen …' : 'Direkt verbunden'
+        badge()
+      }
+    }
+    if (remote) {
+      peer.ondatachannel = (ev) => {
+        if (s !== session) return
+        s.channel = ev.channel
+        listen(s)
+      }
+      await peer.setRemoteDescription(JSON.parse(remote))
+    } else {
+      s.channel = peer.createDataChannel('CDESIGN')
       listen(s)
     }
-    await peer.setRemoteDescription(JSON.parse(remote))
-  } else {
-    s.channel = peer.createDataChannel('CDESIGN')
-    listen(s)
+    const gathered = new Promise((resolve) => {
+      peer.onicegatheringstatechange = () => {
+        if (peer.iceGatheringState === 'complete') resolve()
+      }
+      setTimeout(resolve, 4500)
+    })
+    await peer.setLocalDescription(await (remote ? peer.createAnswer() : peer.createOffer()))
+    await gathered
+    if (s !== session) return
+    s.signal = JSON.stringify(peer.localDescription)
+    updateTeam(ctx)
+  } catch (error) {
+    if (session !== s) return
+    disconnect()
+    throw error
   }
-  const gathered = new Promise((resolve) => {
-    peer.onicegatheringstatechange = () => {
-      if (peer.iceGatheringState === 'complete') resolve()
-    }
-    setTimeout(resolve, 4500)
-  })
-  await peer.setLocalDescription(await (remote ? peer.createAnswer() : peer.createOffer()))
-  await gathered
-  s.signal = JSON.stringify(peer.localDescription)
 }
 function showMessages(ctx) {
   const box = $('#messages'),
@@ -424,29 +508,7 @@ export function team(ctx) {
       field('Kommentar', '<textarea name="comment" id="comment" required maxlength="2000"></textarea>') +
       submitRow('Kommentieren') +
       '<h3>Gemeinsam bearbeiten</h3><p>Beide Seiten teilen das ganze Projekt einschließlich Medien. Nur mit vertrauten Personen verbinden. Gemeinsam mit CDESIGN 4.0 bearbeiten. Unabhängige Änderungen werden zusammengeführt. Bei einem Konflikt wählt der Gastgeber aus. Vor dem Beitritt die eigene Arbeit sichern.</p>' +
-      (session
-        ? '<strong>' + esc(session.label) + '</strong>' + button('leave', null, 'Sitzung beenden', 'danger')
-        : '') +
-      (session?.room
-        ? field('Raumcode für einen zweiten Tab', '<input readonly value="' + esc(session.room) + '">')
-        : '') +
-      (session?.signal
-        ? field(
-            session.host ? 'Einladung weitergeben' : 'Antwort an Gastgeber zurückgeben',
-            '<textarea readonly>' + esc(session.signal) + '</textarea>',
-          )
-        : '') +
-      (!session
-        ? '<div class="row wrap">' +
-          button('startLocal', null, 'Raum für Tabs erstellen', 'soft') +
-          button('startRTC', null, 'Direktverbindung starten', 'soft') +
-          '</div><p>Direktverbindung über WebRTC ohne Vermittlungsserver, z. B. im selben LAN. Einladung und Antwort privat austauschen. Die Codes können Netzwerkadressen enthalten.</p>'
-        : '') +
-      (!session || (session.peer && session.host)
-        ? field('Empfangenen Code einfügen', '<textarea id="code"></textarea>') +
-          button('join', null, session ? 'Antwort verbinden' : 'Sitzung beitreten', 'outline')
-        : '') +
-      (session ? button('sync', null, 'Aktuellen Stand senden', 'outline') : ''),
+      '<div id="team-controls" class="stack"></div><p id="team-status" role="status" hidden></p>',
     (data) => {
       if (!data.comment.trim()) throw Error('Kommentar fehlt.')
       const doc = ctx.history.doc
@@ -470,19 +532,57 @@ export function team(ctx) {
     'wide',
   )
   showMessages(ctx)
+  updateTeam(ctx)
+}
+// Refresh only the connection controls. Leave the comment, author and reply target intact.
+function updateTeam(ctx) {
+  const controls = $('#modal[open] #team-controls')
+  if (!controls) return
+  const s = session
+  const needsAnswer = s?.peer && s.host && s.signal && !s.peer.remoteDescription
+  controls.innerHTML =
+    (s ? '<strong>' + esc(s.label) + '</strong>' + button('leave', null, 'Sitzung beenden', 'danger') : '') +
+    (s?.room ? field('Raumcode für einen zweiten Tab', '<input readonly value="' + esc(s.room) + '">') : '') +
+    (s?.signal && s.channel?.readyState !== 'open'
+      ? field(
+          s.host ? 'Einladung weitergeben' : 'Antwort an Gastgeber zurückgeben',
+          '<textarea readonly>' + esc(s.signal) + '</textarea>',
+        )
+      : '') +
+    (!s
+      ? '<div class="row wrap">' +
+        button('startLocal', null, 'Raum für Tabs erstellen', 'soft') +
+        button('startRTC', null, 'Direktverbindung starten', 'soft') +
+        '</div><p>Direktverbindung über WebRTC ohne Vermittlungsserver, z. B. im selben LAN. Einladung und Antwort privat austauschen. Die Codes können Netzwerkadressen enthalten.</p>'
+      : '') +
+    (!s || needsAnswer
+      ? field('Empfangenen Code einfügen', '<textarea id="code"></textarea>') +
+        button('join', null, s ? 'Antwort verbinden' : 'Sitzung beitreten', 'outline', true, true)
+      : '') +
+    (s ? button('sync', null, 'Aktuellen Stand senden', 'outline', true, !canSend(s)) : '')
+  const codeBox = controls.querySelector('#code')
+  const join = controls.querySelector('[data-act=join]')
+  if (codeBox)
+    codeBox.oninput = () => {
+      join.disabled = !codeBox.value.trim()
+    }
   function on(name, fn) {
-    const b = $('[data-act=' + name + ']')
+    const b = controls.querySelector('[data-act=' + name + ']')
     if (b)
       b.onclick = async () => {
+        if (s !== session || !b.isConnected) return
         b.disabled = true
+        $('#team-status').hidden = true
+        const el = $('#modal [role=alert]')
+        el.hidden = true
         try {
           await fn()
-          team(ctx)
         } catch (e) {
-          b.disabled = false
-          const el = $('#modal [role=alert]')
           el.hidden = false
           el.textContent = e.message
+        } finally {
+          if (b.isConnected)
+            b.disabled = name === 'sync' ? !canSend(s) : name === 'join' && !codeBox.value.trim()
         }
       }
   }
@@ -490,11 +590,18 @@ export function team(ctx) {
   on('startLocal', () => local(ctx))
   on('startRTC', () => direct(ctx))
   on('sync', () => {
-    send(session)
+    if (!canSend(s)) return notice('Bitte warte, bis die Verbindung bereit ist.')
+    if (send(s)) notice(s.host ? 'Aktueller Stand gesendet.' : 'Stand gesendet. Warte auf Bestätigung …')
   })
   on('join', async () => {
-    const code = $('#code').value.trim()
-    if (session?.peer && session.host) return session.peer.setRemoteDescription(JSON.parse(code))
+    const code = codeBox.value.trim()
+    if (needsAnswer) {
+      const answer = JSON.parse(code)
+      if (answer.type !== 'answer') throw Error('Bitte den Antwortcode des Gastes einfügen.')
+      await s.peer.setRemoteDescription(answer)
+      if (s === session) updateTeam(ctx)
+      return
+    }
     if (!confirm('Das geöffnete Design durch den geteilten Stand ersetzen und Änderungen übertragen?')) return
     if (/^[a-f0-9-]{36}$/.test(code)) local(ctx, code)
     else if (JSON.parse(code).type === 'offer') await direct(ctx, code)

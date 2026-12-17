@@ -44,6 +44,36 @@ export async function prepareImages(doc) {
   )
   for (const src of files) await decode(src)
 }
+
+// Standard text and individually formatted words use the same effects.
+function addShape(group, shape, e) {
+  shape.perfectDrawEnabled(false)
+  if (e.shadow?.enabled) {
+    // A Konva shape has one shadow. Keep an independent pass behind the neon glow.
+    const layer = e.effect === 'neon' ? shape.clone({ listening: false }) : shape
+    layer.setAttrs({
+      shadowColor: e.shadow.color,
+      shadowBlur: e.shadow.blur,
+      shadowOffsetX: e.shadow.offsetX,
+      shadowOffsetY: e.shadow.offsetY,
+      shadowOpacity: 0.64,
+    })
+    if (layer !== shape) group.add(layer)
+  }
+  if (e.effect) {
+    const color = e.effectColor || '#6841e8'
+    if (e.effect === 'neon')
+      shape.setAttrs({ shadowColor: color, shadowBlur: shape.fontSize() * 0.24, shadowOpacity: 1 })
+    else
+      shape.setAttrs({
+        stroke: color,
+        strokeWidth: shape.fontSize() * 0.04,
+        ...(e.effect === 'hollow' ? { fill: 'transparent', fillPriority: 'color' } : {}),
+      })
+  }
+  group.add(shape)
+}
+
 export function nodeFor(e, resolution, interactive = false) {
   const { x, y, width: w, height: h, rotation, type } = e
   const centered = ['ellipse', 'star', 'polygon'].includes(type)
@@ -164,15 +194,26 @@ export function nodeFor(e, resolution, interactive = false) {
                 .join(' ')
                 .trim(),
             })
-            parts.push(t)
+            parts.push({ t, gradient: style === e && e.fillGradient })
             maxSize = Math.max(maxSize, t.fontSize())
             x += t.width()
             i = j
           }
-          for (const t of parts) {
+          for (const { t, gradient } of parts) {
             t.y(y + (maxSize - t.fontSize()) * 0.87)
             t.x(t.x() + (w - x) * (e.align === 'center' ? 0.5 : e.align === 'right' ? 1 : 0))
-            group.add(t)
+            if (gradient) {
+              // Keep a single gradient across the text box. Explicit word colours take precedence.
+              const paint = {
+                ...colors,
+                fillPriority: gradient.type === 'radial' ? 'radial-gradient' : 'linear-gradient',
+              }
+              for (const key of Object.keys(colors)) {
+                if (key.endsWith('Point')) paint[key] = { x: colors[key].x - t.x(), y: colors[key].y - t.y() }
+              }
+              t.setAttrs(paint)
+            }
+            addShape(group, t, e)
           }
           y += e.lineHeight * maxSize
           offset += line.text.length
@@ -197,17 +238,6 @@ export function nodeFor(e, resolution, interactive = false) {
         ...colors,
       })
       group.height(arc ? arc.height + e.fontSize : shape.height())
-      if (e.effect) {
-        const color = e.effectColor || '#6841e8'
-        if (e.effect === 'neon')
-          shape.setAttrs({ shadowColor: color, shadowBlur: e.fontSize * 0.24, shadowOpacity: 1 })
-        else
-          shape.setAttrs({
-            stroke: color,
-            strokeWidth: e.fontSize * 0.04,
-            ...(e.effect === 'hollow' ? { fill: 'transparent', fillPriority: 'color' } : {}),
-          })
-      }
       break
     }
     case 'sticker':
@@ -243,16 +273,7 @@ export function nodeFor(e, resolution, interactive = false) {
       shape = new Konva.Image({ ...box, image: sculpture(e, resolution) })
       break
   }
-  if (e.shadow?.enabled)
-    shape.setAttrs({
-      shadowColor: e.shadow.color,
-      shadowBlur: e.shadow.blur,
-      shadowOffsetX: e.shadow.offsetX,
-      shadowOffsetY: e.shadow.offsetY,
-      shadowOpacity: 0.64,
-    })
-  shape.perfectDrawEnabled(false)
-  group.add(shape)
+  addShape(group, shape, e)
   return group
 }
 

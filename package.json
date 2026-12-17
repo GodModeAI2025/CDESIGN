@@ -1,6 +1,6 @@
 {
   "name": "cdesign",
-  "version": "4.0.0",
+  "version": "4.0.1",
   "private": true,
   "description": "Lokaler Grafikeditor mit Canvix-Vorlagen und Three.js",
   "type": "module",
@@ -12,7 +12,8 @@
     "start": "node scripts/server.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:browser": "node tests/browser.mjs",
-    "check": "npm run build && npm test && npm run test:browser && npm run test:studio && npm run test:pro && npm run test:settings && npm run test:four",
+    "check": "npm run build && npm test && npm run test:browser && npm run test:studio && npm run test:pro && npm run test:settings && npm run test:four && npm run test:menus",
+    "test:menus": "node tests/menu-sections.mjs && node tests/menu-actions.mjs && node tests/menu-text-check.mjs",
     "test:four": "node tests/four.mjs && node tests/sync.mjs",
     "test:settings": "node tests/ai-settings.mjs",
     "mcp": "node scripts/mcp.mjs",

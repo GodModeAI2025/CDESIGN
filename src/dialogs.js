@@ -27,6 +27,7 @@ export function saveProject(doc) {
 export function exportDialog(history) {
   const { doc: source, page, index } = history
   const doc = source
+  const singlePage = ['png', 'jpeg', 'webp', 'svg']
   const types = {
     png: 'PNG',
     jpeg: 'JPG',
@@ -47,6 +48,7 @@ export function exportDialog(history) {
   modal(
     'Exportieren',
     `
+    ${page.hidden ? '<p class="action-hint">Diese Seite ist ausgeblendet. Exportiere die sichtbaren Seiten oder blende diese Seite für ein Einzelbild wieder ein.</p>' : ''}
     ${field('Dateiformat', '<select name="type">' + options(types, 'png') + '</select>')}
     ${field('Auflösung', '<select name="scale">' + options(Object.fromEntries(scales.map((n) => [n, n + '×  ·  ' + Math.floor(doc.width * n) + ' × ' + Math.floor(doc.height * n) + ' px'])), scales[0]) + '</select>')}
     <label class="check"><input name="transparent" type="checkbox">Transparenter Hintergrund</label>
@@ -60,7 +62,7 @@ export function exportDialog(history) {
     async ({ type, scale, transparent, pages, format, quality, fps, size, mm, bleed }) => {
       const doc = {
         ...source,
-        pages: ['png', 'jpeg', 'webp', 'svg'].includes(type) ? [page] : pickPages(source, pages),
+        pages: singlePage.includes(type) ? [page] : pickPages(source, pages),
       }
       if (!doc.pages.length || doc.pages.every((p) => p.hidden))
         throw Error('Bitte zuerst eine sichtbare Seite wählen.')
@@ -127,25 +129,31 @@ export function exportDialog(history) {
       download(
         blob,
         doc.name +
-          (['png', 'jpeg', 'webp', 'svg'].includes(type) && source.pages.length > 1
-            ? '-' + (index + 1)
-            : '') +
+          (singlePage.includes(type) && source.pages.length > 1 ? '-' + (index + 1) : '') +
           '.' +
           (type === 'jpeg' ? 'jpg' : ext),
       )
     },
   )
+  const formatSelect = $('#modal [name=type]')
+  if (page.hidden) {
+    for (const option of formatSelect.options) option.disabled = singlePage.includes(option.value)
+    formatSelect.value = 'pdf'
+  }
   const change = () => {
-    const type = $('[name=type]').value
-    $('[name=transparent]').parentElement.hidden = !['png', 'webp'].includes(type)
-    $('[name=scale]').parentElement.hidden = ['movie', 'svg', 'gif', 'print'].includes(type)
+    const type = formatSelect.value
+    const effective = type === 'zip' ? $('[name=format]').value : type
+    const transparent = $('[name=transparent]'),
+      scale = $('[name=scale]')
+    transparent.disabled = transparent.parentElement.hidden = !['png', 'webp'].includes(type)
+    scale.disabled = scale.parentElement.hidden = ['movie', 'svg', 'gif', 'print'].includes(effective)
     for (const k of ['gif', 'zip', 'print', 'range', 'quality']) {
       const box = $('#' + k + '-box')
       box.hidden =
         k === 'range'
-          ? ['png', 'jpeg', 'webp', 'svg'].includes(type)
+          ? singlePage.includes(type)
           : k === 'quality'
-            ? !['jpeg', 'webp', 'zip'].includes(type)
+            ? !['jpeg', 'webp'].includes(effective)
             : k !== type
       for (const input of box.querySelectorAll('input,select')) input.disabled = box.hidden
     }
@@ -172,6 +180,7 @@ export function exportDialog(history) {
                     (type === 'svg' ? ' 3D-Objekte werden als PNG eingebettet.' : '')
   }
   $('[name=type]').onchange = change
+  $('[name=format]').onchange = change
   change()
 }
 export function formatDialog(doc, isNew, apply) {
@@ -266,7 +275,7 @@ export function preview({ doc, index }, i = index) {
   $('#modal form').insertAdjacentHTML(
     'beforeend',
     button('studio:play', 'Play', 'Alle Seiten abspielen', 'soft', true) +
-      button('pro:present', 'NotebookPen', 'Referentenansicht', 'outline', true),
+      button('pro:present:' + i, 'NotebookPen', 'Referentenansicht', 'outline', true),
   )
   $('#preview-content').append(
     raster(doc, doc.pages[i], Math.min(1.5, 2200 / Math.max(doc.width, doc.height))),

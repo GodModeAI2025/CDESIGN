@@ -96,7 +96,7 @@ export function dataGraphic(e) {
           y,
           width,
           height: rowH,
-          fill: cell.fill || e.fill,
+          fill: cell.fill || (row === 0 ? e.headerFill : e.fill),
           stroke: e.borderColor,
           strokeWidth: e.borderWidth,
         }),
@@ -111,7 +111,7 @@ export function dataGraphic(e) {
           padding: Math.min(width * 0.05, rowH * 0.1),
           fontSize: e.fontSize,
           fontFamily: e.fontFamily,
-          fontStyle: cell.bold ? 'bold' : 'normal',
+          fontStyle: (cell.bold ?? row === 0) ? 'bold' : 'normal',
           verticalAlign: 'middle',
           fill: row ? e.textColor : e.headerTextColor,
           ellipsis: true,
@@ -120,6 +120,8 @@ export function dataGraphic(e) {
     })
   } else {
     if (e.kind === 'progress') {
+      if (e.fill !== 'transparent')
+        g.add(new Konva.Rect({ width: e.width, height: e.height, cornerRadius: 12, fill: e.fill }))
       const row = e.height / e.labels.length
       e.labels.forEach((v, i) => {
         const n = e.series[0].values[i]

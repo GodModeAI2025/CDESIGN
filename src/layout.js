@@ -121,11 +121,14 @@ const keys = {
   chart: 'fontFamily fontSize fill textColor',
 }
 export const styleType = (e) => (shapes.includes(e.type) ? 'shape' : e.type)
+export function styleProperties(element) {
+  const keysForType = keys[styleType(element)]
+  return ['opacity', 'blend', 'shadow', ...(keysForType ? keysForType.split(' ') : [])]
+}
 export function transferStyle(source, target) {
   const type = styleType(target)
   if (target.locked || type !== styleType(source)) return false
-  for (const key of ('opacity blend shadow ' + (keys[type] || '')).split(' ')) {
-    if (!key) continue
+  for (const key of styleProperties(source)) {
     if (source[key] === undefined) delete target[key]
     else target[key] = structuredClone(source[key])
   }

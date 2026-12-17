@@ -181,8 +181,7 @@ async function brandKit(doc, change) {
     font: 'Inter',
     colors: ['#191823', '#6141eb', '#fb6887', '#faf9f2'],
   }
-  let logos = initial.logos || [],
-    logo = logos[0]
+  let logos = [...(initial.logos || [])]
   const fonts = Object.fromEntries(
     [...__FONTS__, ...(doc.fonts || []).map((f) => f.family)].map((f) => [f, f]),
   )
@@ -218,14 +217,7 @@ async function brandKit(doc, change) {
         colors: [0, 1, 2, 3].map((i) => data['c' + i]),
       }
       if (!brand.name) throw Error('Markenname fehlt.')
-      for (const file of $('#brand-logo').files) {
-        if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 5000000)
-          throw Error('Bitte ein Logo als PNG, JPG oder WebP bis 5 MB wählen.')
-        logo = await dataUrl(file)
-        await decode(logo)
-        brand.logos.push(logo)
-      }
-      if (brand.logos.length > 12) throw Error('Maximal 12 Logos.')
+      const logo = logos[data.logoIndex]
       if (data.addLogo && !logo) throw Error('Bitte zuerst ein Logo wählen.')
       const next = structuredClone(doc)
       if (data.apply) applyBrand(next, brand)
@@ -248,52 +240,93 @@ async function brandKit(doc, change) {
       }
       assertSize(next)
       parseProject(serialize(next))
-      await storeItem('put', 'brand:' + brand.name, { ...brand, logo })
+      await storeItem('put', 'brand:' + brand.name, { ...brand, logoIndex: +data.logoIndex || 0 })
       change(() => {
         Object.assign(doc, next)
       })
     },
   )
-  const form = $('#modal form')
-  const refresh = () => {
-    form.elements.logoIndex.innerHTML = options(
-      Object.fromEntries(logos.map((_, i) => [i, 'Logo ' + (i + 1)])),
-      0,
-    )
-    form.elements.logoIndex.onchange = () => {
-      logo = logos[+form.elements.logoIndex.value]
-      $('#logo-view').hidden = !logo
-      if (logo) $('#logo-view').src = logo
+  const form = $('#modal form'),
+    { saved, logoIndex, addLogo } = form.elements,
+    upload = $('#brand-logo'),
+    preview = $('#logo-view'),
+    discard = $('[data-act=discardLogo]'),
+    del = $('#delete-brand'),
+    submit = form.querySelector('[type=submit]')
+  function showLogo() {
+    const logo = logos[logoIndex.value]
+    preview.hidden = !logo
+    if (logo) preview.src = logo
+    else preview.removeAttribute('src')
+  }
+  function refresh(index = 0) {
+    logoIndex.innerHTML = logos.length
+      ? options(Object.fromEntries(logos.map((_, i) => [i, 'Logo ' + (i + 1)])), index)
+      : '<option value="">Noch kein Logo</option>'
+    if (!logos.length) addLogo.checked = false
+    showLogo()
+  }
+  function busy(active) {
+    submit.disabled = upload.disabled = saved.disabled = del.disabled = active
+    logoIndex.disabled = discard.disabled = addLogo.disabled = active || !logos.length
+  }
+  async function load(task) {
+    busy(true)
+    form.querySelector('[role=alert]').hidden = true
+    try {
+      await task()
+    } catch (error) {
+      if (form.isConnected) errorText(error)
+    } finally {
+      busy(false)
     }
-    form.elements.logoIndex.onchange()
   }
-  $('[data-act=discardLogo]').onclick = () => {
-    logos = logos.filter((_, i) => i !== +form.elements.logoIndex.value)
-    refresh()
+  logoIndex.onchange = showLogo
+  discard.onclick = () => {
+    const index = +logoIndex.value
+    logos.splice(index, 1)
+    refresh(Math.min(index, logos.length - 1))
+    busy(false)
   }
+  upload.onchange = () =>
+    load(async () => {
+      const files = [...upload.files]
+      upload.value = ''
+      if (!files.length) return
+      if (logos.length + files.length > 12) throw Error('Maximal 12 Logos pro Marke.')
+      const added = []
+      for (const file of files) {
+        if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 5000000)
+          throw Error('Bitte ein Logo als PNG, JPG oder WebP bis 5 MB wählen.')
+        const logo = await dataUrl(file)
+        await decode(logo)
+        added.push(logo)
+      }
+      logos.push(...added)
+      refresh(logos.length - 1)
+    })
+  const restore = (brand) => {
+    logos = [...(brand.logos || (brand.logo ? [brand.logo] : []))]
+    refresh(brand.logoIndex)
+    form.elements.heading.value = brand.heading || brand.font
+    del.hidden = !saved.value
+    form.elements.namedItem('name').value = brand.name
+    form.elements.font.value = brand.font
+    brand.colors.forEach((c, i) => (form.elements['c' + i].value = c))
+  }
+  del.onclick = () => {
+    if (!saved.value || !confirm('Gespeicherte Marke löschen?')) return
+    return load(async () => {
+      await storeItem('delete', saved.value)
+      saved.selectedOptions[0].remove()
+      saved.value = ''
+      restore(initial)
+    })
+  }
+  saved.onchange = () =>
+    load(async () => restore(saved.value ? await storeItem('get', saved.value) : initial))
   refresh()
-  const del = $('#delete-brand')
-  del.onclick = async () => {
-    const key = form.elements.saved.value
-    if (!key || !confirm('Gespeicherte Marke löschen?')) return
-    await storeItem('delete', key)
-    form.elements.saved.selectedOptions[0].remove()
-    form.elements.saved.value = ''
-    form.elements.saved.dispatchEvent(new Event('change'))
-  }
-  form.elements.saved.onchange = async (ev) => {
-    const b = ev.target.value ? await storeItem('get', ev.target.value) : initial
-    logos = b.logos || (b.logo ? [b.logo] : [])
-    refresh()
-    form.elements.heading.value = b.heading || b.font
-    del.hidden = !ev.target.value
-    $('#brand-logo').value = ''
-    $('#logo-view').hidden = !logo
-    if (logo) $('#logo-view').src = logo
-    form.elements.namedItem('name').value = b.name
-    form.elements.font.value = b.font
-    b.colors.forEach((c, i) => (form.elements['c' + i].value = c))
-  }
+  busy(false)
 }
 async function versions(doc, replace) {
   const keys = (await storeItem('getAllKeys')).filter((k) => k.startsWith('doc:')).reverse()
@@ -737,7 +770,7 @@ export function studio(action, { history, change, insert, replace, select, curre
       )
     case 'animate': {
       const a = e.animation || {}
-      return modal(
+      modal(
         'Animation',
         pick(
           'Effekt',
@@ -756,10 +789,10 @@ export function studio(action, { history, change, insert, replace, select, curre
           a.kind || 'none',
         ) +
           pick(
-            'Richtung für Einschieben',
+            'Startposition',
             'direction',
             { left: 'Links', right: 'Rechts', up: 'Oben', down: 'Unten' },
-            a.direction || 'left',
+            a.direction || (a.kind === 'rise' ? 'up' : 'left'),
           ) +
           row(
             num('Dauer in s', 'duration', a.duration ?? 0.9, 0.05, 10),
@@ -776,13 +809,29 @@ export function studio(action, { history, change, insert, replace, select, curre
                     direction: d.direction,
                     duration: +d.duration,
                     delay: +d.delay,
-                    easing: 'easeOut',
+                    easing: d.kind === a.kind ? a.easing || 'easeOut' : 'easeOut',
                   },
           }),
       )
+      const { kind, direction, duration, delay } = $('#modal form').elements
+      const update = () => {
+        const rise = kind.value === 'rise'
+        direction.disabled = kind.value !== 'pan' && !rise
+        for (const opt of direction.options) opt.disabled = rise && ['left', 'right'].includes(opt.value)
+        if (rise && direction.selectedOptions[0]?.disabled) direction.value = 'up'
+        duration.disabled = delay.disabled = kind.value === 'none'
+        $('#modal [type=submit]').disabled = kind.value === 'none' && !e.animation
+      }
+      kind.onchange = update
+      return update()
     }
     case 'auto':
     case 'clear': {
+      const targets = page.elements.filter((t) => !t.locked && t.type !== 'audio')
+      if (action === 'auto' && !targets.length)
+        return toast('Füge ein Element ein oder entsperre eine Ebene, um die Seite zu animieren.')
+      if (action === 'clear' && !page.transition && !targets.some((t) => t.animation))
+        return toast('Auf dieser Seite gibt es keine entfernbaren Animationen.')
       const next = action === 'auto' ? magicAnimatePage(page, doc.height) : clearPageAnimations(page)
       change(() => {
         page.transition = next.transition
@@ -797,8 +846,9 @@ export function studio(action, { history, change, insert, replace, select, curre
       )
       return
     }
-    case 'timing':
-      return modal(
+    case 'timing': {
+      const previous = doc.pages.slice(0, history.index).some((p) => !p.hidden)
+      modal(
         'Dauer & Übergang',
         num('Seitendauer in Sekunden', 'duration', page.duration || 4, 0.2, 300) +
           pick(
@@ -808,6 +858,9 @@ export function studio(action, { history, change, insert, replace, select, curre
             page.transition?.kind || 'none',
           ) +
           num('Übergang in Sekunden', 'length', page.transition?.duration ?? 0.6, 0.1, 3) +
+          (!previous
+            ? '<p>Der Übergang ist erst sichtbar, wenn eine eingeblendete Seite vor dieser Seite liegt.</p>'
+            : '') +
           submitRow('Übernehmen'),
         (d) =>
           change(() => {
@@ -818,6 +871,13 @@ export function studio(action, { history, change, insert, replace, select, curre
                 : { kind: d.transition, duration: Math.min(+d.length, page.duration) }
           }),
       )
+      const transition = $('#modal [name=transition]'),
+        length = $('#modal [name=length]')
+      transition.onchange = () => {
+        length.disabled = transition.value === 'none'
+      }
+      return transition.onchange()
+    }
     case 'notes':
       return modal(
         'Sprechnotizen',
@@ -907,5 +967,7 @@ export function studio(action, { history, change, insert, replace, select, curre
       }
       return
     }
+    default:
+      throw Error('Dieses Werkzeug ist nicht verfügbar. Bitte lade CDESIGN neu.')
   }
 }

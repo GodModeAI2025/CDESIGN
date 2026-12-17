@@ -1,10 +1,26 @@
-# CDESIGN 4.0
+# CDESIGN 4.0.1
 
 **[CDESIGN öffnen](https://godmodeai2025.github.io/CDESIGN/) · [Schnellstart](START-HIER.txt) · [Prüfbericht](TESTS.md)**
 
 Öffne das Startplakat NOVA und wähle **Datei → Formatvarianten**. Die Vorschau zeigt sofort, wie sich das Plakat als Story, quadratischer Beitrag und Folie verändert. Du kannst alle drei Kopien anlegen und im Original weiterarbeiten.
 
 ![Drei Vorschauen von NOVA im Dialog für Formatvarianten](CDESIGN-Formate.png)
+
+## Was sich mit 4.0.1 ändert
+
+| Wenn eine Aktion grau ist | So wird sie verfügbar |
+| --- | --- |
+| Fotowerkzeuge, Freistellen oder Text erkennen | Wähle ein einzelnes, entsperrtes Bild aus. Fülle einen leeren Rahmen zuerst. Für die zusätzliche Motiv- und Texterkennung brauchst du den [lokalen Mac-Dienst](VERSION-3.md). |
+| Format anwenden | Wähle zuerst **Format kopieren**. Wähle dann eine entsperrte Ebene mit einem anderen Format. Formen sind untereinander kompatibel. |
+| Schrift biegen | Einzelstile lassen sich mit der Biegung nicht kombinieren. Wenn du sie erhalten willst, dupliziere das Textfeld. Entferne auf der Kopie über **Textstellen formatieren → Einzelformate entfernen** die Einzelstile. |
+| Logo entfernen oder einfügen | Lade unter **Business → Marken verwalten** ein Logo. Bei mehreren Logos wähle das gewünschte Bild aus. |
+| Erweiterung deinstallieren | Wähle eine selbst installierte Erweiterung aus. Das integrierte Beispiel bleibt verfügbar. |
+| Vorschau, Wiedergabe und Export | Öffne die Seitenübersicht unten auf der Arbeitsfläche. Blende mindestens eine Seite ein. Wähle für ein einzelnes Bild eine sichtbare Seite. Das Projekt kannst du jederzeit speichern. |
+| Aktuellen Stand senden | Warte, bis die Verbindung hergestellt und ein vorheriger Abgleich bestätigt wurde. |
+
+Effekte und Schatten sind auch bei Text mit einzelnen Wortstilen sichtbar. Eigene Wortfarben haben Vorrang vor dem Verlauf. Bei Hohlschrift stellt die Effektfarbe die Kontur ein. Vor dem Übersetzen weist CDESIGN auf betroffene Einzelstile hin. Die Grundformatierung bleibt erhalten.
+
+Die Zeitleiste zeigt geänderte Zeitbereiche sofort. Wenn du in der Vorschau weiterblätterst, startet die Referentenansicht bei der gezeigten Folie. Beim ZIP-Export hängt die Bildqualität vom gewählten Unterformat ab. Für SVG entfällt die Rasterauflösung.
 
 ## 1. Änderungen und Formatierungen erhalten
 

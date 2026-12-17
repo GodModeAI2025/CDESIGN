@@ -1,4 +1,4 @@
-CDESIGN 4.0
+CDESIGN 4.0.1
 Grafikeditor für den Browser
 https://godmodeai2025.github.io/CDESIGN/
 
@@ -13,6 +13,12 @@ Dein erstes Plakat
 4. Öffne „Vorschau“ und kontrolliere das Ergebnis.
 5. Mit „Datei → Projekt speichern“ erhältst du eine bearbeitbare Projektdatei.
 6. Unter „Exportieren“ wählst du ein Bild, SVG, PDF, PowerPoint oder Video.
+
+Wenn eine Schaltfläche grau ist
+• Für „Fotowerkzeuge“ wähle ein entsperrtes Bild aus. Fülle leere Rahmen zuerst.
+• Wähle „Format kopieren“ und dann eine passende Ebene mit anderem Format.
+• Für „Schrift biegen“ müssen Einzelstile zuvor ausdrücklich entfernt werden.
+• In „Team & Kommentare“ wird das Senden nach erfolgreichem Beitritt aktiv.
 
 Neu in CDESIGN 4.0
 • „Datei → Team & Kommentare“ gleicht Änderungen ab. Bei einem Konflikt wählst du den Wert aus.

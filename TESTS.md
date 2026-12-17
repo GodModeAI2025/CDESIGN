@@ -21,6 +21,20 @@ Geprüft am 17. Dezember 2026 unter macOS mit Node.js 24.19.0, npm 11.17.0, Play
 | Entwürfe | Die lokale Variante des Designassistenten und ein OpenTempl-Beispiel wurden in bearbeitbare Projekte übernommen. Der MCP-Test verwendet eine stdio-Verbindung mit dem offiziellen SDK und ruft mit `MCP_RENDER=1` alle neun Werkzeuge einschließlich PNG-Vorschau und PPTX-Export auf. |
 | Film | FFmpeg erzeugte ein Testvideo und eine Sinus-Tonspur. Import, Zuschnitt, Speichern, Öffnen, Animation, Wiedergabe und Export liefen in Chrome. FFmpeg erkannte VP9 und Opus mit einem messbaren Audiosignal. |
 
+## Version 4.0.1
+
+Die geprüfte `index.html` hat 10.732.799 Bytes und die SHA-256-Prüfsumme `38fed82fb482d814015cead6567058e8dcd3983760b0124fbcc8253d85f3a957`.
+
+`npm run test:menus` führt drei Browserprüfungen in isolierten Profilen aus. Sie gehören auch zu `npm run check`.
+
+- [Menüs und Bereiche](tests/menu-sections.mjs) vergleicht alle 15 Befehle unter „Datei“ und neun Werkzeugbereiche mit dem erwarteten Inventar. Jeder Eintrag wird mit Maus bei 1.440 × 940 und per Touch-Emulation bei 390 × 844 Pixeln aufgerufen. Zu den Prüfungen gehören Dateiauswahl, lesbares Projekt, Umbenennen, Wiederöffnen einer Einstellung, PNG-Abmessungen und Lizenzdialog.
+- [Werkzeugbefehle und Zustände](tests/menu-actions.mjs) prüft 34 verschiedene Befehle der Werkzeugleisten auf dem Desktop. Der Test unterscheidet Dialoge, Dateiauswahl, Projektänderungen und Präsentationsfenster. Er kontrolliert zusätzlich deaktivierte Befehle ohne Auswahl oder Verbindung, Logo- und Plugin-Wechsel, Tabellen- und Ankergrenzen, Texteinstellungen, Animationsoptionen, Zeitbereiche, Präsentationsstart und ZIP-Unterformate. Mit einer erzeugten Tonspur prüft er beide Wiedergabe- und Exportbefehle beim Aus- und Einblenden von Seiten sowie die Kennung der exportierten PDF-Datei.
+- [Text und Grafik](tests/menu-text-check.mjs) vergleicht Bildpunkte auf Arbeitsfläche und Vorschau sowie gespeicherte Eigenschaften. Die 14 Fälle umfassen Text mit und ohne Einzelstile, Verlauf, Neon, Kontur, Hohlschrift, Schatten, Biegung, den Tabellenkopf und den Hintergrund des Fortschrittsdiagramms. Bei Biegung mit Einzelstilen werden die Sperre und ihre Erklärung geprüft. Bei 4.0 fielen neun der gezielt ausgewählten Fälle auf.
+- [Tab-Sitzung](tests/sync.mjs) prüft auch manuelles Senden, Erhalt eines Kommentarentwurfs und die Aktualisierung nach Austritt des zweiten Tabs. [Direktverbindung](tests/direct.mjs) kontrolliert den Sendezustand vor und nach dem Beitritt.
+- Im [Verbindungstest](tests/connections.mjs) mit `VISION_TEST=1` wurden die Texterkennung und die Motivtrennung mit dem lokalen Apple-Vision-Dienst ausgeführt. Die Testdatei war ein Bildschirmfoto des Editors. Die Antworten bei der KI-Bearbeitung, Übersetzung und Generierung waren simuliert.
+
+Ein geöffneter Dialog belegt seine Erreichbarkeit. Die Prüfungen decken die genannten Bedienfolgen ab. Das schließt keine vollständige Prüfung aller Geräte und Anbieter ein. Für eine Prüfung der veröffentlichten Variante in isolierten Browserprofilen kann `CDESIGN_URL=https://godmodeai2025.github.io/CDESIGN/ npm run test:menus` aufgerufen werden.
+
 ## Version 4.0
 
 - [v4.test.mjs](tests/v4.test.mjs) erzeugt zu allen 374 Vorlagen je eine Story, ein Quadrat und eine Folie. Alle 1.122 Kopien ließen sich mit korrekten Abmessungen sowie unveränderter Seitenzahl speichern und öffnen. Die Quelldateien blieben gleich. Das ist eine technische Prüfung. Die Anordnung wurde am Beispiel NOVA visuell geprüft.
@@ -50,11 +64,12 @@ Die Browserprüfung deckt konkrete Abläufe in Chrome ab. Sie ersetzt weder eine
 
 ## Prüfung auf GitHub Pages
 
-Für Version 4.0 vergleicht `test:four` bei gesetzter `CDESIGN_URL` die ausgelieferte HTML-Datei vor dem Browserlauf byteweise mit dem lokalen Build.
+Seit Version 4.0 vergleicht `test:four` bei gesetzter `CDESIGN_URL` die ausgelieferte HTML-Datei vor dem Browserlauf byteweise mit dem lokalen Build.
 
 Für den [Stand vor dem neuen Entwurfsdialog](https://github.com/GodModeAI2025/CDESIGN/tree/cdf7a0bf6d401abcef6bcae8c8684f7096dc9f16) lieferte am 17. Dezember 2026 die [öffentliche Adresse](https://godmodeai2025.github.io/CDESIGN/) HTTP 200 und exakt dieselben 10.657.997 Bytes wie der lokale Build. Die SHA-256-Prüfsumme war `a0e496fb97eed8ef2f42d04a8403e8b3e1e142883b924a7aa2282dc861ea9b3d`. Der Browserlauf mit allen in `tests/pro.mjs` geprüften Abläufen bestand auch direkt auf GitHub Pages. Der HTTP-Vergleich verwendet eine eigene Anfrage, da die Datei die Größe des Chrome-Inspektorcaches für eine einzelne Antwort übersteigen kann.
 
 ```sh
+CDESIGN_URL=https://godmodeai2025.github.io/CDESIGN/ npm run test:menus
 CDESIGN_URL=https://godmodeai2025.github.io/CDESIGN/ npm run test:four
 CDESIGN_URL=https://godmodeai2025.github.io/CDESIGN/ npm run test:pro
 CDESIGN_URL=https://godmodeai2025.github.io/CDESIGN/ npm run test:settings

@@ -26,17 +26,14 @@ const number = (name, label, value, min, max) =>
 export async function timeline(ctx) {
   const { doc } = ctx.history
   const media = []
-  let seconds = 0
   const markup = doc.pages
     .map((p, i) => {
-      const start = seconds
-      if (!p.hidden) seconds += p.duration || 4
       const clips = p.elements.filter((e) => ['video', 'audio'].includes(e.type))
       return (
         '<article class="track"><div class="spread"><b>' +
         esc(p.label || 'Seite ' + (i + 1)) +
         '</b><small>' +
-        (p.hidden ? 'Ausgeblendet' : start.toFixed(1) + ' – ' + seconds.toFixed(1) + ' s') +
+        (p.hidden ? 'Ausgeblendet' : '') +
         '</small></div><div class="row"><div id="frame' +
         i +
         '"></div>' +
@@ -86,27 +83,40 @@ export async function timeline(ctx) {
     },
     'wide',
   )
-  doc.pages.forEach((p, i) => {
-    const c = raster(doc, p, Math.min(100 / doc.width, 75 / doc.height))
-    $('#frame' + i).append(c)
-    if (!p.hidden)
-      $('#strip').insertAdjacentHTML(
-        'beforeend',
-        '<button type="button" class="soft" style="padding:0;overflow:hidden;flex:' +
-          (p.duration || 4) +
-          '">' +
-          (i + 1) +
-          '</button>',
-      )
-  })
-  const refresh = () => {
-    let n = 0
-    for (const [i, p] of doc.pages.entries())
-      if (!p.hidden) {
-        const b = $('#strip').children[n++]
-        b.style.flex = +$(`[name=duration${i}]`).value || 0.2
-        b.onclick = () => $('#frame' + i).scrollIntoView({ block: 'center' })
+  const tracks = $$('.track')
+  const durations = doc.pages
+    .map((p, i) => {
+      const c = raster(doc, p, Math.min(100 / doc.width, 75 / doc.height))
+      $('#frame' + i).append(c)
+      if (p.hidden) return
+      const input = tracks[i].querySelector('[name=duration' + i + ']')
+      const label = tracks[i].querySelector('small')
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.className = 'soft'
+      button.style.cssText = 'padding:0;overflow:hidden'
+      button.textContent = i + 1
+      button.setAttribute('aria-label', 'Dauer für Seite ' + (i + 1) + ' bearbeiten')
+      button.onclick = () => {
+        input.scrollIntoView({ block: 'center' })
+        input.focus()
+        input.select()
       }
+      $('#strip').append(button)
+      return { input, label, button }
+    })
+    .filter(Boolean)
+  const refresh = () => {
+    let start = 0
+    for (const { input, label, button } of durations) {
+      const duration = input.validity.valid ? input.valueAsNumber : NaN
+      const end = start + duration
+      label.textContent = Number.isFinite(end)
+        ? start.toFixed(1) + ' – ' + end.toFixed(1) + ' s'
+        : 'Dauer prüfen'
+      button.style.flex = duration || 0.2
+      start = end
+    }
   }
   $('#modal form').oninput = refresh
   refresh()
@@ -171,10 +181,17 @@ export function voice(ctx) {
   )
   const btn = $('[data-act=record]'),
     player = $('#listen'),
-    dlg = $('#modal')
+    dlg = $('#modal'),
+    submit = dlg.querySelector('[type=submit]'),
+    alert = dlg.querySelector('[role=alert]')
+  submit.disabled = true
   const stop = () => {
     clearTimeout(timeout)
-    if (recorder?.state === 'recording') recorder.stop()
+    if (recorder?.state === 'recording') {
+      btn.disabled = true
+      btn.textContent = 'Aufnahme wird verarbeitet …'
+      recorder.stop()
+    }
     stream?.getTracks().forEach((t) => t.stop())
   }
   dlg.addEventListener(
@@ -192,8 +209,11 @@ export function voice(ctx) {
     }
     try {
       btn.disabled = true
+      alert.hidden = true
+      submit.disabled = true
+      player.pause()
       stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-      if (!dlg.open) {
+      if (!dlg.open || !player.isConnected) {
         stop()
         return
       }
@@ -201,16 +221,20 @@ export function voice(ctx) {
       const chunks = []
       recorder.ondataavailable = (ev) => chunks.push(ev.data)
       recorder.onstop = async () => {
-        if (!dlg.open) return
+        if (!dlg.open || !player.isConnected) return
         btn.disabled = true
         try {
           const ctx = new OfflineAudioContext(1, 1, 24000)
-          file = wav(await ctx.decodeAudioData(await new Blob(chunks).arrayBuffer()))
+          const audio = await ctx.decodeAudioData(await new Blob(chunks).arrayBuffer())
+          if (!dlg.open || !player.isConnected) return
+          file = wav(audio)
           URL.revokeObjectURL(player.src)
           player.src = URL.createObjectURL(file)
           player.hidden = false
+          submit.disabled = false
         } catch {
-          btn.textContent = 'Aufnahme fehlgeschlagen'
+          alert.hidden = false
+          alert.textContent = 'Die Aufnahme ließ sich nicht verarbeiten. Bitte erneut aufnehmen.'
         } finally {
           btn.disabled = false
           btn.textContent = 'Erneut aufnehmen'
@@ -218,19 +242,23 @@ export function voice(ctx) {
       }
       recorder.start()
       file = null
+      player.hidden = true
       btn.disabled = false
       btn.textContent = '● Aufnahme stoppen'
       timeout = setTimeout(stop, 300000)
     } catch (e) {
       stop()
+      submit.disabled = !file
       btn.disabled = false
-      btn.textContent = 'Mikrofon nicht verfügbar · erneut versuchen'
+      btn.textContent = 'Erneut versuchen'
+      alert.hidden = false
+      alert.textContent = 'Mikrofon nicht verfügbar. Prüfe die Mikrofonfreigabe in deinem Browser.'
     }
   }
 }
 export function present(ctx) {
   const doc = visibleDoc(ctx.history.doc)
-  let n = Math.max(0, doc.pages.indexOf(ctx.history.page))
+  let n = Math.min(doc.pages.length - 1, Math.max(0, ctx.previewIndex ?? doc.pages.indexOf(ctx.history.page)))
   const screen = window.open('', '_blank', 'popup,width=1080,height=780')
   if (!screen) throw Error('Bitte Pop-ups für die Präsentation zulassen.')
   screen.document.title = doc.name

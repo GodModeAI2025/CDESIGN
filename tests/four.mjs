@@ -58,7 +58,7 @@ try {
   await p.goto(url, { timeout: 45000 })
   await a('body[data-ready]').waitFor()
   await a('#gallery canvas').waitFor()
-  assert.equal(await a('.release').innerText(), '4.0')
+  assert.equal(await a('.release').innerText(), '4.0.1')
   const original = await save()
   await btn('pro:variants')
   await a('#format-2 canvas').waitFor()
