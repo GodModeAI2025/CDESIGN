@@ -1,4 +1,4 @@
-# CDESIGN 3.0
+# <img src="icons/cdesign.svg" width="38" alt=""> CDESIGN 3.0
 
 **[CDESIGN öffnen](https://godmodeai2025.github.io/CDESIGN/) · [Einzeldatei](index.html) · [Schnellstart](START-HIER.txt) · [Architektur](ARCHITEKTUR.md) · [Tests](TESTS.md)**
 
@@ -71,6 +71,12 @@ Klicke auf **Entwurf anzeigen**. Mit **Zurück** änderst du deine Eingaben. Ers
 Über **Andere Vorlagen mit deinem Text** kannst du weitere Layouts mit eigenen Farben und Formaten ausprobieren. Unterstützt dein Browser die [Prompt API](https://developer.chrome.com/docs/ai/prompt-api), kannst du optional Vorschläge für Text und Farbe einschalten. Ein Download startet nur nach deiner Auswahl und kann mehrere GB umfassen.
 
 Der [optionale MCP-Server](MCP.md) verwendet Node.js und die Standardein- und -ausgabe. Der Editor auf GitHub Pages bleibt eine eigenständige HTML-Datei.
+
+## Eigenen Gemini-Schlüssel nutzen
+
+Öffne [KI einrichten](https://godmodeai2025.github.io/CDESIGN/?ki) oder wähle **KI-Studio → KI einrichten**. Füge deinen eigenen Schlüssel aus [Google AI Studio](https://aistudio.google.com/apikey) ein. **Schlüssel verwenden** aktiviert ihn bis zum Neuladen oder Schließen des Tabs. Mit **Auf diesem Gerät verschlüsselt speichern** legst du zusätzlich ein eigenes Passwort fest. Nach einem Neustart entsperrst du den Schlüssel über dasselbe Menü. Das Einrichten löst keinen Auftrag aus.
+
+Der Schlüssel gehört zu einem Google-Cloud-Projekt, über das Kosten entstehen können. Die [Anleitung](VERSION-3.md#eigenen-gemini-schlüssel-einrichten) erklärt Modellauswahl, Übertragung und Löschen. Gib den Schlüssel ausschließlich im dafür vorgesehenen Feld ein. Teile ihn nicht in einem Projekt, einer Beschreibung oder im Chat.
 
 ## Tastatur
 

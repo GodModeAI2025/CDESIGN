@@ -1,3 +1,4 @@
+import { defaultModels, requestGemini } from '../src/gemini.js'
 import { createServer } from 'node:http'
 import { randomBytes } from 'node:crypto'
 import { spawn } from 'node:child_process'
@@ -31,40 +32,19 @@ function vision(mode, data) {
   })
 }
 export async function generate(mode, input, request = fetch, env = process.env) {
-  const models = {
-    text: env.CDESIGN_TEXT_MODEL || 'gemini-4-hydrogen',
-    image: env.CDESIGN_IMAGE_MODEL || 'gemini-nano-banana-3',
-    video: env.CDESIGN_VIDEO_MODEL || 'gemini-omni-1.2-flash',
-  }
-  if (!Object.hasOwn(models, mode) || typeof input !== 'string' || !input.trim() || input.length > 120000)
-    throw Error('Ungültiger Auftrag oder zu viel Text.')
   if (!env.GEMINI_API_KEY) throw Error('GEMINI_API_KEY beim Start des lokalen Dienstes setzen.')
-  const r = await request('https://generativelanguage.googleapis.com/v1beta/interactions', {
-    method: 'POST',
-    redirect: 'error',
-    headers: {
-      'content-type': 'application/json',
-      'x-goog-api-key': env.GEMINI_API_KEY,
-      'Api-Revision': '2026-05-20',
+  return requestGemini({
+    mode,
+    input,
+    request,
+    viaServer: true,
+    key: env.GEMINI_API_KEY,
+    models: {
+      text: env.CDESIGN_TEXT_MODEL || defaultModels.text,
+      image: env.CDESIGN_IMAGE_MODEL || defaultModels.image,
+      video: env.CDESIGN_VIDEO_MODEL || defaultModels.video,
     },
-    body: JSON.stringify({ model: models[mode], input }),
-    signal: AbortSignal.timeout(240000),
   })
-  if (!r.ok) throw Error('Der KI-Dienst meldet HTTP ' + r.status + '. Prüfe Modell, Guthaben und Zugang.')
-  const answer = await r.json()
-  const parts = answer.steps?.filter((s) => s.type === 'model_output').flatMap((s) => s.content || []) || []
-  if (mode === 'text') {
-    const text = parts
-      .filter((p) => p.type === 'text')
-      .map((p) => p.text)
-      .join('')
-    if (!text) throw Error('Keine Textantwort erhalten.')
-    return { text }
-  }
-  const item = parts.find((p) => p.type === mode && p.data)
-  if (!item || !/^(image\/(png|jpeg|webp)|video\/(mp4|webm))$/.test(item.mime_type))
-    throw Error('Kein kompatibles Medium erhalten.')
-  return { mime: item.mime_type, data: item.data }
 }
 export function companion(token, run = generate) {
   return createServer(async (req, res) => {

@@ -25,6 +25,7 @@ flowchart LR
   H <-->|Opt-in| P[Lokaler Begleitdienst]
   P --> Q[Apple Vision]
   P -->|Bestätigter Auftrag| R[Gemini]
+  H -->|Bestätigter Auftrag mit eigenem Schlüssel| R
   N[MCP über stdio] -->|Entwurf oder Projektdatei| E
 ```
 
@@ -59,7 +60,9 @@ Der optionale [Server](scripts/server.mjs) verwendet nur Node.js-Standardmodule.
 - [imports.js](src/imports.js) bündelt PDF.js einschließlich Worker-Code, liest PPTX-Teile mit fflate und verarbeitet SVG als isoliertes Bild. [outputs.js](src/outputs.js) übernimmt die Seitenauswahl, GIF mit gifenc, ZIP und Druck-PDF.
 - [drawing.js](src/drawing.js) verbindet Paper.js mit den Pfad- und Formwerkzeugen sowie qrcode-generator mit dem QR-Dialog. [media3.js](src/media3.js) ergänzt Zeitleiste, Wellenformen, Sprachaufnahme und Präsentation.
 - [sharing.js](src/sharing.js) tauscht Projektstände über BroadcastChannel oder einen direkten WebRTC-Datenkanal aus. Eine logische Uhr und die Teilnehmerkennung legen bei konkurrierenden Ständen eine eindeutige Reihenfolge fest. Es gibt keine automatische Zusammenführung einzelner Änderungen.
-- [ops.js](src/ops.js) prüft Änderungsbefehle für KI, MCP und lokale JSON-Plugins. [intelligence.js](src/intelligence.js) bindet Browsermodelle und den [optionalen Begleitdienst](scripts/companion.mjs) auf Port 4174 an. Die HTML-Datei enthält keine Zugangsdaten. Die Sicherheitsrichtlinie erlaubt dem Editor HTTP-Aufrufe nur an den lokalen Dienst. Der eigentliche Node-Webserver auf Port 4173 bleibt unverändert.
+- [ops.js](src/ops.js) prüft Änderungsbefehle für KI, MCP und lokale JSON-Plugins. [intelligence.js](src/intelligence.js) bindet Browsermodelle und den [optionalen Begleitdienst](scripts/companion.mjs) auf Port 4174 an. Die HTML-Datei enthält keine Zugangsdaten. Für Datenanfragen erlaubt die Sicherheitsrichtlinie neben dem lokalen Dienst die konkrete Gemini-Adresse `https://generativelanguage.googleapis.com/v1beta/interactions`. Der eigentliche Node-Webserver auf Port 4173 bleibt unverändert.
+- [ai-settings.js](src/ai-settings.js) hält den persönlichen Schlüssel und die Modellnamen im laufenden Tab. Optional wird eine mit AES-GCM verschlüsselte Kopie unter `cdesign.gemini.v1` in localStorage abgelegt. Das Passwort wird per PBKDF2 mit SHA-256, 600.000 Durchläufen und zufälligem Salt verarbeitet. Das Passwort bleibt außerhalb des App-Speichers. [gemini.js](src/gemini.js) verwendet den Schlüssel als HTTP-Header. Der Browser sendet keine Cookies und folgt keinen Weiterleitungen.
+- Das App-Symbol [cdesign.svg](icons/cdesign.svg), die PNG-Variante und das Touch-Symbol werden beim Build in die HTML-Datei eingebettet.
 - [VERSION-3.md](VERSION-3.md) beschreibt Aktivierung, Datenübertragung und technische Grenzen.
 
 ### Daten und Verarbeitung

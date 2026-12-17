@@ -47,11 +47,23 @@ Arbeitskopien sind an Herkunft und Browserprofil gebunden. Eine lokal geöffnete
 
 Für diese Schritte brauchst du nichts zu installieren.
 
+## Eigenen Gemini-Schlüssel einrichten
+
+1. Öffne [KI einrichten](https://godmodeai2025.github.io/CDESIGN/?ki) oder wähle **KI-Studio → KI einrichten**.
+2. Öffne [Google AI Studio](https://aistudio.google.com/apikey) mit dem gewünschten Google-Konto. Prüfe dort das Projekt und die Abrechnung. Kopiere den gewünschten Schlüssel und füge ihn in **Gemini-API-Schlüssel** ein.
+3. Über **Modelle anpassen** kannst du bei Bedarf die Modellnamen für Text und Grafik, Bilder sowie Videos vorgeben. Leere Felder verwenden die angezeigten Standardwerte.
+4. Wähle **Schlüssel verwenden** für den aktuellen Tab. Für spätere Besuche setze **Auf diesem Gerät verschlüsselt speichern** und vergib ein eigenes Passwort mit mindestens zwölf Zeichen. Klicke auf **Speichern**. Nach dem Neuladen öffnest du **KI einrichten** zum Entsperren.
+5. Unter **Design entwerfen** kannst du einen Text- und Farbvorschlag von Gemini anfordern. **Design bearbeiten**, **Design übersetzen** und **Bild, Grafik oder Video** bieten **Gemini · eigener API-Schlüssel** an. Prüfe die Beschreibung der Daten, setze das Häkchen für Google und bestätige den Auftrag. Eine Übersetzung kann mehrere Anfragen enthalten.
+
+**Kosten und Daten.** Für die Verwendung wird der eigene Schlüssel direkt an Google gesendet. Das [zugehörige Google-Cloud-Projekt](https://ai.google.dev/gemini-api/docs/api-key#google-cloud-projects) bestimmt Zugang und Abrechnung. CDESIGN prüft den Zugang erst beim Auftrag. Je nach Funktion werden deine Eingaben, Texte, Notizen oder Layoutangaben übertragen. CDESIGN setzt bei der [Interactions API](https://ai.google.dev/gemini-api/docs/interactions) `store` auf `false`. Für die weitere Verarbeitung gelten Googles Bedingungen.
+
+**Aufbewahren und entfernen.** Verwende die direkte Eingabe nur auf einem vertrauenswürdigen Gerät. Während der Verwendung liegt der Schlüssel im Arbeitsspeicher der Seite. Das Passwort schützt die gespeicherte Kopie. Wähle **Jetzt sperren** oder **Schlüssel entfernen** unter **KI einrichten**. Bei einem vergessenen Passwort entferne den Eintrag und gib den API-Schlüssel erneut ein. Die Entfernung aus CDESIGN lässt den Schlüssel bei Google gültig. Einen kompromittierten Schlüssel musst du bei Google sperren. Beachte [Googles Sicherheitshinweise](https://ai.google.dev/gemini-api/docs/api-key#security). Für zentral verwaltete Schlüssel steht der lokale Begleitdienst zur Verfügung.
+
 ## Optionale KI und Bildanalyse
 
 **KI-Studio → Design bearbeiten** nimmt Anweisungen zu bestehenden Ebenen entgegen. **Design übersetzen** verarbeitet ungesperrte Textfelder, Datenbeschriftungen, Seitennamen und Notizen. Beide Funktionen können ein unterstütztes Browsermodell verwenden. Verfügbarkeit, unterstützte Sprachen und etwaige Modelldownloads hängen vom Browser ab.
 
-Für die folgenden Funktionen gibt es einen optionalen [lokalen Begleitdienst](scripts/companion.mjs). Öffne ein Terminal im heruntergeladenen Projektordner und starte ihn mit Node.js.
+Für Apple Vision und als alternativen Zugang zu Gemini gibt es einen optionalen [lokalen Begleitdienst](scripts/companion.mjs). Öffne ein Terminal im heruntergeladenen Projektordner und starte ihn mit Node.js.
 
 ```sh
 npm run companion
@@ -60,7 +72,7 @@ npm run companion
 Der Dienst lauscht auf dem eigenen Gerät an `127.0.0.1:4174`. Trage den zufälligen Verbindungscode aus dem Terminal im jeweiligen Dialog ein. Manche Browser benötigen zusätzlich eine Erlaubnis für den lokalen Netzwerkzugriff. Alternativ die lokale App über `npm start` auf Port 4173 verwenden. Mit Strg+C endet der Dienst.
 
 - **Motiv und Text trennen** verwendet [Apple Vision](scripts/vision.swift) mit Swift auf dem Mac. Für die Motivmaske ist macOS 14 oder neuer erforderlich. Wähle die Bildebene und dann Freistellen, Aufteilen oder Texterkennung. Die Teilung erzeugt komplementäre Bildmasken. Verdeckte Bereiche werden nicht nachgezeichnet. Die Texterkennung legt zusätzliche Textfelder über das Original. Prüfe deren Position besonders nach einem Zuschnitt.
-- Für externe KI-Aufträge muss `GEMINI_API_KEY` in der Umgebung des lokalen Prozesses gesetzt sein. Der Schlüssel gehört weder in die HTML-Datei noch in ein Projekt oder das Repository. Erst die bestätigte Aktion überträgt die angegebenen Daten an Google. Für Bearbeitung werden Text und Layout, für Übersetzung Textabschnitte und für Generierung die Beschreibung gesendet. Es können Gebühren anfallen.
+- Bei **Gemini · lokaler Begleitdienst** muss `GEMINI_API_KEY` in der Umgebung des lokalen Prozesses gesetzt sein. Der Schlüssel gehört weder in die HTML-Datei noch in ein Projekt oder das Repository. Erst die bestätigte Aktion überträgt die angegebenen Daten an Google. Für Bearbeitung werden Text und Layout, für Übersetzung Textabschnitte und für Generierung die Beschreibung gesendet. Es können Gebühren anfallen.
 - **Bild, Grafik oder Video** nutzt die Gemini-Schnittstelle für [Bildgenerierung](https://ai.google.dev/gemini-api/docs/image-generation), [Text und Pfade](https://ai.google.dev/gemini-api/docs/text-generation) oder [Video](https://ai.google.dev/gemini-api/docs/omni). Modellnamen lassen sich über `CDESIGN_TEXT_MODEL`, `CDESIGN_IMAGE_MODEL` und `CDESIGN_VIDEO_MODEL` konfigurieren. Ein generiertes Bild oder Video wird als Medienebene eingefügt, eine Grafik als bearbeitbarer Pfad. Modellzugang, Inhaltsprüfung und Antwortzeiten hängen vom Anbieter ab.
 
 ## Erweiterungen

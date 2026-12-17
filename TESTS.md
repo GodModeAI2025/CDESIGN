@@ -23,6 +23,7 @@ Geprüft am 17. Dezember 2026 unter macOS mit Node.js 24.19.0, npm 11.17.0, Play
 
 ## Version 3.0
 
+- [ai-settings.mjs](tests/ai-settings.mjs) prüft die Symbole, die Verwendung eines zufälligen Testschlüssels im Tab, die verschlüsselte Sicherung, Neuladen, falsches Passwort, Entsperren und Entfernen. Playwright fängt die Google-Aufrufe ab und simuliert Antworten für Entwurf, Bearbeitung, Übersetzung und Vektorgrafik. Der Test prüft die Bestätigung vor der Übertragung und die Abwesenheit des Testschlüssels und Passworts in der exportierten Projektdatei.
 - [studio.mjs](tests/studio.mjs) öffnet den Direktlink zum Entwurf. Die Vorschau der blauen Story „Nacht der Museen“ lässt sich verlassen und mit den gleichen Einstellungen erneut aufrufen. Nach der Übernahme wurden Format, Farbe, Titel und Unterzeile in der Projektdatei geprüft. In Chrome wurde die Bedienung zusätzlich bei 320, 390 und 1440 Pixeln Fensterbreite geprüft.
 - [pro.mjs](tests/pro.mjs) erzeugt und importiert PDF, PPTX und SVG. Für NOVA wurden sieben PDF-Textfelder und fünf PowerPoint-Textfelder erkannt. Der Test prüft ebenfalls Seitenverwaltung, ZIP-Inhalt, TrimBox und BleedBox, QR-Code-Ebene, Bézierpfad, Formvereinigung, Textformatierung, Suchen und Ersetzen, eigene Schrift, Tabellenzellen, fünf neue Diagrammoptionen und Projektwiederherstellung.
 - Weitere Browserprüfungen decken ein Plugin, Kommentare zwischen zwei Tabs, Zeitleiste, GIF-Kennung, zweites Präsentationsfenster, Medienbibliothek und Bildvergrößerung ab. Der QR-Code wurde als Bildebene geprüft. Eine Abnahme mit einem physischen Scanner steht aus.
@@ -38,10 +39,11 @@ Die Browserprüfung deckt konkrete Abläufe in Chrome ab. Sie ersetzt weder eine
 
 ## Prüfung auf GitHub Pages
 
-Am 17. Dezember 2026 lieferte die [öffentliche Adresse](https://godmodeai2025.github.io/CDESIGN/) HTTP 200 und exakt dieselben 10.657.997 Bytes wie der lokale Build. Die SHA-256-Prüfsumme war `a0e496fb97eed8ef2f42d04a8403e8b3e1e142883b924a7aa2282dc861ea9b3d`. Der Browserlauf mit allen in `tests/pro.mjs` geprüften Abläufen bestand auch direkt auf GitHub Pages. Der HTTP-Vergleich verwendet eine eigene Anfrage, da die Datei die Größe des Chrome-Inspektorcaches für eine einzelne Antwort übersteigen kann.
+Für den [Stand vor dem neuen Entwurfsdialog](https://github.com/GodModeAI2025/CDESIGN/tree/cdf7a0bf6d401abcef6bcae8c8684f7096dc9f16) lieferte am 17. Dezember 2026 die [öffentliche Adresse](https://godmodeai2025.github.io/CDESIGN/) HTTP 200 und exakt dieselben 10.657.997 Bytes wie der lokale Build. Die SHA-256-Prüfsumme war `a0e496fb97eed8ef2f42d04a8403e8b3e1e142883b924a7aa2282dc861ea9b3d`. Der Browserlauf mit allen in `tests/pro.mjs` geprüften Abläufen bestand auch direkt auf GitHub Pages. Der HTTP-Vergleich verwendet eine eigene Anfrage, da die Datei die Größe des Chrome-Inspektorcaches für eine einzelne Antwort übersteigen kann.
 
 ```sh
 CDESIGN_URL=https://godmodeai2025.github.io/CDESIGN/ npm run test:pro
+CDESIGN_URL=https://godmodeai2025.github.io/CDESIGN/ npm run test:settings
 ```
 
 ## Nachprüfen

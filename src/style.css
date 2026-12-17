@@ -929,8 +929,9 @@ dialog.preview {
   .logo {
     font-size: 18px;
   }
-  .logo svg {
+  .logo img {
     width: 30px;
+    height: 30px;
   }
   #magnify {
     display: none;
@@ -1117,6 +1118,21 @@ dialog textarea {
 .draft-form .row {
   gap: 12px;
 }
+@media (max-width: 440px) {
+  .ai-settings {
+    padding: 16px;
+  }
+  .ai-settings footer button {
+    padding-inline: 8px;
+  }
+}
+.ai-settings details > div {
+  padding-top: 12px;
+}
+.ai-settings a {
+  color: var(--accent);
+}
+.ai-settings summary,
 .draft-form summary {
   cursor: pointer;
   font-weight: 650;

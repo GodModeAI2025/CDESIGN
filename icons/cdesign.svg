@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128">
+  <title>CDESIGN</title>
+  <defs>
+    <linearGradient id="tile" gradientUnits="userSpaceOnUse" x1="18" y1="0" x2="108" y2="124">
+      <stop offset="0.00" stop-color="#352065"/>
+      <stop offset="0.50" stop-color="#181435"/>
+      <stop offset="1.00" stop-color="#0d0e25"/>
+    </linearGradient>
+    <linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="29" y1="80" x2="85" y2="11">
+      <stop offset="0.00" stop-color="#6021df"/>
+      <stop offset="0.33" stop-color="#7b45ff"/>
+      <stop offset="0.67" stop-color="#9674ff"/>
+      <stop offset="1.00" stop-color="#90dbff"/>
+    </linearGradient>
+    <linearGradient id="dawn" gradientUnits="userSpaceOnUse" x1="29" y1="90" x2="98" y2="81">
+      <stop offset="0.00" stop-color="#cd42fd"/>
+      <stop offset="0.33" stop-color="#fc60bc"/>
+      <stop offset="0.67" stop-color="#ff8291"/>
+      <stop offset="1.00" stop-color="#ffdda3"/>
+    </linearGradient>
+    <linearGradient id="fold" gradientUnits="userSpaceOnUse" x1="48" y1="45" x2="19" y2="89">
+      <stop offset="0.00" stop-color="#9834d8"/>
+      <stop offset="0.50" stop-color="#ff5eab"/>
+      <stop offset="1.00" stop-color="#ff8065"/>
+    </linearGradient>
+    <linearGradient id="star" gradientUnits="userSpaceOnUse" x1="82" y1="74" x2="99" y2="47">
+      <stop offset="0.00" stop-color="#fffdf5"/>
+      <stop offset="1.00" stop-color="#fff5ef"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="29" fill="url(#tile)"/>
+  <path fill="url(#dawn)" d="M92.36 30.36A46 46 0 1 0 92.36 97.64Q95 95 92.36 92.36L80.7 80.7Q78 78 75 80.4A22 22 0 1 1 75 47.6Q78 50 80.7 47.3L92.36 35.64Q95 33 92.36 30.36Z"/>
+  <path fill="url(#fold)" d="M16.23 74.58A46 46 0 0 0 68 109.46C43 106 29 86 39.9 57.76L41 49 23 54Z"/>
+  <path fill="url(#sky)" d="M22.39 89A46 46 0 0 1 92.36 30.36Q95 33 92.36 35.64L80.7 47.3Q78 50 75 47.6A22 22 0 0 0 43.2 51.07L29 65.27C21 73.27 19.5 81 22.39 89Z"/>
+  <path fill="url(#star)" transform="translate(89 64) scale(1 .9) translate(-86 -64)" d="M84.6 47Q86 42 87.4 47C90.4 57 93 59.6 103 62.6Q108 64 103 65.4C93 68.4 90.4 71 87.4 81Q86 86 84.6 81C81.6 71 79 68.4 69 65.4Q64 64 69 62.6C79 59.6 81.6 57 84.6 47Z"/>
+</svg>

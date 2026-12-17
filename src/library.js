@@ -175,6 +175,7 @@ export function toolPanel(key = tool) {
     assist: () =>
       button('studio:ai', 'Sparkles', 'Design entwerfen', 'primary', true) +
       '<p>Gib einen Titel ein oder probiere ein Beispiel aus. Dafür brauchst du nichts zu installieren.</p>' +
+      more('aiSettings', 'KI einrichten', 'SlidersHorizontal') +
       more('editAI', 'Design bearbeiten', 'WandSparkles') +
       more('translate', 'Design übersetzen', 'Type') +
       more('generate', 'Bild, Grafik oder Video', 'Sparkles') +

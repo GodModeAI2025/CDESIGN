@@ -14,6 +14,12 @@ Dein erstes Plakat
 5. Mit „Datei → Projekt speichern“ erhältst du eine bearbeitbare Projektdatei.
 6. Unter „Exportieren“ wählst du ein Bild, SVG, PDF, PowerPoint oder Video.
 
+Optionaler Gemini-Zugang
+1. Wähle „KI-Studio → KI einrichten“ oder öffne https://godmodeai2025.github.io/CDESIGN/?ki
+2. Füge deinen eigenen Schlüssel aus Google AI Studio ein.
+3. Wähle „Schlüssel verwenden“ oder speichere ihn verschlüsselt mit einem eigenen Passwort.
+4. Bestätige jeden Auftrag an Google einzeln. Für dein Google-Cloud-Projekt können Kosten anfallen.
+
 Weitere Werkzeuge
 • Klicke mit gedrückter Umschalttaste auf mehrere Ebenen und gruppiere sie.
 • „Business“ enthält Tabellen, Diagramme, Marken, Serien aus CSV und Versionen.

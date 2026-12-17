@@ -1,3 +1,5 @@
+import { directGemini, hasGemini } from './ai-settings.js'
+import { parseGeminiJSON } from './gemini.js'
 import { visibleDoc } from './model.js'
 import { $, esc, button, field, options, modal, submitRow, toast } from './ui.js'
 import { parseProject, serialize, projectLimit } from './model.js'
@@ -459,17 +461,52 @@ async function assistant(replace, state = {}) {
         ),
       ) +
       (aiOption ? check(aiOption, 'ai', !!state.ai) : '') +
+      (hasGemini()
+        ? check(
+            'Text und Farbe von Gemini vorschlagen lassen. Sendet deine Eingaben an Google und kann Kosten verursachen.',
+            'gemini',
+            false,
+          )
+        : '') +
       '<details id="draft-options" hidden><summary>Andere Vorlagen mit deinem Text</summary><div id="matches" class="stack"></div></details>' +
       '<p role="status" id="draft-status" hidden></p>' +
       submitRow('Entwurf anzeigen'),
     async (data) => {
       const prompt = message()
       if (!data.prompt.trim()) throw Error('Gib bitte einen Titel ein oder wähle „Beispiel einsetzen“.')
-      if (!data.ai && data.prompt.trim().length > 110)
+      if (!data.ai && !data.gemini && data.prompt.trim().length > 110)
         throw Error('Kürze den Titel bitte auf 110 Zeichen. Für weitere Angaben gibt es die Unterzeile.')
       if (prompt.length > 500) throw Error('Kürze deinen Text bitte auf 500 Zeichen.')
       let style = {}
-      if (data.ai) {
+      if (data.gemini) {
+        const status = $('#draft-status')
+        status.hidden = false
+        status.textContent = 'Gemini erstellt deinen Vorschlag …'
+        try {
+          const result = await directGemini(
+            data.gemini,
+            'text',
+            'Erstelle einen kurzen deutschen Plakattitel, eine Unterzeile und eine Akzentfarbe in Hex. Antworte nur als JSON {"title":"…","subtitle":"…","color":"#rrggbb"}. Vorgabe: ' +
+              prompt,
+          )
+          try {
+            const answer = parseGeminiJSON(result.text)
+            if (
+              typeof answer.title !== 'string' ||
+              typeof answer.subtitle !== 'string' ||
+              typeof answer.color !== 'string'
+            )
+              throw Error()
+            style = { title: answer.title, subtitle: answer.subtitle, color: answer.color }
+          } catch {
+            throw Error(
+              'Gemini hat keinen passenden Entwurf geliefert. Versuche es mit einem kürzeren Titel oder ohne Gemini.',
+            )
+          }
+        } finally {
+          status.hidden = true
+        }
+      } else if (data.ai) {
         const status = $('#draft-status')
         status.hidden = false
         status.textContent = 'Die KI im Browser bereitet deinen Entwurf vor …'
@@ -532,12 +569,22 @@ async function assistant(replace, state = {}) {
       matches.appendChild(b)
     }
   }
+  const { ai, gemini } = form.elements
+  if (ai && gemini) {
+    ai.onchange = () => {
+      if (ai.checked) gemini.checked = false
+    }
+    gemini.onchange = () => {
+      if (gemini.checked) ai.checked = false
+    }
+  }
   $('#draft-example').onclick = () => {
     prompt.value = 'Nacht der Museen'
     subtitle.value = 'Berlin · 18. Mai · 19 Uhr'
     format.value = 'story'
     accent.value = '#2864fa'
-    if (form.elements.ai) form.elements.ai.checked = false
+    if (ai) ai.checked = false
+    if (gemini) gemini.checked = false
     form.querySelector('[role=alert]').hidden = true
     suggestions()
     form.querySelector('button[type=submit]').focus()

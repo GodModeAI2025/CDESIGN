@@ -5,6 +5,8 @@ import { decode, prepareImages } from './render.js'
 import { parseProject, serialize, projectLimit } from './model.js'
 import { readMedia } from './studio.js'
 import { applyOperations } from './ops.js'
+import { parseGeminiJSON as parse } from './gemini.js'
+import { directGemini, hasGemini } from './ai-settings.js'
 
 const bridge = field(
   'Verbindungscode aus dem Terminal',
@@ -12,7 +14,45 @@ const bridge = field(
 )
 const consent =
   '<label class="check"><input name="send" type="checkbox">An Google Gemini senden. Der Dienst kann Kosten verursachen.</label>'
-async function ask({ code, send }, mode, input) {
+function provider(label, details, local = true) {
+  const values = {
+    ...(local ? { local: 'Browser · lokal' } : {}),
+    direct: 'Gemini · eigener API-Schlüssel',
+    remote: 'Gemini · lokaler Begleitdienst',
+  }
+  const initial = hasGemini() ? 'direct' : local ? 'local' : 'remote'
+  return (
+    field(label, '<select name="provider">' + options(values, initial) + '</select>') +
+    '<div id="gemini-fields" class="stack"><p>' +
+    details +
+    '</p>' +
+    '<p id="direct-note">Öffne im KI-Studio „KI einrichten“, um deinen eigenen Gemini-Schlüssel einzugeben oder zu entsperren.</p>' +
+    '<div id="via-service">' +
+    bridge +
+    '</div>' +
+    consent +
+    '</div>'
+  )
+}
+function configureProvider() {
+  const form = $('#modal form')
+  const { provider, send, code } = form.elements
+  const update = () => {
+    const remote = provider.value === 'remote'
+    const missing = provider.value === 'direct' && !hasGemini()
+    $('#gemini-fields').hidden = provider.value === 'local'
+    $('#direct-note').hidden = !missing
+    $('#via-service').hidden = !remote
+    code.disabled = !remote
+    send.checked = false
+    send.disabled = missing || provider.value === 'local'
+    form.querySelector('[role=alert]').hidden = true
+  }
+  provider.onchange = update
+  update()
+}
+async function ask({ code, send, provider }, mode, input) {
+  if (provider === 'direct') return directGemini(send, mode, input)
   if (!code.trim()) throw Error('Im Projektordner npm run companion starten und Verbindungscode einfügen.')
   if (!['ocr', 'mask'].includes(mode) && !send)
     throw Error('Bitte die Übertragung bestätigen oder lokal arbeiten.')
@@ -216,14 +256,6 @@ export function vision(ctx) {
     },
   )
 }
-function parse(text) {
-  return JSON.parse(
-    text
-      .trim()
-      .replace(/^\x60{3}(?:json)?\s*/, '')
-      .replace(/\s*\x60{3}$/, ''),
-  )
-}
 async function apply(ctx, doc) {
   const json = serialize(doc)
   if (new Blob([json]).size > projectLimit) throw Error('Projekt zu groß.')
@@ -259,12 +291,7 @@ export function translate(ctx) {
       field('Von', '<input name="from" required value="de">') +
       field('Nach', '<input name="to" required value="en">') +
       '</div>' +
-      field(
-        'Übersetzungsdienst',
-        '<select name="provider"><option value="local">Browser · lokal</option><option value="remote">Gemini · Texte übertragen</option></select>',
-      ) +
-      bridge +
-      consent +
+      provider('Übersetzungsdienst', 'Für die Übersetzung werden Texte und Notizen an Google gesendet.') +
       submitRow('Übersetzen'),
     async (data) => {
       const next = structuredClone(ctx.history.doc),
@@ -315,6 +342,7 @@ export function translate(ctx) {
       }
     },
   )
+  configureProvider()
 }
 export function editAI(ctx) {
   modal(
@@ -323,12 +351,7 @@ export function editAI(ctx) {
       'Änderung',
       '<textarea required name="prompt" placeholder="Färbe die Überschriften violett und vergrößere sie um 10 %."></textarea>',
     ) +
-      field(
-        'Modell',
-        '<select name="provider"><option value="local">Browser · lokal</option><option value="remote">Gemini · Texte und Layout übertragen</option></select>',
-      ) +
-      bridge +
-      consent +
+      provider('Modell', 'Für die Bearbeitung werden Texte und Layout an Google gesendet.') +
       submitRow('Änderungen anwenden'),
     async (data) => {
       const doc = ctx.history.doc
@@ -355,7 +378,9 @@ export function editAI(ctx) {
       let response
       if (data.provider === 'local') {
         if (!window.LanguageModel)
-          throw Error('Kein lokales Sprachmodell verfügbar. Optionalen KI-Dienst wählen.')
+          throw Error(
+            'Dein Browser bietet diese Funktion nicht an. Wähle im Feld „Modell“ Gemini oder richte es im KI-Studio ein.',
+          )
         const m = await window.LanguageModel.create()
         try {
           response = await m.prompt(prompt)
@@ -366,6 +391,7 @@ export function editAI(ctx) {
       await apply(ctx, applyOperations(doc, parse(response)))
     },
   )
+  configureProvider()
 }
 export function generate(ctx) {
   modal(
@@ -377,9 +403,11 @@ export function generate(ctx) {
         '</select>',
     ) +
       field('Beschreibung', '<textarea required maxlength="2500" name="prompt"></textarea>') +
-      '<p>Nur deine Beschreibung wird über den lokalen Dienst mit GEMINI_API_KEY übertragen. Die Erstellung kann einige Minuten dauern.</p>' +
-      bridge +
-      consent +
+      provider(
+        'Zugang',
+        'Deine Beschreibung wird an Google gesendet. Die Erstellung kann einige Minuten dauern.',
+        false,
+      ) +
       submitRow('Erstellen'),
     async (data) => {
       if (data.mode === 'graphic') {
@@ -412,4 +440,5 @@ export function generate(ctx) {
       }
     },
   )
+  configureProvider()
 }

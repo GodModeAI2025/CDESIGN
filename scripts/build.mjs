@@ -50,6 +50,9 @@ const {
   outputFiles: [css],
 } = await build({ ...shared, entryPoints: ['src/style.css'] })
 const html = load('src/index.html')
+  .replaceAll('{{APP_ICON}}', read('icons/cdesign.svg').toString('base64'))
+  .replace('{{SMALL_ICON}}', read('icons/cdesign-32.png').toString('base64'))
+  .replace('{{TOUCH_ICON}}', read('apple-touch-icon.png').toString('base64'))
   .replace('/*FONTS*/', () => faces.join('\n'))
   .replace('/*CSS*/', () => css.text)
   .replace('/*APP*/', () => js.text.replace(/<\/script/gi, '<\\/script'))
