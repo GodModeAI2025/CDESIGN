@@ -33,7 +33,8 @@ const pages = {
       'Google Fonts',
       'Fontsource',
       '52',
-      'fonts.gstatic.com',
+      'DM Sans und DM Serif Display direkt von GitHub Pages',
+      'keine Verbindung zu Google Fonts',
     ],
   },
 }

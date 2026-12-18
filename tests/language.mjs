@@ -191,6 +191,9 @@ async function exercise(width, height) {
       await click('#legal-links a[href="#' + key + '"]')
       assert.equal(await article.locator('h1').innerText(), en)
       assert.ok((await article.innerText()).includes(term))
+      if (key === 'datenschutz') {
+        assert.match(await article.innerText(), /DM Sans and DM Serif Display fonts directly from GitHub Pages/)
+      }
       assert.ok(await article.evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
       await switchTo('de', '#legal-dialog')
       assert.equal(await article.locator('h1').innerText(), de)

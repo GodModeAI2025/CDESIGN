@@ -33,7 +33,7 @@ Geprüft am 18. Dezember 2026 unter macOS mit Node.js 24.19.0, npm 11.17.0, Play
 
 ## Version 5.0
 
-Der zweisprachige Build enthält 10.920.466 Bytes. Die SHA-256-Prüfsumme der eigenständigen HTML-Datei lautet `ed7edda6a0e8245b21cd199505fa6daa51712125a9810e2bbb3acf39a5bf00ca`.
+Der zweisprachige Build mit dem aktualisierten Hinweis zum zentralen Impressum enthält 10.920.124 Bytes. Die SHA-256-Prüfsumme der eigenständigen HTML-Datei lautet `bc871d2cb694fc4101288eae63de11c6204f8b27744a9256ab18ed39090e3a1e`.
 
 | Prüfung | Umfang und Prüfkriterium |
 | --- | --- |
