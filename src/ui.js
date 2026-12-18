@@ -1,3 +1,4 @@
+import { languageButtons, sourceLabel } from './i18n.js'
 import {
   createElement,
   Menu,
@@ -235,7 +236,7 @@ export function setProjectColors(colors = []) {
     field.querySelector('.brand-tones')?.remove()
     field.insertAdjacentHTML(
       'beforeend',
-      brandTones(input.dataset.prop, input.value, input.getAttribute('aria-label')),
+      brandTones(input.dataset.prop, input.value, sourceLabel(input, 'aria-label')),
     )
   }
 }
@@ -286,7 +287,7 @@ export function toast(message) {
 export function modal(title, content, submit, cls = '') {
   const dlg = $('#modal')
   dlg.className = cls
-  dlg.innerHTML = `<div class="modal-head"><h2 id="modal-heading">${esc(title)}</h2>${button('close', 'X', 'Schließen')}</div><form class="stack">${content}<p role="alert" hidden class="danger"></p></form>`
+  dlg.innerHTML = `<div class="modal-head"><h2 id="modal-heading">${esc(title)}</h2>${languageButtons()}${button('close', 'X', 'Schließen')}</div><form class="stack">${content}<p role="alert" hidden class="danger"></p></form>`
   addBrandTones(dlg)
   dlg.querySelector('form').onsubmit = async (ev) => {
     ev.preventDefault()

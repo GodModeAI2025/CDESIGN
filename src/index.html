@@ -7,6 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src data: blob:; connect-src http://127.0.0.1:4174 https://generativelanguage.googleapis.com/v1beta/interactions blob: data:; worker-src blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>CDESIGN · Grafikeditor</title>
+<meta name="description" content="Nicht kommerzieller Grafikeditor. Gestalte lokal in deinem Browser, ohne Konto und ohne KI. Zusammenarbeit und KI-Dienste sind optional.">
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,{{SMALL_ICON}}">
 <link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml;base64,{{APP_ICON}}">
 <link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,{{TOUCH_ICON}}">
@@ -61,12 +62,20 @@
   </section>
   <aside id="inspector" aria-label="Eigenschaften"></aside>
 </main>
+<footer id="legal-links">
+  <span class="noncommercial">Nicht kommerzielles Projekt</span>
+  <a href="#impressum">Impressum</a>
+  <a href="#datenschutz">Datenschutz</a>
+  <a href="#ki-hinweise">KI-Hinweise</a>
+  <a href="#lizenzen">Lizenzen</a>
+  <span data-languages></span>
+</footer>
 <input type="file" id="media-input" hidden accept="audio/*,video/*">
 <input type="file" id="image-input" hidden accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif">
 <input type="file" id="project-input" hidden accept="application/json,.json,.cdesign,.pdf,.pptx,.svg,image/*,audio/*,video/*">
 <dialog aria-labelledby="modal-heading" id="modal"></dialog>
 <div id="toast" role="status" hidden></div>
-<noscript>Bitte aktiviere JavaScript, um den Editor zu öffnen.</noscript>
-<!--LICENSES-->
+<noscript><p>Für den Editor benötigst du JavaScript. Die rechtlichen Hinweise kannst du auch ohne JavaScript lesen.</p></noscript>
+<!--LEGAL-->
 <script>/*APP*/</script>
 </body></html>

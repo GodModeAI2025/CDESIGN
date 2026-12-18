@@ -1,3 +1,4 @@
+@import './legal.css';
 @import './team.css';
 @import './images5.css';
 @import './commands.css';
@@ -282,7 +283,7 @@ header [data-act='file'] {
 }
 main {
   display: flex;
-  height: calc(100dvh - var(--bar));
+  height: calc(100dvh - var(--bar) - var(--legal-bar) - env(safe-area-inset-bottom));
   position: relative;
 }
 nav,
@@ -1019,7 +1020,7 @@ dialog.preview {
     flex-direction: row;
     width: 100%;
     gap: 1px;
-    padding: 4px 5px calc(5px + env(safe-area-inset-bottom));
+    padding: 4px 5px 5px;
     border-top: 1px solid var(--line);
     overflow-x: auto;
     flex: none;
@@ -1039,7 +1040,7 @@ dialog.preview {
     position: absolute;
     left: 0;
     top: 0;
-    bottom: calc(64px + env(safe-area-inset-bottom));
+    bottom: 64px;
     box-shadow: 6px 0 30px #20164216;
     z-index: 4;
     display: none;
@@ -1048,7 +1049,7 @@ dialog.preview {
     display: flex;
   }
   #inspector {
-    bottom: calc(64px + env(safe-area-inset-bottom));
+    bottom: 64px;
   }
   #surface {
     padding: 89px 22px 30px;

@@ -1,14 +1,13 @@
+import { projects, projectCredits } from './credits.mjs'
 import { build } from 'esbuild'
 import { readFileSync as read, writeFileSync, existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const load = (path) => read(path, 'utf8')
 const { dependencies } = JSON.parse(load('package.json'))
-const licenses = [
-  'OpenTempl · 015064f1005e63563f73ebe0dfbeb84d90439bcc\n' + load('src/opentempl/LICENSE'),
-  'CDESIGN\n' + load('LICENSE'),
-  'Canvix · f9ea9caf96d91226b4049f6e168d8aaa1ef2d0fa\n' + load('src/canvix/LICENSE'),
-]
+const licenses = projects.filter((p) => p.file).map((p) =>
+  p.name + (p.rev ? ' · ' + p.rev : '') + '\n' + load(p.file),
+)
 const faces = [],
   fonts = []
 for (const [id, version] of Object.entries(dependencies).sort()) {
@@ -42,7 +41,7 @@ const {
 } = await build({
   ...shared,
   logOverride: { 'empty-import-meta': 'silent' },
-  entryPoints: ['src/app.js'],
+  entryPoints: ['src/start.js'],
   alias: { '@/lib': resolve('src/canvix') },
   define: { __FONTS__: JSON.stringify(fonts.sort()) },
 })
@@ -50,6 +49,10 @@ const {
   outputFiles: [css],
 } = await build({ ...shared, entryPoints: ['src/style.css'] })
 const html = load('src/index.html')
+  .replace('<!--LEGAL-->', () => load('src/legal.html'))
+  .replace('<!--LEGAL-EN-->', () => load('src/legal-en.html'))
+  .replace('<!--CREDITS-DE-->', () => projectCredits('de', dependencies))
+  .replace('<!--CREDITS-EN-->', () => projectCredits('en', dependencies))
   .replaceAll('{{APP_ICON}}', read('icons/cdesign.svg').toString('base64'))
   .replace('{{SMALL_ICON}}', read('icons/cdesign-32.png').toString('base64'))
   .replace('{{TOUCH_ICON}}', read('apple-touch-icon.png').toString('base64'))
@@ -59,9 +62,9 @@ const html = load('src/index.html')
   .replace(
     '<!--LICENSES-->',
     () =>
-      '<template id="licenses">' +
+      '<pre id="licenses">' +
       licenses.join('\n\n').replaceAll('&', '&amp;').replaceAll('<', '&lt;') +
-      '</template>',
+      '</pre>',
   )
 writeFileSync('index.html', html)
 console.log(

@@ -168,7 +168,7 @@ function headline(s) {
   const quoted = s.match(/[„“"]([^"“”]+)["“”]/)?.[1]
   const plain = s
     .replace(
-      /(?:\s+(?:in (?:blau|rot|grün|schwarz)|als (?:story|folie|präsentation|quadrat)|#[a-f0-9]{6}))+$/i,
+      /(?:\s+(?:in (?:blau|rot|grün|schwarz|blue|red|green|black)|als (?:story|folie|präsentation|quadrat)|as (?:a )?(?:story|slide|presentation|square)|#[a-f0-9]{6}))+$/i,
       '',
     )
     .trim()
@@ -195,7 +195,7 @@ export function compose(prompt, style = {}) {
   const [first, ...rest] = prompt.trim().split('\n')
   const title = (style.title || headline(first)).slice(0, 110)
   const subtitle = (style.subtitle || rest.join(' ')).slice(0, 220)
-  const dark = /dunkel|nacht|dark|schwarz/i.test(prompt)
+  const dark = /dunkel|nacht|dark|schwarz|\b(?:black|night)\b/i.test(prompt)
   const bg = dark ? '#151527' : '#f6f3eb',
     ink = dark ? '#f9f6f2' : '#141620'
   const accent =
@@ -203,20 +203,20 @@ export function compose(prompt, style = {}) {
     prompt.match(/#[a-f0-9]{6}/i)?.[0] ||
     (/^#[a-f0-9]{6}$/i.test(style.color)
       ? style.color
-      : /rot/i.test(prompt)
+      : /rot|\bred\b/i.test(prompt)
         ? '#f04436'
-        : /grün/i.test(prompt)
+        : /grün|\bgreen\b/i.test(prompt)
           ? '#00986f'
-          : /blau/i.test(prompt)
+          : /blau|\bblue\b/i.test(prompt)
             ? '#2864fa'
             : '#8352fa')
   const format =
     style.format ||
-    (/präsentation|folie|slide/i.test(prompt)
+    (/präsentation|folie|slide|\bpresentation\b/i.test(prompt)
       ? 'slide'
       : /story/i.test(prompt)
         ? 'story'
-        : /quadrat/i.test(prompt)
+        : /quadrat|\bsquare\b/i.test(prompt)
           ? 'square'
           : 'portrait')
   const width = format === 'slide' ? 1600 : 1080

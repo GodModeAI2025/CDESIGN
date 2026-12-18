@@ -1,3 +1,4 @@
+import { localize } from './i18n.js'
 import { $, esc, modal, field, submitRow, toast } from './ui.js'
 import { defaultModels, requestGemini } from './gemini.js'
 
@@ -106,7 +107,7 @@ const removeButton =
 const address =
   '<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio öffnen ↗</a>'
 const note =
-  '<p>Erst nach deiner Bestätigung sendet CDESIGN den Auftrag an Google. Für das Projekt deines Schlüssels können Kosten anfallen.</p>'
+  '<p>CDESIGN liefert kein KI-Modell und keinen API-Schlüssel mit. Erst nach deiner Bestätigung geht der Auftrag an Google. Kosten fallen gegebenenfalls in deinem Google-Projekt an. <a href="#ki-hinweise">KI-Hinweise und Nutzungsbedingungen</a> · <a href="#datenschutz">Datenschutz</a></p>'
 
 export function aiSettings() {
   const saved = stored()
@@ -139,7 +140,7 @@ export function aiSettings() {
       }
   } else {
     const entry =
-      '<p>Kopiere deinen Schlüssel aus Google AI Studio und füge ihn unten ein.</p>' +
+      '<p>Für Gemini brauchst du einen eigenen, dafür freigegebenen API-Schlüssel. Prüfe vorab die <a href="#ki-hinweise">Voraussetzungen für deinen Zugang</a>. Kopiere den Schlüssel aus Google AI Studio hierher.</p>' +
       address +
       secret('Gemini-API-Schlüssel', 'apiKey', 'minlength="16" placeholder="Schlüssel einfügen"') +
       '<details><summary>Modelle anpassen (optional)</summary><div class="stack">' +
@@ -216,7 +217,7 @@ export function aiSettings() {
     remove.onclick = () => {
       if (
         !window.confirm(
-          'Gemini-Schlüssel aus CDESIGN in diesem Browser entfernen? Der Schlüssel bei Google bleibt gültig.',
+          localize('Gemini-Schlüssel aus CDESIGN in diesem Browser entfernen? Der Schlüssel bei Google bleibt gültig.'),
         )
       )
         return

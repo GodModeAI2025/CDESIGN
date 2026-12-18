@@ -1,3 +1,4 @@
+import { localize, language } from './i18n.js'
 import { directGemini, hasGemini } from './ai-settings.js'
 import { parseGeminiJSON } from './gemini.js'
 import { visibleDoc } from './model.js'
@@ -137,8 +138,8 @@ function shrink(e, before) {
 function businessData(type, doc, old, insert, change) {
   const chart = type === 'chart'
   const seed = chart
-    ? 'Quartal;Umsatz\nQ1;42\nQ2;71\nQ3;56\nQ4;93'
-    : 'Quartal;Plan;Ist\nQ1;40;42\nQ2;65;71\nQ3;55;56'
+    ? (language() === 'en' ? 'Quarter;Sales' : 'Quartal;Umsatz') + '\nQ1;42\nQ2;71\nQ3;56\nQ4;93'
+    : (language() === 'en' ? 'Quarter;Plan;Actual' : 'Quartal;Plan;Ist') + '\nQ1;40;42\nQ2;65;71\nQ3;55;56'
   modal(
     chart ? 'Diagramm' : 'Tabelle',
     (chart
@@ -321,7 +322,7 @@ async function brandKit(doc, change) {
     })
   }
   del.onclick = () => {
-    if (!saved.value || !confirm('Gespeicherte Marke löschen?')) return
+    if (!saved.value || !confirm(localize('Gespeicherte Marke löschen?'))) return
     return load(async () => {
       await storeItem('delete', saved.value)
       saved.selectedOptions[0].remove()
@@ -375,7 +376,7 @@ async function versions(doc, replace) {
       }
     }
     item.lastChild.onclick = async () => {
-      if (!confirm('Diese lokale Kopie löschen?')) return
+      if (!confirm(localize('Diese lokale Kopie löschen?'))) return
       await storeItem('delete', key)
       item.remove()
     }
@@ -452,13 +453,13 @@ export function openDraft(draft, replace) {
   proof(fromDraft(draft), replace)
 }
 async function assistant(replace, state = {}) {
-  const spec = {
-    expectedInputs: [{ type: 'text', languages: ['de'] }],
-    expectedOutputs: [{ type: 'text', languages: ['de'] }],
-  }
+  const spec = () => ({
+    expectedInputs: [{ type: 'text', languages: [language()] }],
+    expectedOutputs: [{ type: 'text', languages: [language()] }],
+  })
   let availability
   try {
-    availability = await window.LanguageModel?.availability(spec)
+    availability = await window.LanguageModel?.availability(spec())
   } catch {}
   const aiOption =
     availability === 'available'
@@ -518,6 +519,9 @@ async function assistant(replace, state = {}) {
             false,
           )
         : '') +
+      (aiOption || hasGemini()
+        ? '<p>Ohne Häkchen entsteht dein Entwurf mit festen Regeln. <a href="#ki-hinweise">KI-Hinweise</a> · <a href="#datenschutz">Datenschutz</a></p>'
+        : '') +
       '<details id="draft-options" hidden><summary>Andere Vorlagen mit deinem Text</summary><div id="matches" class="stack"></div></details>' +
       '<p role="status" id="draft-status" hidden></p>' +
       submitRow('Entwurf anzeigen'),
@@ -536,7 +540,9 @@ async function assistant(replace, state = {}) {
           const result = await directGemini(
             data.gemini,
             'text',
-            'Erstelle einen kurzen deutschen Plakattitel, eine Unterzeile und eine Akzentfarbe in Hex. Antworte nur als JSON {"title":"…","subtitle":"…","color":"#rrggbb"}. Vorgabe: ' +
+            (language() === 'en'
+              ? 'Write a short English poster title, subtitle and accent colour in hex. Return only JSON {"title":"…","subtitle":"…","color":"#rrggbb"}. Brief: '
+              : 'Erstelle einen kurzen deutschen Plakattitel, eine Unterzeile und eine Akzentfarbe in Hex. Antworte nur als JSON {"title":"…","subtitle":"…","color":"#rrggbb"}. Vorgabe: ') +
               prompt,
           )
           try {
@@ -561,10 +567,12 @@ async function assistant(replace, state = {}) {
         status.hidden = false
         status.textContent = 'Die KI im Browser bereitet deinen Entwurf vor …'
         try {
-          const model = await window.LanguageModel.create(spec)
+          const model = await window.LanguageModel.create(spec())
           try {
             const answer = await model.prompt(
-              'Gestalte aus diesem Briefing einen knappen deutschen Plakattitel, eine Unterzeile und eine Akzentfarbe in Hex. Antworte nur mit JSON. ' +
+              (language() === 'en'
+                ? 'Write a short English poster title, subtitle and accent colour in hex. Return JSON only. '
+                : 'Gestalte aus diesem Briefing einen knappen deutschen Plakattitel, eine Unterzeile und eine Akzentfarbe in Hex. Antworte nur mit JSON. ') +
                 prompt,
               {
                 responseConstraint: {
@@ -629,8 +637,8 @@ async function assistant(replace, state = {}) {
     }
   }
   $('#draft-example').onclick = () => {
-    prompt.value = 'Nacht der Museen'
-    subtitle.value = 'Berlin · 18. Mai · 19 Uhr'
+    prompt.value = localize('Nacht der Museen')
+    subtitle.value = localize('Berlin · 18. Mai · 19 Uhr')
     format.value = 'story'
     accent.value = '#2864fa'
     accent.dispatchEvent(new Event('change', { bubbles: true }))

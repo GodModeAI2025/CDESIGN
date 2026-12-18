@@ -23,6 +23,7 @@ function provider(label, details, local = true) {
   const initial = hasGemini() ? 'direct' : local ? 'local' : 'remote'
   return (
     field(label, '<select name="provider">' + options(values, initial) + '</select>') +
+    (local ? '<p id="browser-model">Die lokale KI verwendet Modelle deines Browsers. Beim ersten Einsatz kann er Modelldateien herunterladen.</p>' : '') +
     '<div id="gemini-fields" class="stack"><p>' +
     details +
     '</p>' +
@@ -31,7 +32,8 @@ function provider(label, details, local = true) {
     bridge +
     '</div>' +
     consent +
-    '</div>'
+    '</div>' +
+    '<p>Du nutzt KI. Prüfe das Ergebnis vor der Veröffentlichung. <a href="#ki-hinweise">KI-Hinweise</a> · <a href="#datenschutz">Datenschutz</a></p>'
   )
 }
 function configureProvider() {
@@ -41,6 +43,7 @@ function configureProvider() {
     const remote = provider.value === 'remote'
     const missing = provider.value === 'direct' && !hasGemini()
     $('#gemini-fields').hidden = provider.value === 'local'
+    if ($('#browser-model')) $('#browser-model').hidden = provider.value !== 'local'
     $('#direct-note').hidden = !missing
     $('#via-service').hidden = !remote
     code.disabled = !remote
@@ -213,7 +216,7 @@ export function vision(ctx) {
         }) +
         '</select>',
     ) +
-      '<p>Verwendet Apple Vision auf deinem Mac. Starte im Projektordner npm run companion. Das Bild geht ausschließlich an den lokalen Dienst auf diesem Gerät.</p>' +
+      '<p>Verwendet lokale KI von Apple Vision auf deinem Mac. Starte im Projektordner npm run companion. Für die Analyse geht das vollständige Bild an den lokalen Dienst auf diesem Gerät. <a href="#ki-hinweise">KI-Hinweise</a></p>' +
       bridge +
       submitRow('Analysieren'),
     async (data) => {
@@ -318,7 +321,7 @@ export function translate(ctx) {
       field('Von', '<input name="from" required value="de">') +
       field('Nach', '<input name="to" required value="en">') +
       '</div>' +
-      provider('Übersetzungsdienst', 'Für die Übersetzung werden Texte und Notizen an Google gesendet.') +
+      provider('Übersetzungsdienst', 'Google erhält die oben genannten Inhalte aller Seiten, auch ausgeblendeter Seiten.') +
       (hasRuns
         ? '<label class="check"><input type="checkbox" name="resetStyles" required>Beim Übersetzen dürfen die Einzelstile markierter Wörter entfallen. Die Grundformatierung der Textfelder bleibt erhalten.</label>'
         : '') +
@@ -381,7 +384,7 @@ export function editAI(ctx) {
       'Änderung',
       '<textarea required name="prompt" placeholder="Färbe die Überschriften violett und vergrößere sie um 10 %."></textarea>',
     ) +
-      provider('Modell', 'Für die Bearbeitung werden Texte und Layout an Google gesendet.') +
+      provider('Modell', 'Google erhält deinen Auftrag sowie Texte und Layoutdaten entsperrter Ebenen aller Seiten, auch ausgeblendeter Seiten.') +
       submitRow('Änderungen anwenden'),
     async (data) => {
       const doc = ctx.history.doc

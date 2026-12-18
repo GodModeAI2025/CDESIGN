@@ -2,6 +2,15 @@ CDESIGN 5.0
 Grafikeditor für den Browser
 https://godmodeai2025.github.io/CDESIGN/
 
+Die Sprache wechselst du jederzeit unten rechts oder im Dialog über DE / EN.
+English version https://godmodeai2025.github.io/CDESIGN/?lang=en
+Switch between German and English using DE / EN. Your design stays unchanged.
+
+In der Fußzeile findest du Impressum, Datenschutz, KI-Hinweise und Lizenzen.
+CDESIGN ist ein nicht kommerzieller Grafikeditor. Für die normale Bearbeitung
+brauchst du weder ein Konto noch KI. Lokale Modelle stellt dein Browser bereit.
+Für Gemini brauchst du einen eigenen Zugang. Dabei können Kosten anfallen.
+
 Zum Starten genügt die Datei index.html im Hauptverzeichnis.
 Öffne sie per Doppelklick in einem aktuellen Browser mit JavaScript.
 Auf GitHub kannst du die Datei mit „Download raw file“ herunterladen.

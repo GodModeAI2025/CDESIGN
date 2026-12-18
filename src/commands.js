@@ -1,3 +1,4 @@
+import { english, sourceLabel } from './i18n.js'
 import { $, $$, modal, icon, esc } from './ui.js'
 import { tools } from './library.js'
 import { formatHint } from './reuse.js'
@@ -54,7 +55,7 @@ function catalog({ history, items, context }) {
       reason,
       symbol,
       keys: hotkeys[id] ? (mac ? '⌘ ' : 'Strg ') + hotkeys[id] : '',
-      search: normalize([name, section, synonyms[id] || ''].join(' ')),
+      search: normalize([name, section, english(name), english(section), synonyms[id] || ''].join(' ')),
     })
   }
   const visible = history.doc.pages.some((p) => !p.hidden) ? '' : 'Blende mindestens eine Seite ein.'
@@ -90,8 +91,8 @@ function catalog({ history, items, context }) {
       'Auswahl',
       ctrl && !ctrl.disabled
         ? ''
-        : ctrl?.disabled && ctrl.title && ctrl.title !== ctrl.getAttribute('aria-label')
-          ? ctrl.title
+        : ctrl?.disabled && ctrl.title && sourceLabel(ctrl, 'title') !== sourceLabel(ctrl, 'aria-label')
+          ? sourceLabel(ctrl, 'title')
           : reason,
     )
   }
@@ -150,9 +151,9 @@ function catalog({ history, items, context }) {
     const tool = id.startsWith('tool:') && tools[id.split(':')[1]]
     add(
       id,
-      btn.getAttribute('aria-label'),
+      sourceLabel(btn, 'aria-label'),
       tool ? 'Werkzeuge' : 'Datei',
-      btn.disabled ? btn.title : '',
+      btn.disabled ? sourceLabel(btn, 'title') : '',
       tool?.[1] || 'FileJson',
     )
   }

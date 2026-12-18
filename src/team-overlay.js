@@ -1,3 +1,4 @@
+import { languageButtons } from './i18n.js'
 import { $ } from './ui.js'
 
 const fraction = (n) => Number.isFinite(n) && n >= 0 && n <= 1
@@ -20,7 +21,7 @@ function pickPoint(done) {
   const modal = $('#modal')
   const prompt = document.createElement('div')
   prompt.className = 'pick-prompt'
-  prompt.innerHTML = 'Auf das Design tippen <button type="button" class="outline">Abbrechen</button>'
+  prompt.innerHTML = 'Auf das Design tippen <button type="button" class="outline">Abbrechen</button>' + languageButtons()
   const listeners = new AbortController()
   const opts = { signal: listeners.signal }
   function finish(p) {

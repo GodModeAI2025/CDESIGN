@@ -83,6 +83,14 @@ test('explicit format and accent override automatic keyword detection', () => {
   assert.deepEqual([d.width, d.height], [1080, 1080])
   assert.equal(d.pages[0].elements[0].fill, '#00986f')
 })
+test('English and German local draft instructions produce the same title, color and format', () => {
+  for (const prompt of ['NOVA in blue as a square', 'NOVA in Blau als Quadrat']) {
+    const d = api.fromDraft(api.compose(prompt))
+    assert.deepEqual([d.width, d.height], [1080, 1080])
+    assert.equal(d.pages[0].elements[0].fill, '#2864fa')
+    assert.equal(d.pages[0].elements[4].text, 'NOVA')
+  }
+})
 test('draft replay, text editing, page notes and rejected remote assets', () => {
   const draft = api.compose('„NOVA“ als Story in Blau\nBerlin')
   draft.ops.push({ op: 'set_text', id: 'n5', text: 'FEST' }, { op: 'page', id: 'p1', notes: 'Moderation' })

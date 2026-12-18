@@ -2,12 +2,21 @@
 
 Geprüft am 18. Dezember 2026 unter macOS mit Node.js 24.19.0, npm 11.17.0, Playwright 1.66.0 und lokal installiertem Google Chrome.
 
+## Sprachwechsel, rechtliche Angaben und Quellen
+
+`npm run test:legal` startet [die Prüfung der Direktlinks](tests/legal.mjs) und [den Sprachtest](tests/language.mjs). Mit `CDESIGN_URL` laufen dieselben Prüfungen gegen die veröffentlichte Website. Der Test nutzt isolierte Chrome-Profile für Desktop und Touch-Emulation.
+
+- Der Direktaufruf von Impressum, Datenschutz, KI-Hinweisen und Lizenzen wird mit und ohne JavaScript geprüft. Die vier Texte dürfen keine zusätzliche Anfrage auslösen. Bei aktivem JavaScript wird auch geprüft, dass der Direktaufruf keine Projektdatenbank öffnet.
+- Der Test prüft die GitHub-Verweise und die eingebetteten Lizenztexte. Er wechselt in geöffneten Artikeln und Dialogen zwischen DE und EN, vergleicht die Menütexte und zugänglichen Beschriftungen und öffnet alle neun Werkzeugbereiche auf Englisch.
+- Ein Testprojekt erhält den Namen „Datei“ und den Ebenentext „Impressum“. Der Test prüft beide nach dem Sprachwechsel auch in der heruntergeladenen Datei. Die englische Befehlssuche, die Rückkehr zur deutschen Beschriftung sowie Rückgängig und Wiederholen sind abgedeckt.
+- Die Prüfung belegt technische Eigenschaften der getesteten Fassung. Sie umfasst keine rechtliche Freigabe und keine live abgerechneten KI-Aufträge.
+
 ## Ergebnisse
 
 | Prüfung | Beobachtung |
 | --- | --- |
 | Build | Die erzeugte Einzeldatei enthält 52 Schriftfamilien sowie die Lizenzhinweise. |
-| Modell, lokaler Server und MCP | 38 Tests einschließlich [v3.test.mjs](tests/v3.test.mjs) und [v4.test.mjs](tests/v4.test.mjs) bestanden. |
+| Modell, lokaler Server und MCP | 39 Tests einschließlich [v3.test.mjs](tests/v3.test.mjs) und [v4.test.mjs](tests/v4.test.mjs) bestanden. |
 | Vorlagen | 374 eindeutige Entwürfe mit 434 Seiten und 5.155 Elementen durchliefen den Speichern-Öffnen-Vergleich. |
 | Galerie | Der Test hat die Liste im Browser durchlaufen und für alle 374 Vorlagen ein Canvas mit positiver Breite und Höhe festgestellt. |
 | Bearbeitung | Ziehen und Vergrößern mit der Maus, Farbfeld und Hex-Eingabe, Ebenen, Sperren, Sichtbarkeit, Text, Freihandzeichnung, Größenwechsel und Platzhalter funktionierten. |
@@ -23,7 +32,7 @@ Geprüft am 18. Dezember 2026 unter macOS mit Node.js 24.19.0, npm 11.17.0, Play
 
 ## Version 5.0
 
-Der lokale Build enthält 10.781.572 Bytes. Die SHA-256-Prüfsumme der eigenständigen HTML-Datei lautet `34daae42368b86d2ad3d820f82ddf4cd24adbc69589403d05065724fe03ef519`.
+Der zweisprachige Build enthält 10.917.225 Bytes. Die SHA-256-Prüfsumme der eigenständigen HTML-Datei lautet `92ee3b21d30c7f353dc296da2cb3cb69651a46b73885fd410d4bd0eda42b54f7`.
 
 | Prüfung | Umfang und Prüfkriterium |
 | --- | --- |

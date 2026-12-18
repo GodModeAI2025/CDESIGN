@@ -1,3 +1,4 @@
+import { localize } from './i18n.js'
 import { $, esc, button, field, modal, submitRow, toast, options } from './ui.js'
 import { parseProject, serialize } from './model.js'
 import { teamOverlay } from './team-overlay.js'
@@ -531,7 +532,8 @@ function updateTeam(ctx) {
       ? '<div class="row wrap">' +
         button('startLocal', null, 'Raum für Tabs erstellen', 'soft') +
         button('startRTC', null, 'Direktverbindung starten', 'soft') +
-        '</div><p>Direktverbindung über WebRTC ohne Vermittlungsserver, z. B. im selben LAN. Einladung und Antwort privat austauschen. Die Codes können Netzwerkadressen enthalten.</p>'
+        '</div><p>In der Sitzung teilst du das vollständige Projekt, auch Originalmedien, ausgeblendete Seiten und Notizen. Andere können Kopien behalten. <a href="#datenschutz">Datenschutz</a></p>' +
+        '<p>Direktverbindung über WebRTC ohne Vermittlungsserver, z. B. im selben LAN. Einladung und Antwort privat austauschen. Die Codes können Netzwerkadressen enthalten.</p>'
       : '') +
     (!s || needsAnswer
       ? field('Empfangenen Code einfügen', '<textarea id="code"></textarea>') +
@@ -580,7 +582,7 @@ function updateTeam(ctx) {
       if (s === session) updateTeam(ctx)
       return
     }
-    if (!confirm('Das geöffnete Design durch den geteilten Stand ersetzen und Änderungen übertragen?')) return
+    if (!confirm(localize('Das geöffnete Design durch den geteilten Stand ersetzen und Änderungen übertragen?'))) return
     if (/^[a-f0-9-]{36}$/.test(code)) local(ctx, code)
     else if (JSON.parse(code).type === 'offer') await direct(ctx, code)
     else throw Error('Einladung prüfen.')

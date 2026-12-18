@@ -2,6 +2,12 @@
 
 **[CDESIGN öffnen](https://godmodeai2025.github.io/CDESIGN/) · [Einzeldatei](index.html) · [Schnellstart](START-HIER.txt) · [Architektur](ARCHITEKTUR.md) · [Tests](TESTS.md)**
 
+**[English editor](https://godmodeai2025.github.io/CDESIGN/?lang=en) · [Impressum](https://godmodeai2025.github.io/CDESIGN/#impressum) · [Datenschutz](https://godmodeai2025.github.io/CDESIGN/#datenschutz) · [KI-Hinweise](https://godmodeai2025.github.io/CDESIGN/#ki-hinweise) · [Quellen und Lizenzen](https://godmodeai2025.github.io/CDESIGN/#lizenzen)**
+
+CDESIGN ist ein nicht kommerzielles Forschungs- und Schulungsprojekt. Unten rechts und in den Dialogen wechselst du mit **DE / EN** die Sprache der Oberfläche. Deine Texte, Dateinamen und Vorlageninhalte bleiben erhalten. Die Befehlssuche versteht beide Sprachen.
+
+**English.** Select **DE / EN** in the footer or in the open dialog. Your work and input stay intact. The editor works offline, with no account, API key or AI model. For optional AI features you supply your own access or use a compatible browser model. Read the [legal notice](https://godmodeai2025.github.io/CDESIGN/?lang=en#impressum), [privacy policy](https://godmodeai2025.github.io/CDESIGN/?lang=en#datenschutz), [AI information](https://godmodeai2025.github.io/CDESIGN/?lang=en#ki-hinweise) and [licenses](https://godmodeai2025.github.io/CDESIGN/?lang=en#lizenzen).
+
 Öffne die heruntergeladene `index.html` per Doppelklick und gestalte ein Plakat, einen Beitrag oder eine Präsentation. Der deutsche Editor enthält 374 Vorlagen, 52 Schriftfamilien und sechs veränderbare 3D-Formen. Du kannst die Datei ohne Installation und ohne Internetverbindung benutzen.
 
 ![CDESIGN mit dem Festivalplakat NOVA, Vorlagen und Ebenen](CDESIGN-Vorschau.png)
@@ -136,4 +142,4 @@ CDESIGN verwendet ausgewählte Module und Vorlagen aus [Canvix](https://github.c
 
 Das [Entwurfsformat von OpenTempl](https://github.com/noah-thing/opentempl/blob/015064f1005e63563f73ebe0dfbeb84d90439bcc/mcp/recipe.ts) verbindet Editor und MCP. Der Designcheck orientiert sich an OpenTempl. Benannte Felder, Textanpassung und Farbzuordnung nach Helligkeit folgen Ideen aus [OpenDesign](https://github.com/clawnify/OpenDesign/tree/827839e2a977bcd783c42c2b0f770b5c95bab6b9/src). CDESIGN arbeitet ohne Benutzerkonto. Der Projektaustausch zwischen Browsern startet nur in einer ausdrücklich eingerichteten Sitzung. Ein vollständiger Import fremder Datenbanken oder Vorlagenpakete ist nicht vorgesehen.
 
-Die Lizenzen findest du unter [CDESIGN](LICENSE), [Canvix](src/canvix/LICENSE), [OpenTempl](src/opentempl/LICENSE) und in der Einzeldatei unter **Hilfe → Quellen und Lizenzen**.
+Die Lizenzen findest du unter [CDESIGN](LICENSE), [Canvix](src/canvix/LICENSE), [OpenTempl](src/opentempl/LICENSE) und in der Einzeldatei unter **Lizenzen** sowie **Hilfe → Quellen und Lizenzen**. Die Links führen zu den verwendeten GitHub-Projekten und Quellständen. Die vollständigen Lizenztexte der eingebundenen Software und Schriften lassen sich auch offline lesen.

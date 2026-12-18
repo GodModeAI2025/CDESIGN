@@ -1,3 +1,4 @@
+import { localize, sourceLabel } from './i18n.js'
 import { $, $$, esc, button, field, modal, submitRow, toast, init, small } from './ui.js'
 import { updateText } from './text-edit.js'
 import { Board } from './board.js'
@@ -130,7 +131,7 @@ function refreshActions() {
     const button = $(selector)
     if (!button) return
     button.disabled = !!reason
-    button.title = reason || button.getAttribute('aria-label') || ''
+    button.title = reason || sourceLabel(button, 'aria-label') || ''
     if (!explain) return
     const id = 'hint-' + button.dataset.act.replace(':', '-')
     let hint = document.getElementById(id)
@@ -236,6 +237,7 @@ function controls() {
   document.title = doc.name + ' · CDESIGN'
   $('[data-act=undo]').disabled = !past.length
   $('[data-act=redo]').disabled = !future.length
+  $('#page-name').translate = !history.page.label
   $('#page-name').textContent =
     (history.page.hidden ? '◌ ' : '') + (history.page.label || 'Seite ' + (index + 1))
   $('#page-actions').innerHTML =
@@ -330,7 +332,7 @@ function add(type, arg, point, svg) {
       bold,
       width: doc.width * 0.8,
       height: fontSize * 1.2,
-      text: 'Dein Text',
+      text: localize('Dein Text'),
       lineHeight: 1.2,
       fill: '#221d35',
     })
@@ -586,8 +588,8 @@ function run(action, multi = false) {
     case 'licenses':
       modal(
         'Quellen und Lizenzen',
-        '<p>CDESIGN verwendet Komponenten von Canvix und OpenTempl. Echo und OpenDesign dienten als Vorbilder.</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere">' +
-          esc($('#licenses').content.textContent) +
+        '<p>CDESIGN verwendet Komponenten von Canvix und OpenTempl. Echo und OpenDesign dienten als Vorbilder.</p><a href="#lizenzen">GitHub-Projekte und ihre Beiträge ansehen</a><pre style="white-space:pre-wrap;overflow-wrap:anywhere">' +
+          esc($('#licenses').textContent) +
           '</pre>',
         null,
         'wide',
@@ -608,7 +610,7 @@ function run(action, multi = false) {
     case 'new':
     case 'resize':
       formatDialog(doc, cmd === 'new', (w, h, scale) => {
-        if (cmd === 'new') replace(blank(w, h))
+        if (cmd === 'new') replace({ ...blank(w, h), name: localize('Ohne Titel') })
         else if (w !== doc.width || h !== doc.height) {
           checkpoint(doc, 'Vor Formatänderung')
           change(() => resizeDoc(doc, w, h, scale), { fit: true })
@@ -971,7 +973,7 @@ function typing(el) {
   return el.matches('input:not([type=range]), textarea, select, [contenteditable]')
 }
 document.addEventListener('paste', (ev) => {
-  if (typing(ev.target) || $('#modal').open) return
+  if (typing(ev.target) || document.querySelector('dialog[open]')) return
   const file = ev.clipboardData.files[0]
   if (file) readFile(file).catch(fail)
   else if (clipboard) duplicate(clipboard)
@@ -1072,8 +1074,9 @@ window.addEventListener('beforeunload', (ev) => {
 Promise.all([...document.fonts].map((face) => face.load()))
   .then(() => {
     render({ fit: true })
-    const startDraft = location.search === '?entwerfen' && !location.hash
-    const setupAI = location.search === '?ki' && !location.hash
+    const params = new URLSearchParams(location.search)
+    const startDraft = params.has('entwerfen') && !location.hash
+    const setupAI = params.has('ki') && !location.hash
     toolPanel(startDraft || setupAI ? 'assist' : 'templates')
     refreshActions()
     document.body.dataset.ready = 'true'

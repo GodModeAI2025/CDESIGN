@@ -1,3 +1,4 @@
+import { localize } from './i18n.js'
 import { $, $$, modal, button, field, esc, submitRow } from './ui.js'
 import { visibleDoc } from './model.js'
 import { raster } from './render.js'
@@ -30,7 +31,7 @@ export async function timeline(ctx) {
     .map((p, i) => {
       const clips = p.elements.filter((e) => ['video', 'audio'].includes(e.type))
       return (
-        '<article class="track"><div class="spread"><b>' +
+        '<article class="track"><div class="spread"><b' + (p.label ? ' translate="no"' : '') + '>' +
         esc(p.label || 'Seite ' + (i + 1)) +
         '</b><small>' +
         (p.hidden ? 'Ausgeblendet' : '') +
@@ -140,7 +141,7 @@ export async function timeline(ctx) {
         g.fillRect(x, 35 * (1 - v), 1, 70 * v)
       }
     } catch {
-      g.fillText('Keine lesbare Tonspur', 10, 35)
+      g.fillText(localize('Keine lesbare Tonspur'), 10, 35)
     }
   }
 }
@@ -280,6 +281,7 @@ export function present(ctx) {
     const c = calc(n, 2300)
     c.style.cssText = 'max-width:100vw;max-height:100vh'
     screen.document.body.replaceChildren(c)
+    $('#notes').translate = !doc.pages[n].notes
     $('#notes').textContent = doc.pages[n].notes || 'Keine Notizen'
     $('#slide').textContent = n + 1 + ' / ' + doc.pages.length + ' · ' + (doc.pages[n].label || doc.name)
     back.disabled = n === 0

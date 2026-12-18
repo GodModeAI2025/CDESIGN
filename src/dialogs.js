@@ -269,7 +269,7 @@ export function preview({ doc, index }, i = index) {
   )
   if (doc.pages[i].notes) {
     const details = document.createElement('details')
-    details.innerHTML = '<summary>Sprechnotizen</summary><p>' + esc(doc.pages[i].notes) + '</p>'
+    details.innerHTML = '<summary>Sprechnotizen</summary><p translate="no">' + esc(doc.pages[i].notes) + '</p>'
     $('#modal form').append(details)
   }
   $('#modal form').insertAdjacentHTML(
@@ -293,6 +293,7 @@ export function help() {
     <h3>Serien & Medien</h3><p>Lege Vorlagenfelder in Text- oder Bildebenen an und wähle „Business → Serie aus CSV“. Unter „Medien“ kannst du die Seitendauer, Übergänge und Sprechnotizen anpassen.</p>
     <h3>Tastatur</h3><p>⌘ oder Strg mit Z für Rückgängig, ⇧ Z für Wiederholen, D zum Duplizieren, S zum Speichern und O zum Öffnen. Pfeiltasten verschieben um einen Pixel, mit ⇧ um zehn. Entf löscht die Auswahl.</p>
     <h3>Lokal speichern</h3><p>Speichere dein Projekt als Datei, bevor du den Tab schließt. Unter „Meine Projekte“ kannst du die Autosicherung ein- oder ausschalten. Bei aktiver Sicherung findest du am bisherigen Projekt über das Uhrsymbol auch den Stand vor einem Vorlagenwechsel, einer Formatänderung, Seitenlöschung oder Übersetzung. „Versionen & Vorlagen“ sichert auf Wunsch lokale Kopien im Browserprofil.</p>
+    <p><a href="#impressum">Impressum</a> · <a href="#datenschutz">Datenschutz</a> · <a href="#ki-hinweise">KI-Hinweise</a></p>
     ${button('licenses', null, 'Quellen und Lizenzen', 'outline')}`,
   )
 }

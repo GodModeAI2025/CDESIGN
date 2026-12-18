@@ -29,6 +29,16 @@ flowchart LR
   N[MCP über stdio] -->|Entwurf oder Projektdatei| E
 ```
 
+## Sprachen und rechtliche Angaben
+
+[src/start.js](src/start.js) öffnet bei einem direkten Link auf `#impressum`, `#datenschutz`, `#ki-hinweise` oder `#lizenzen` zuerst den passenden Artikel. Erst beim Wechsel in den Editor startet [src/app.js](src/app.js). Dadurch benötigt der Aufruf eines Rechtstextes keinen Zugriff auf die Projektdatenbank. Die Artikel in [Deutsch](src/legal.html) und [Englisch](src/legal-en.html) und die [Quellenliste](scripts/credits.mjs) sind in der HTML-Datei enthalten.
+
+[src/i18n.js](src/i18n.js) verknüpft die deutschen Oberflächentexte mit den lokalen Wörterbüchern für [Editor](src/en-edit.js), [Studio](src/en-studio.js) und [Dienste](src/en-services.js). Ein MutationObserver berücksichtigt auf Englisch auch später eingefügte Bedienelemente. Die Originalbezeichnungen bleiben für die Rückkehr zur deutschen Anzeige verfügbar. Formularwerte, Inhalte der Zeichenfläche und mit `translate="no"` markierte Benutzereingaben bleiben unberührt. Für neue Beschriftungen sind die Wörterbücher und bei Bedarf die Muster für dynamische Texte zu ergänzen.
+
+Die Sprache gilt für den Tab. Beim Online-Aufruf trägt der Schalter die englische Einstellung als `lang=en` in die Adresse ein. Eine Sprachwahl schreibt keine Cookies oder Webspeichereinträge. Die Übersetzung der Benutzeroberfläche verwendet keine KI und keine Netzwerkanfragen.
+
+## Build und lokaler Server
+
 Der [Build](scripts/build.mjs) bündelt JavaScript, TypeScript und CSS mit esbuild, bettet lateinische WOFF2-Schriften ein und nimmt die Lizenztexte der Laufzeitpakete auf. Die Schriftfamilien decken die Originale und ihre Varianten ab. Für weitere Schriftzeichen und Emojis greift der Browser auf Systemschriften zurück. Das Erscheinungsbild kann dadurch zwischen Geräten variieren.
 
 Der optionale [Server](scripts/server.mjs) verwendet nur Node.js-Standardmodule. Er akzeptiert GET und HEAD für `/` und `/index.html`. Abweichende Pfade ergeben 404, andere Methoden 405. Er lauscht auf `127.0.0.1` und stellt keine Schnittstelle zum Speichern oder Hochladen von Designs bereit.

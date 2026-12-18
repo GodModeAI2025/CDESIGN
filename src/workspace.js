@@ -1,3 +1,4 @@
+import { localize } from './i18n.js'
 import { loadFonts } from './fonts.js'
 import { $, button, modal, field, esc, options, submitRow, toast } from './ui.js'
 import { parseProject, serialize, projectLimit } from './model.js'
@@ -193,7 +194,7 @@ export async function projects(ctx, folder = '*') {
       field('Projekt suchen', '<input type="search" id="query">') +
       '</div><label class="check"><input id="auto" type="checkbox" ' +
       (enabled ? 'checked' : '') +
-      '>Änderungen in diesem Browser automatisch sichern</label><p>Bei aktiver Sicherung findest du frühere Stände über das Uhrsymbol am Projekt. Speichere zusätzlich eine Projektdatei.</p><div id="recent" class="cards"></div>' +
+      '>Änderungen in diesem Browser automatisch sichern</label><p>Bei aktiver Sicherung findest du frühere Stände über das Uhrsymbol am Projekt. Speichere zusätzlich eine Projektdatei. <a href="#datenschutz">Speicherung und Löschung</a></p><div id="recent" class="cards"></div>' +
       button('snapshot', 'Save', 'Aktuelles Projekt als Kopie sichern', 'soft', true),
     null,
     'wide',
@@ -265,7 +266,7 @@ export async function projects(ctx, folder = '*') {
           if (item.backup) versions.push({ key: 'backup:' + item.key })
           modal(
             'Versionsverlauf',
-            '<strong>' +
+            '<strong translate="no">' +
               esc(item.name) +
               '</strong><p>Bei aktiver Sicherung merkt sich CDESIGN bis zu zwölf Stände. Das geschieht nach zehn Minuten bei Änderungen und direkt vor größeren Eingriffen. Öffne einen Stand als eigene Kopie.</p>' +
               field(
@@ -299,7 +300,7 @@ export async function projects(ctx, folder = '*') {
         return update()
       })
       action('move', () => {
-        const v = prompt('Ordnername eingeben oder leer lassen', item.folder)
+        const v = prompt(localize('Ordnername eingeben oder leer lassen'), item.folder)
         if (v === null) return
         item.folder = v.trim().slice(0, 80)
         return update()
@@ -310,7 +311,7 @@ export async function projects(ctx, folder = '*') {
           if (ctx.history.doc[slot] === item.key) ctx.history.doc[slot] = id()
           return update()
         }
-        if (!confirm('Diese Arbeitskopie endgültig löschen?')) return
+        if (!confirm(localize('Diese Arbeitskopie endgültig löschen?'))) return
         await storeItem(
           'batch',
           [
@@ -407,7 +408,7 @@ export async function assets(ctx) {
       ctx.readFile(file).catch(error)
     }
     card.querySelector('[data-act=forget]').onclick = async () => {
-      if (confirm('Medium aus der Bibliothek entfernen?')) {
+      if (confirm(localize('Medium aus der Bibliothek entfernen?'))) {
         await storeItem('delete', key)
         card.remove()
         refresh()

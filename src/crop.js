@@ -1,5 +1,6 @@
 import { photo } from './graphics.js'
 import { decode } from './render.js'
+import { languageButtons } from './i18n.js'
 import { $, modal, submitRow, toast } from './ui.js'
 
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n))
@@ -61,7 +62,7 @@ export async function cropImage({ board, current, change }) {
     '<div id="crop-box" role="group" aria-label="Bildausschnitt" aria-describedby="crop-help" tabindex="0" autofocus>' +
       corners +
       '</div>' +
-      '<section class="crop-toolbar"><strong>Bild zuschneiden</strong><small id="crop-help">' +
+      '<section class="crop-toolbar"><strong>Bild zuschneiden</strong>' + languageButtons() + '<small id="crop-help">' +
       instructions +
       '</small>' +
       '<label>Zoom <input id="crop-zoom" type="range" min="1" max="6" step=".01"><output for="crop-zoom"></output></label>' +

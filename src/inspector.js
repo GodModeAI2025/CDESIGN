@@ -456,7 +456,7 @@ export function inspector(history, selected, items = []) {
          (
            e,
          ) => `<div class="layer ${items.includes(e) ? 'active' : ''} ${!e.visible ? 'off' : ''}" draggable="${!e.locked}" data-id="${e.id}">
-     <button class="entry" data-act="select:${e.id}" title="${esc(layerName(e))}"><span class="mark">${layerMark(e)}</span><span class="truncate">${esc(layerName(e))}</span></button>
+     <button class="entry" ${e.name || e.text?.trim() || e.char ? 'translate="no"' : ''} data-act="select:${e.id}" title="${esc(layerName(e))}"><span class="mark">${layerMark(e)}</span><span class="truncate">${esc(layerName(e))}</span></button>
      ${button('multi:' + e.id, items.includes(e) ? 'Minus' : 'Plus', items.includes(e) ? 'Aus Auswahl entfernen' : 'Zur Auswahl hinzufügen', 'multi')}${button('lock:' + e.id, e.locked ? 'Lock' : 'LockOpen', e.locked ? 'Entsperren' : 'Sperren', e.locked ? '' : 'lock')}${button('visibility:' + e.id, e.visible ? 'Eye' : 'EyeOff', e.visible ? 'Ausblenden' : 'Einblenden')}
      </div>`,
        )

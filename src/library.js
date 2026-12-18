@@ -1,3 +1,4 @@
+import { english } from './i18n.js'
 import { $, $$, esc, icon, button, color, slider, small } from './ui.js'
 import { categories, library, instantiate, newSculpture, originals } from './designs.js'
 import { GRAPHICS, STICKER_GROUPS } from './canvix/editor-utils.ts'
@@ -67,7 +68,7 @@ export function filter(cat = category, search = query) {
     .filter(
       ([t]) =>
         (cat === 'all' || cat === t.category) &&
-        (t.name + ' ' + t.slug + ' ' + categories[t.category])
+        (t.name + ' ' + t.slug + ' ' + categories[t.category] + ' ' + english(categories[t.category]))
           .toLocaleLowerCase()
           .includes(query.trim().toLocaleLowerCase()),
     )
@@ -174,7 +175,7 @@ export function toolPanel(key = tool) {
       '<p>Unter „Exportieren“ kannst du deine Seiten als Film mit Ton herunterladen.</p>',
     assist: () =>
       button('studio:ai', 'Sparkles', 'Design entwerfen', 'primary', true) +
-      '<p>Gib einen Titel ein oder probiere ein Beispiel aus. Dafür brauchst du nichts zu installieren.</p>' +
+      '<p>Ein Titel reicht. Der Entwurf funktioniert auch ohne KI. Für KI brauchst du ein Modell in deinem Browser oder deinen eigenen Gemini-API-Schlüssel. <a href="#ki-hinweise">KI-Hinweise lesen</a></p>' +
       more('aiSettings', 'KI einrichten', 'SlidersHorizontal') +
       more('editAI', 'Design bearbeiten', 'WandSparkles') +
       more('translate', 'Design übersetzen', 'Type') +
@@ -214,7 +215,7 @@ export function toolPanel(key = tool) {
       more('assets', 'Medienbibliothek', 'FolderOpen') +
       more('photo', 'Fotowerkzeuge', 'ImageIcon') +
       more('vision', 'Freistellen & Text erkennen', 'Sparkles') +
-      '<p>Ziehe ein Bild auf die Seite oder füge es aus der Zwischenablage ein.</p><p class="muted">PNG, JPEG, WebP, GIF oder SVG · bis 20 MB. Die Bilddaten bleiben auf deinem Gerät.</p>',
+      '<p>Ziehe ein Bild auf die Seite oder füge es aus der Zwischenablage ein.</p><p class="muted">PNG, JPEG, WebP, GIF oder SVG · bis 20 MB. Der Import läuft lokal. In einer aktiven Teamsitzung teilst du auch das Originalbild.</p>',
     models: () =>
       '<div class="grid">' +
       Object.entries(forms)
