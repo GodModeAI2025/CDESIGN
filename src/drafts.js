@@ -29,16 +29,41 @@ function convert(e) {
     }
   if (e.type === 'text') {
     const fontFamily = e.fontFamily === 'Host Grotesk' ? 'Inter' : e.fontFamily
+    const weight = Math.min(900, Math.round(e.fontWeight / 100) * 100)
+    const runs =
+      !e.curve &&
+      e.runs
+        ?.filter(
+          (r) =>
+            Number.isInteger(r.start) &&
+            Number.isInteger(r.end) &&
+            r.start >= 0 &&
+            r.end > r.start &&
+            r.end <= e.text.length,
+        )
+        .slice(0, 100)
+        .map((r) => ({
+          start: r.start,
+          end: r.end,
+          fill: color(r.color || e.color),
+          bold: (r.fontWeight ?? e.fontWeight) >= 600,
+          italic: r.italic ?? e.italic,
+          underline: r.underline ?? e.underline,
+          strike: r.strike ?? e.strike,
+        }))
     return createTextElement({
       ...base,
       fontFamily,
       fontSize: e.fontSize,
       text: e.text,
-      bold: e.fontWeight >= 600,
+      bold: weight >= 600,
+      ...(![400, 700].includes(weight) ? { fontWeight: weight } : {}),
+      ...(runs?.length ? { runs } : {}),
+      ...(!e.curve && e.list !== 'none' ? { listStyle: e.list } : {}),
       italic: e.italic,
       underline: e.underline,
       strike: e.strike,
-      align: e.align === 'justify' ? 'left' : e.align,
+      align: e.curve && e.align === 'justify' ? 'left' : e.align,
       uppercase: e.uppercase,
       fill: color(e.color),
       lineHeight: e.lineHeight,

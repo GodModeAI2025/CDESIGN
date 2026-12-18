@@ -31,6 +31,43 @@ let category = 'all',
   query = '',
   tool = 'templates',
   active = ''
+let style = '',
+  shape = '',
+  aspect = 0
+export function setTemplateSize(w, h) {
+  if (aspect === w / h) return
+  aspect = w / h
+  if (shape === 'match' && $('#gallery')) filter()
+}
+function styleMatch(t) {
+  if (!style) return true
+  const els = t.pages[0].elements
+  if (style === 'series') return t.pages.length > 1
+  if (style === 'type') return els.some((e) => e.type === 'text' && e.fontSize >= t.width * 0.1)
+  if (style === 'minimal') return els.length <= 7
+  if (style === 'serif')
+    return els.some((e) =>
+      /serif|garamond|bodoni|playfair|lora|prata|merriweather|fraunces|marcellus/i.test(e.fontFamily),
+    )
+  const bg = t.pages[0].background
+  const c = bg.color || bg.from
+  if (!/^#[a-f0-9]{6}$/i.test(c)) return false
+  const l = [0.213, 0.715, 0.072].reduce((n, k, i) => n + k * parseInt(c.slice(i * 2 + 1, i * 2 + 3), 16), 0)
+  return style === 'dark' ? l < 116 : l >= 180
+}
+function sizeMatch(t) {
+  const ratio = t.width / t.height
+  return (
+    !shape ||
+    (shape === 'match'
+      ? Math.abs(ratio - aspect) < 0.04
+      : shape === 'portrait'
+        ? ratio < 1
+        : shape === 'landscape'
+          ? ratio > 1
+          : ratio === 1)
+  )
+}
 let observer
 const previews = new Map()
 function renderThumb(node) {
@@ -68,6 +105,8 @@ export function filter(cat = category, search = query) {
     .filter(
       ([t]) =>
         (cat === 'all' || cat === t.category) &&
+        styleMatch(t) &&
+        sizeMatch(t) &&
         (t.name + ' ' + t.slug + ' ' + categories[t.category] + ' ' + english(categories[t.category]))
           .toLocaleLowerCase()
           .includes(query.trim().toLocaleLowerCase()),
@@ -122,7 +161,18 @@ export function toolPanel(key = tool) {
   aside.innerHTML = `<div class="spread"><h2>${tools[key][0]}${key === 'templates' ? '<span class="count" id="count"></span>' : ''}</h2>${button('collapse', small() ? 'X' : 'PanelLeftClose', 'Werkzeuge schließen')}</div><div id="library"></div>`
   const body = $('#library')
   if (key === 'templates') {
-    body.innerHTML = `<div class="pad" style="padding-bottom:13px"><label class="search">${icon('Search')}<input type="search" placeholder="Vorlagen suchen" aria-label="Vorlagen suchen" value="${esc(query)}"></label><div class="filters"></div><label class="check append-option"><input id="append-template" type="checkbox">Als neue Seite einfügen</label></div><div class="grid scroll" id="gallery"></div>`
+    body.innerHTML = `<div class="pad" style="padding-bottom:13px"><label class="search">${icon('Search')}<input type="search" placeholder="Vorlagen suchen" aria-label="Vorlagen suchen" value="${esc(query)}"></label><div class="filters"></div><div class="filter-six">
+<select id="template-style" aria-label="Gestaltungsstil"><option value="">Alle Stile</option><option value="minimal">Minimalistisch</option><option value="serif">Serifen</option><option value="type">Große Schrift</option><option value="dark">Dunkel</option><option value="light">Hell</option><option value="series">Mehrseitig</option></select>
+<select id="template-shape" aria-label="Seitenformat"><option value="">Alle Formate</option><option value="match">Wie Projekt</option><option value="portrait">Hochformat</option><option value="landscape">Querformat</option><option value="square">Quadratisch</option></select></div><label class="check append-option"><input id="append-template" type="checkbox">Als neue Seite einfügen</label></div><div class="grid scroll" id="gallery"></div>`
+    const styles = $('#template-style'),
+      shapes = $('#template-shape')
+    styles.value = style
+    shapes.value = shape
+    styles.onchange = shapes.onchange = () => {
+      style = styles.value
+      shape = shapes.value
+      filter()
+    }
     $('.search input').oninput = (e) => filter(category, e.target.value)
     filter()
     return
@@ -151,6 +201,7 @@ export function toolPanel(key = tool) {
         ['series', 'FileSpreadsheet', 'Serie aus CSV'],
         ['versions', 'History', 'Versionen & Vorlagen'],
       ]) +
+      more('creative', 'Kreativwerkzeuge', 'Palette') +
       more('kits', 'Markenpakete', 'Palette') +
       more('plugins', 'Erweiterungen', 'PanelsTopLeft') +
       '<h3>Layout</h3>' +
@@ -180,7 +231,8 @@ export function toolPanel(key = tool) {
       more('editAI', 'Design bearbeiten', 'WandSparkles') +
       more('translate', 'Design übersetzen', 'Type') +
       more('generate', 'Bild, Grafik oder Video', 'Sparkles') +
-      more('vision', 'Freistellen & Text erkennen', 'ImageIcon') +
+      more('onDevice', 'Lokale Bildmodelle', 'ImageIcon') +
+      more('vision', 'Apple Vision · Mac', 'ImageIcon') +
       '<h3>Entwürfe</h3>' +
       actions([
         ['draft', 'FileJson', 'OpenTempl & MCP'],
@@ -188,6 +240,7 @@ export function toolPanel(key = tool) {
         ['versions', 'History', 'Versionen & Vorlagen'],
       ]),
     elements: () =>
+      more('creative', 'Kreativwerkzeuge', 'Palette') +
       more('frame', 'Bildrahmen einfügen', 'ImageIcon') +
       more('path', 'Bézierpfad zeichnen', 'PenTool') +
       more('qr', 'QR-Code erstellen', 'Scan') +
@@ -213,8 +266,11 @@ export function toolPanel(key = tool) {
       button('image', 'Upload', 'Bild einfügen', 'primary', true) +
       more('frame', 'Bildrahmen einfügen', 'Square') +
       more('assets', 'Medienbibliothek', 'FolderOpen') +
+      more('retouch', 'Retusche & Zweiton', 'PenTool') +
       more('photo', 'Fotowerkzeuge', 'ImageIcon') +
-      more('vision', 'Freistellen & Text erkennen', 'Sparkles') +
+      '<h3>Freistellen & Text erkennen</h3>' +
+      more('onDevice', 'Lokale Bildmodelle', 'Sparkles') +
+      more('vision', 'Apple Vision · Mac', 'ImageIcon') +
       '<p>Ziehe ein Bild auf die Seite oder füge es aus der Zwischenablage ein.</p><p class="muted">PNG, JPEG, WebP, GIF oder SVG · bis 20 MB. Der Import läuft lokal. In einer aktiven Teamsitzung teilst du auch das Originalbild.</p>',
     models: () =>
       '<div class="grid">' +

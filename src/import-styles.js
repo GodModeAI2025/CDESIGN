@@ -131,10 +131,21 @@ export function pptText(node, layout, master, color, scale) {
       }
     }
   }
+  const props = first(node, 'pPr')
+  const lineHeight = Number(first(first(props, 'lnSpc'), 'spcPct')?.getAttribute('val')) / 100000
+  const rtl = ['1', 'true'].includes(props?.getAttribute('rtl'))
+  const listStyle = first(node, 'buAutoNum') ? 'number' : first(node, 'buChar') ? 'bullet' : undefined
+  const fit = first(node, 'normAutofit')?.hasAttribute('fontScale')
   return {
     text,
     ...base,
     ...(runs.length ? { runs: runs.slice(0, 100) } : {}),
-    align: { ctr: 'center', r: 'right' }[first(node, 'pPr')?.getAttribute('algn')] || 'left',
+    align:
+      { ctr: 'center', r: 'right', just: 'justify', justLow: 'justify' }[props?.getAttribute('algn')] ||
+      'left',
+    ...(lineHeight >= 0.1 && lineHeight <= 10 ? { lineHeight } : {}),
+    ...(rtl ? { direction: 'rtl' } : {}),
+    ...(listStyle ? { listStyle } : {}),
+    ...(fit ? { autoFit: true, maxLines: Math.min(100, Math.max(1, paras.length)) } : {}),
   }
 }

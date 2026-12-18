@@ -9,7 +9,7 @@ import { magicAnimatePage, clearPageAnimations } from './canvix/animations.ts'
 import { prepareImages, decode, raster, nodeFor } from './render.js'
 import { loadClip } from './clips.js'
 import { play } from './movie.js'
-import { dataElement, dataText, storeItem, applyBrand, fields, series, checkDesign } from './business.js'
+import { dataElement, dataText, storeItem, applyBrand, fields, series, checkDesign, applyDesignFix } from './business.js'
 import { fromDraft, compose, example, recommend, adapted } from './drafts.js'
 
 const input = (label, key, value, attrs = '') =>
@@ -200,7 +200,8 @@ async function brandKit(doc, change) {
       input('Markenname', 'name', initial.name, 'required maxlength="80"') +
       pick('Fließtext', 'font', fonts, initial.font) +
       pick('Überschriften', 'heading', fonts, initial.heading || initial.font) +
-      row(...initial.colors.map((c, i) => input('Farbe ' + (i + 1), 'c' + i, c, 'type="color"'))) +
+      '<p id="brand-missing-font" role="status" hidden><span>Fehlende Schriften</span> · <strong translate="no"></strong><br>Zum Anwenden wähle eine verfügbare Schrift oder lade die fehlende Schrift unter „Text“ ins Projekt. Beim Speichern bleiben die Namen erhalten.</p>' +
+      '<div class="row wrap"><b>Markenfarben</b><button type="button" class="outline" id="remove-tone">Letzte entfernen</button><button type="button" class="soft" id="add-tone">Farbe hinzufügen</button></div><div id="brand-colors"></div>' +
       field(
         'Logos hinzufügen',
         '<input type="file" multiple id="brand-logo" accept="image/png,image/jpeg,image/webp"><img hidden id="logo-view" alt="Markenlogo" style="max-width:100%;max-height:70px">',
@@ -209,6 +210,7 @@ async function brandKit(doc, change) {
       button('discardLogo', null, 'Logo aus Paket entfernen', 'outline') +
       check('Logo auf jeder Seite als Bild einfügen', 'addLogo', false) +
       check('Farben und Schrift auf alle Seiten anwenden', 'apply', true) +
+      '<p id="brand-few-colors" role="status" hidden>Zum Anwenden brauchst du mindestens zwei verschiedene Farben. Du kannst diese Palette trotzdem speichern.</p>' +
       '<p>Die Zuordnung folgt der Helligkeit. Gesperrte Ebenen bleiben erhalten. Gleiche Markennamen aktualisieren die gespeicherte Marke.</p>' +
       submitRow('Lokal speichern'),
     async (data) => {
@@ -217,7 +219,8 @@ async function brandKit(doc, change) {
         font: data.font,
         heading: data.heading,
         logos: [...logos],
-        colors: [0, 1, 2, 3].map((i) => data['c' + i]),
+        ...(logos.length ? { logoIndex: +data.logoIndex } : {}),
+        colors: paletteValues(),
       }
       if (!brand.name) throw Error('Markenname fehlt.')
       const logo = logos[data.logoIndex]
@@ -243,19 +246,49 @@ async function brandKit(doc, change) {
       }
       assertSize(next)
       parseProject(serialize(next))
-      await storeItem('put', 'brand:' + brand.name, { ...brand, logoIndex: +data.logoIndex || 0 })
+      await storeItem('put', 'brand:' + brand.name, brand)
       change(() => {
         Object.assign(doc, next)
       })
     },
   )
   const form = $('#modal form'),
-    { saved, logoIndex, addLogo } = form.elements,
+    { saved, logoIndex, addLogo, font, heading, apply } = form.elements,
     upload = $('#brand-logo'),
     preview = $('#logo-view'),
     discard = $('[data-act=discardLogo]'),
     del = $('#delete-brand'),
     submit = form.querySelector('[type=submit]')
+  const tones = $('#brand-colors')
+  const paletteValues = () => Array.from(tones.querySelectorAll('input'), (input) => input.value)
+  function updateApply() {
+    const few = new Set(paletteValues()).size < 2
+    const missing = [...new Set([font.value, heading.value].filter((family) => !Object.hasOwn(fonts, family)))]
+    $('#brand-few-colors').hidden = !few
+    $('#brand-missing-font').hidden = !missing.length
+    $('#brand-missing-font strong').textContent = missing.join(', ')
+    apply.disabled = few || !!missing.length
+    if (apply.disabled) apply.checked = false
+  }
+  function setFont(select, family) {
+    select.querySelector('[data-missing]')?.remove()
+    if (!Object.hasOwn(fonts, family)) {
+      const option = new Option(family, family)
+      option.dataset.missing = ''
+      option.translate = false
+      select.prepend(option)
+    }
+    select.value = family
+  }
+  tones.oninput = tones.onchange = font.onchange = heading.onchange = updateApply
+  function showColors(colors) {
+    tones.innerHTML = colors.map((c, i) => input('Farbe ' + (i + 1), 'c' + i, c, 'type="color"')).join('')
+    $('#add-tone').disabled = colors.length >= 24
+    $('#remove-tone').disabled = colors.length <= 1
+    updateApply()
+  }
+  $('#add-tone').onclick = () => showColors([...paletteValues(), '#6852dd'])
+  $('#remove-tone').onclick = () => showColors(paletteValues().slice(0, -1))
   function showLogo() {
     const logo = logos[logoIndex.value]
     preview.hidden = !logo
@@ -311,15 +344,11 @@ async function brandKit(doc, change) {
   const restore = (brand) => {
     logos = [...(brand.logos || (brand.logo ? [brand.logo] : []))]
     refresh(brand.logoIndex)
-    form.elements.heading.value = brand.heading || brand.font
+    setFont(heading, brand.heading || brand.font)
     del.hidden = !saved.value
     form.elements.namedItem('name').value = brand.name
-    form.elements.font.value = brand.font
-    brand.colors.forEach((c, i) => {
-      const input = form.elements['c' + i]
-      input.value = c
-      input.dispatchEvent(new Event('change', { bubbles: true }))
-    })
+    setFont(font, brand.font)
+    showColors(brand.colors)
   }
   del.onclick = () => {
     if (!saved.value || !confirm(localize('Gespeicherte Marke löschen?'))) return
@@ -332,7 +361,7 @@ async function brandKit(doc, change) {
   }
   saved.onchange = () =>
     load(async () => restore(saved.value ? await storeItem('get', saved.value) : initial))
-  refresh()
+  restore(initial)
   busy(false)
 }
 async function versions(doc, replace) {
@@ -964,6 +993,25 @@ export function studio(action, { history, change, insert, replace, select, curre
         '<p>Geprüft werden Textgröße, leere Texte, Bildauflösung, Alternativtexte und Seitenposition. Die Kontrastschätzung nutzt einfarbige Flächen.</p><div id="issues" class="stack"></div>',
       )
       const holder = $('#issues')
+      const fixes = issues.filter((issue) => issue.fix && ('fontSize' in issue.fix || 'fill' in issue.fix))
+      if (fixes.length) {
+        const all = document.createElement('button')
+        all.type = 'button'
+        all.id = 'fix-all'
+        all.className = 'soft'
+        all.textContent = 'Schriftgröße und Kontrast korrigieren (' + fixes.length + ')'
+        all.onclick = () => {
+          change(() => {
+            for (const issue of fixes) {
+              const e = doc.pages[issue.page].elements.find((el) => el.id === issue.id)
+              applyDesignFix(e, issue)
+            }
+          })
+          $('#modal').close()
+          toast('Korrekturen übernommen. Bitte das Layout prüfen.')
+        }
+        holder.before(all)
+      }
       for (const issue of issues) {
         const item = document.createElement('div')
         item.className = 'spread saved'
@@ -980,7 +1028,7 @@ export function studio(action, { history, change, insert, replace, select, curre
           $('#modal').close()
           history.index = issue.page
           const el = history.page.elements.find((t) => t.id === issue.id)
-          if (fix) change(() => Object.assign(el, issue.fix))
+          if (fix) change(() => applyDesignFix(el, issue))
           render()
           select(issue.id)
           openRight()

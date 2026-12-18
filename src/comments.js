@@ -98,7 +98,7 @@ export function commentDialog(ctx, overlay, focus, author, setAuthor) {
       '<button type="button" class="outline" id="pick-point">Punkt wählen</button></div>' +
       field('Kommentar', '<textarea name="comment" id="comment" required maxlength="2000"></textarea>') +
       submitRow('Kommentieren') +
-      '<h3>Gemeinsam bearbeiten</h3><p>Beide Seiten teilen das ganze Projekt einschließlich Medien und Kommentaren. Name, Mauszeiger und Auswahl sind während der Sitzung sichtbar. Nur mit vertrauten Personen verbinden. Beide benötigen CDESIGN 5.0. Vor dem Beitritt die eigene Arbeit sichern. Bei Konflikten entscheidet der Gastgeber.</p>' +
+      '<h3>Gemeinsam bearbeiten</h3><p>Beide Seiten teilen das ganze Projekt einschließlich Medien und Kommentaren. Name, Mauszeiger und Auswahl sind während der Sitzung sichtbar. Nur mit vertrauten Personen verbinden. Beide benötigen CDESIGN 6.0. Vor dem Beitritt die eigene Arbeit sichern. Bei Konflikten entscheidet der Gastgeber.</p>' +
       '<div id="team-controls" class="stack"></div><p id="team-status" role="status" hidden></p>',
     submit,
     'wide',

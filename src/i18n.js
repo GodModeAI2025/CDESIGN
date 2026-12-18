@@ -1,3 +1,8 @@
+import * as creative6 from './en-creative6.js'
+import * as retouch6 from './en-retouch6.js'
+import * as main6 from './en-six.js'
+import * as export6 from './en-export6.js'
+const version6 = [main6, creative6, retouch6, export6]
 import editor, { patterns as editorPatterns } from './en-edit.js'
 import studio, { patterns as studioPatterns } from './en-studio.js'
 import services, { patterns as servicePatterns } from './en-services.js'
@@ -8,6 +13,7 @@ const labels = new Map(
     ...editor,
     ...studio,
     ...services,
+    ...Object.assign({}, ...version6.map((part) => part.default)),
     Lizenzen: 'Licenses',
     'GitHub-Projekte und ihre Beiträge ansehen': 'View the GitHub projects and their contributions',
     Impressum: 'Legal notice',
@@ -26,7 +32,12 @@ const labels = new Map(
     'Ohne Titel': 'Untitled',
   }),
 )
-const patterns = [...editorPatterns, ...studioPatterns, ...servicePatterns]
+const patterns = [
+  ...version6.flatMap((part) => part.patterns || []),
+  ...editorPatterns,
+  ...studioPatterns,
+  ...servicePatterns,
+]
 
 export function english(source, element) {
   if (!source) return source

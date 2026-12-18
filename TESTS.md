@@ -2,6 +2,25 @@
 
 Geprüft am 18. Dezember 2026 unter macOS mit Node.js 24.19.0, npm 11.17.0, Playwright 1.66.0 und lokal installiertem Google Chrome.
 
+## Version 6.0
+
+Die getestete Einzeldatei umfasst 16.567.423 Bytes. SHA-256 `92b4ac9638388b51d47cc11dbad8992a5b3e1fe62d77fbf2a917f092f3a9610b`. Die Tests liefen lokal mit Chrome. Die automatisierten Projekt-, Server- und MCP-Tests meldeten 43 bestandene Fälle und keine ausgelassenen Fälle.
+
+| Prüfung | Beobachtung |
+| --- | --- |
+| [Dateimenü und Werkzeugbereiche](tests/menu-sections.mjs) | Je 16 Dateibefehle und neun Bereiche auf dem Desktop und in der Touch-Emulation. 50 von 50 Aufrufen bestanden. |
+| [Befehlssuche](tests/commands5.mjs) | Alle 103 festen und drei auswahlabhängigen Befehle wurden im passenden Zustand ausgeführt. Bei 38 kontextabhängigen Sperren wurde der Grund geprüft. |
+| [Werkzeugbefehle](tests/menu-actions.mjs) | 37 verschiedene Aktionen mit Prüfung des zugehörigen Dialogs, Fensters, Dateiwählers oder der Projektänderung. Dazu kommen [137 Einfügekacheln](tests/insert5.mjs) und [14 Prüfungen der sichtbaren Bildwirkung](tests/menu-text-check.mjs) ohne Abweichung. |
+| [Textexport](tests/export6.mjs) und [Nummerierung](tests/text5.mjs) | Nummerierte Absätze im Folien-XML, SVG-Textspannen und durchsuchbarer PDF-Text. Eine Aufzählung mit gemischten Stilen und automatischer Einpassung wurde nach dem PPTX-Export in CDESIGN wieder geöffnet. Beide Textzeilen mit Umlauten ließen sich aus dem Vektor-PDF lesen. |
+| [Gestaltung](tests/creative6.mjs) | Je sechs Farbpaletten und Schriftpaare mit unterschiedlichen Vorschauen, aus einem Bild abgeleitete Farben nur auf Seite 2, Schriftwechsel auf beiden Seiten, sechs Muster und vier Geräterahmen. Alle 562 Symbolpfade sind verschieden und messbar. Die Suche und das Einfügen wurden an Beispielen geprüft. |
+| [Marken](tests/brand6.mjs) und [Arbeitsabläufe](tests/workflows6.mjs) | Bis zu 24 Farben, Schutz vor einfarbiger Anwendung, zwei Logos und aktive Auswahl, ungenutzte und abgewählte Schriftdateien ausgeschlossen, fehlende Schriften bewusst ersetzt. Sechs Stil- und vier Formatfilter, zwei Ebenen per Ziehen und per Klick verschoben und getrennte Gruppen auf einer duplizierten Zielseite. |
+| [Designcheck](tests/features.test.mjs) | Geerbte und einzeln gesetzte Textgrößen, überlappende Stile und gesperrte Ebenen. Im Editor wurden zwei Korrekturen gemeinsam zurückgenommen. |
+| [Retusche](tests/retouch6.mjs) | Entfernen, Verpixeln, Wiederherstellen, Originalvergleich, Strichverlauf, Zoom, Zweiton, Speichern, Öffnen und Touch-Eingabe. |
+| [Lokale Modelle](tests/local-models6.mjs) | Falsche Datei abgewiesen. Nach dem Start wurde der Browser offline geschaltet. Die deutschen und englischen Tesseract-Daten erkannten „NOVA 2026“. U²-Netp lieferte eine Maske mit transparenten und deckenden Bereichen. Das Projekt enthielt Motiv, Hintergrund und das ausgeblendete Original. |
+| [Verbindungen](tests/connections.mjs) und [WebRTC](tests/direct.mjs) | Apple Vision hat Text erkannt und das Motiv getrennt. Der erste Lauf überschritt die ursprüngliche Wartezeit von 45 Sekunden. Die Prüfung wartet jetzt auf den lokalen Begleitdienst und zeigt einen Fehler sofort an. Eine WebRTC-Direktverbindung zwischen getrennten Chrome-Profilen auf demselben Mac war erfolgreich. |
+
+Die Prüfgruppen überschneiden sich. Die Menüläufe prüfen die erreichbaren Befehle und deren jeweiliges Ziel. Für die genannten Arbeitsabläufe prüfen zusätzliche Tests gespeicherte Inhalte, Pixel oder Exportdateien. Die Mobiltests verwenden Chrome-Emulation. Die Tests umfassen weder eine Abnahme auf physischen Mobilgeräten noch eine Kontrolle in Microsoft PowerPoint selbst. Die Gemini-Antworten und das Mikrofon wurden simuliert. Die lokale Modellprüfung misst keine allgemeine Erkennungsqualität.
+
 ## Sprachwechsel, rechtliche Angaben und Quellen
 
 `npm run test:legal` startet [die Prüfung der Direktlinks](tests/legal.mjs) und [den Sprachtest](tests/language.mjs). Mit `CDESIGN_URL` laufen dieselben Prüfungen gegen die veröffentlichte Website. Der Test nutzt isolierte Chrome-Profile für Desktop und Touch-Emulation.
@@ -17,7 +36,7 @@ Geprüft am 18. Dezember 2026 unter macOS mit Node.js 24.19.0, npm 11.17.0, Play
 | Prüfung | Beobachtung |
 | --- | --- |
 | Build | Die erzeugte Einzeldatei enthält 52 Schriftfamilien sowie die Lizenzhinweise. |
-| Modell, lokaler Server und MCP | 39 Tests einschließlich [v3.test.mjs](tests/v3.test.mjs) und [v4.test.mjs](tests/v4.test.mjs) bestanden. |
+| Modell, lokaler Server und MCP | 43 Tests einschließlich [v3.test.mjs](tests/v3.test.mjs) und [v4.test.mjs](tests/v4.test.mjs) bestanden. |
 | Vorlagen | 374 eindeutige Entwürfe mit 434 Seiten und 5.155 Elementen durchliefen den Speichern-Öffnen-Vergleich. |
 | Galerie | Der Test hat die Liste im Browser durchlaufen und für alle 374 Vorlagen ein Canvas mit positiver Breite und Höhe festgestellt. |
 | Bearbeitung | Ziehen und Vergrößern mit der Maus, Farbfeld und Hex-Eingabe, Ebenen, Sperren, Sichtbarkeit, Text, Freihandzeichnung, Größenwechsel und Platzhalter funktionierten. |
@@ -31,7 +50,7 @@ Geprüft am 18. Dezember 2026 unter macOS mit Node.js 24.19.0, npm 11.17.0, Play
 | Entwürfe | Die lokale Variante des Designassistenten und ein OpenTempl-Beispiel wurden in bearbeitbare Projekte übernommen. Der MCP-Test verwendet eine stdio-Verbindung mit dem offiziellen SDK und ruft mit `MCP_RENDER=1` alle neun Werkzeuge einschließlich PNG-Vorschau und PPTX-Export auf. |
 | Film | FFmpeg erzeugte ein Testvideo und eine Sinus-Tonspur. Import, Zuschnitt, Speichern, Öffnen, Animation, Wiedergabe und Export liefen in Chrome. FFmpeg erkannte VP9 und Opus mit einem messbaren Audiosignal. |
 
-## Version 5.0
+## Historische Prüfung von Version 5.0
 
 Der zweisprachige Build mit dem aktualisierten Hinweis zum zentralen Impressum enthält 10.920.124 Bytes. Die SHA-256-Prüfsumme der eigenständigen HTML-Datei lautet `bc871d2cb694fc4101288eae63de11c6204f8b27744a9256ab18ed39090e3a1e`.
 
@@ -100,6 +119,7 @@ Für den [Stand vor dem neuen Entwurfsdialog](https://github.com/GodModeAI2025/C
 ```sh
 CDESIGN_URL=https://godmodeai2025.github.io/CDESIGN/ npm run test:menus
 CDESIGN_URL=https://godmodeai2025.github.io/CDESIGN/ npm run test:five
+CDESIGN_URL=https://godmodeai2025.github.io/CDESIGN/ CDESIGN_MODELS=/pfad/zu/modellen npm run test:six
 CDESIGN_URL=https://godmodeai2025.github.io/CDESIGN/ npm run test:four
 CDESIGN_URL=https://godmodeai2025.github.io/CDESIGN/ npm run test:pro
 CDESIGN_URL=https://godmodeai2025.github.io/CDESIGN/ npm run test:settings
@@ -112,6 +132,8 @@ npm ci
 MCP_RENDER=1 npm run check
 VISION_TEST=1 npm run test:connections
 ```
+
+Für die drei Offline-Analysen lege die [Modelldateien aus der Anleitung](VERSION-6.md) in einen Ordner und setze `CDESIGN_MODELS` auf dessen Pfad. Ohne diese Variable prüft der Modelltest die Ablehnung einer falschen Datei und überspringt die Analysen mit echten Modellen. `npm run test:six` startet alle sechs neuen Browserprüfungen.
 
 Für `VISION_TEST=1` werden macOS 14 oder neuer, Apple Vision und Swift benötigt. Ohne diese Variable wird der Vision-Abschnitt übersprungen. Der Test für den optionalen Dienst benötigt einen freien Port 4174. `npm run check` erzeugt die HTML-Datei neu, führt die [Modell- und Servertests](tests/model.test.mjs) aus und startet danach die [Browserprüfung](tests/browser.mjs) und die [Studio-Prüfung](tests/studio.mjs). Ist FFmpeg im Suchpfad verfügbar, erzeugt der zweite Test zusätzlich Medien und prüft die Tonspur. Auf einem Mac mit Google Chrome verwendet der Test die installierte Anwendung in einem isolierten Profil. Für Playwright Chromium auf anderen Systemen kannst du vor der Prüfung `npx playwright install chromium` ausführen. Die Installation benötigt Netzwerkzugriff. Alternativ wählt `CHROME_CHANNEL=chrome` ein installiertes Chrome aus.
 

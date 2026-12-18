@@ -247,6 +247,8 @@ function lineXml(l: LineElement, id: number): string {
 // ── text mapping (paragraphs, spans, lists, rtl) ─────────────
 
 interface RunStyle {
+  fontFamily?: string
+  fontSize?: number
   bold?: boolean
   italic?: boolean
   underline?: boolean
@@ -257,24 +259,25 @@ interface RunStyle {
 function runXml(text: string, style: RunStyle, el: TextElement, fontSizePx: number): string {
   const rPr = [
     `lang="en-US"`,
-    `sz="${Math.max(100, Math.round(fontSizePx * 0.75 * 100))}"`,
-    el.bold || style.bold ? 'b="1"' : '',
-    el.italic || style.italic ? 'i="1"' : '',
-    el.underline || style.underline ? 'u="sng"' : '',
-    el.strike || style.strike ? 'strike="sngStrike"' : '',
+    `sz="${Math.min(400000, Math.max(100, Math.round((style.fontSize ?? fontSizePx) * 0.75 * 100)))}"`,
+    (style.bold ?? el.bold) ? 'b="1"' : '',
+    (style.italic ?? el.italic) ? 'i="1"' : '',
+    (style.underline ?? el.underline) ? 'u="sng"' : '',
+    (style.strike ?? el.strike) ? 'strike="sngStrike"' : '',
     el.letterSpacing ? `spc="${Math.round(el.letterSpacing * 0.75 * 100)}"` : '',
   ]
     .filter(Boolean)
     .join(' ')
-  const font = `<a:latin typeface="${xesc(el.fontFamily)}"/><a:ea typeface="${xesc(el.fontFamily)}"/><a:cs typeface="${xesc(el.fontFamily)}"/>`
+  const face = xesc(style.fontFamily ?? el.fontFamily)
+  const font = `<a:latin typeface="${face}"/><a:ea typeface="${face}"/><a:cs typeface="${face}"/>`
   const fill = solidFill(style.color && parseColor(style.color) ? style.color : el.fillGradient ? el.fillGradient.from : el.fill, { opacity: el.opacity })
-  return `<a:r><a:rPr ${rPr} dirty="0">${font}${fill}</a:rPr><a:t>${xesc(text)}</a:t></a:r>`
+  return `<a:r><a:rPr ${rPr} dirty="0">${fill}${font}</a:rPr><a:t>${xesc(text)}</a:t></a:r>`
 }
 
 /** Split a text + span list into paragraphs of styled runs. */
 function paragraphsOf(el: TextElement): { runs: { text: string; style: RunStyle }[] }[] {
   const source = el.uppercase ? el.text.toUpperCase() : el.text
-  const spans = normalizeSpans(el.spans, el.text)
+  const spans = el.printParagraphs?.spans ?? normalizeSpans(el.spans, el.text)
   // apply the same case transform to span text (normalizeSpans
   // guarantees the concatenation equals el.text)
   const styled: { text: string; style: RunStyle }[] = spans
@@ -293,10 +296,10 @@ function paragraphsOf(el: TextElement): { runs: { text: string; style: RunStyle 
 
 function textXml(t: TextElement, id: number, ctx: SlideMapContext): string | null {
   void ctx
-  const effSize = effectiveFontSize(t)
+  const effSize = t.printParagraphs?.size ?? effectiveFontSize(t)
   const paras = paragraphsOf(t)
   const rtl = t.direction === 'rtl'
-  const align = t.align === 'center' ? 'ctr' : t.align === 'justify' ? 'just' : rtl ? (t.align === 'left' ? 'r' : 'l') : t.align === 'right' ? 'r' : 'l'
+  const align = t.align === 'center' ? 'ctr' : t.align === 'justify' ? 'just' : t.align === 'right' ? 'r' : 'l'
   // v0.22 re-wrap safety: PowerPoint's line engine wraps slightly
   // differently than the browser's. bare <a:normAutofit/> (no scale)
   // tells PowerPoint to shrink-on-overflow instead of spilling text
@@ -304,23 +307,24 @@ function textXml(t: TextElement, id: number, ctx: SlideMapContext): string | nul
   // measured scale rides along so PowerPoint starts where we left off.
   const bodyPr =
     `<a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" anchor="t">` +
-    (t.autoFit && effSize < t.fontSize
-      ? `<a:normAutofit fontScale="${Math.max(10000, Math.round((effSize / t.fontSize) * 100000))}" lnSpcReduction="0"/>`
+    (t.autoFit
+      ? `<a:normAutofit fontScale="${Math.max(1000, Math.round((effSize / t.fontSize) * 100000))}" lnSpcReduction="0"/>`
       : `<a:normAutofit/>`) +
     `</a:bodyPr>`
-  const ppr =
-    `<a:pPr algn="${align}"${rtl ? ' rtl="1"' : ''}>` +
-    (t.lineHeight !== 1 ? `<a:lnSpc><a:spcPct val="${Math.round(t.lineHeight * 100000)}"/></a:lnSpc>` : '') +
-    (t.listStyle === 'bullet'
-      ? `<a:buFont typeface="Arial"/><a:buChar char="•"/>`
-      : t.listStyle === 'number'
-        ? `<a:buAutoNum type="arabicPeriod"/>`
-        : '') +
-    `</a:pPr>`
+  const indent = emu(t.printParagraphs?.indent || 0)
+  let number = 0
   const body = paras
     .map((p) => {
-      if (!p.runs.length) return `<a:p>${ppr}</a:p>`
-      return `<a:p>${ppr}${p.runs.map((r) => runXml(r.text, r.style, t, effSize)).join('')}</a:p>`
+      const listed = indent > 0 && p.runs.some(r => r.text.trim())
+      const margin = listed ? ` ${rtl ? 'marR' : 'marL'}="${indent}" indent="-${indent}"` : ''
+      const bullet = !listed ? '<a:buNone/>' : t.listStyle === 'bullet'
+        ? '<a:buFont typeface="Arial"/><a:buChar char="•"/>'
+        : `<a:buAutoNum type="arabicPeriod"${++number === 1 ? ' startAt="1"' : ''}/>`
+      const ppr = `<a:pPr algn="${align}"${rtl ? ' rtl="1"' : ''}${margin}>` +
+        `<a:lnSpc><a:spcPct val="${Math.round(t.lineHeight * 100000)}"/></a:lnSpc>` +
+        `${bullet}</a:pPr>`
+      // PowerPoint applies fontScale to the authored sizes, once.
+      return `<a:p>${ppr}${p.runs.map((r) => runXml(r.text, r.style, t, t.fontSize)).join('')}</a:p>`
     })
     .join('')
   return (

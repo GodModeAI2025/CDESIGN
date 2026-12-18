@@ -53,6 +53,7 @@ const headings = {
   'studio:series': 'Serie aus CSV',
   'studio:versions': 'Versionen & Vorlagen',
   'pro:kits': 'Markenpakete',
+  'pro:creative': 'Kreativwerkzeuge',
   'pro:plugins': 'Erweiterungen',
   'studio:layout': 'Raster & Hilfslinien',
   'studio:check': 'Designcheck',
@@ -69,6 +70,8 @@ const headings = {
   'pro:generate': 'Bild, Grafik oder Video erstellen',
   'studio:draft': 'OpenTempl & MCP',
   'pro:photo': 'Fotowerkzeuge',
+  'pro:retouch': 'Retusche & Zweiton',
+  'pro:onDevice': 'Lokale Bildmodelle',
   'pro:vision': 'Motiv und Text trennen',
 }
 const tested = new Set()

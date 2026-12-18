@@ -23,7 +23,9 @@ function provider(label, details, local = true) {
   const initial = hasGemini() ? 'direct' : local ? 'local' : 'remote'
   return (
     field(label, '<select name="provider">' + options(values, initial) + '</select>') +
-    (local ? '<p id="browser-model">Die lokale KI verwendet Modelle deines Browsers. Beim ersten Einsatz kann er Modelldateien herunterladen.</p>' : '') +
+    (local
+      ? '<p id="browser-model">Die lokale KI verwendet Modelle deines Browsers. Beim ersten Einsatz kann er Modelldateien herunterladen.</p>'
+      : '') +
     '<div id="gemini-fields" class="stack"><p>' +
     details +
     '</p>' +
@@ -90,6 +92,7 @@ async function setPixels(ctx, e, c) {
     Object.assign(e, { src, naturalWidth: c.width, naturalHeight: c.height })
     delete e.svg
     delete e.qr
+    delete e.retouch
   })
 }
 export async function photo(ctx) {
@@ -257,6 +260,7 @@ export function vision(ctx) {
         const layers = []
         delete e.svg
         delete e.qr
+        delete e.retouch
         for (const front of data.mode === 'mask' ? [true] : [false, true]) {
           const part = new ImageData(new Uint8ClampedArray(pixels.data), c.width, c.height)
           for (let j = 0; j < alpha.length; j += 4)
@@ -321,7 +325,10 @@ export function translate(ctx) {
       field('Von', '<input name="from" required value="de">') +
       field('Nach', '<input name="to" required value="en">') +
       '</div>' +
-      provider('Übersetzungsdienst', 'Google erhält die oben genannten Inhalte aller Seiten, auch ausgeblendeter Seiten.') +
+      provider(
+        'Übersetzungsdienst',
+        'Google erhält die oben genannten Inhalte aller Seiten, auch ausgeblendeter Seiten.',
+      ) +
       (hasRuns
         ? '<label class="check"><input type="checkbox" name="resetStyles" required>Beim Übersetzen dürfen die Einzelstile markierter Wörter entfallen. Die Grundformatierung der Textfelder bleibt erhalten.</label>'
         : '') +
@@ -384,7 +391,10 @@ export function editAI(ctx) {
       'Änderung',
       '<textarea required name="prompt" placeholder="Färbe die Überschriften violett und vergrößere sie um 10 %."></textarea>',
     ) +
-      provider('Modell', 'Google erhält deinen Auftrag sowie Texte und Layoutdaten entsperrter Ebenen aller Seiten, auch ausgeblendeter Seiten.') +
+      provider(
+        'Modell',
+        'Google erhält deinen Auftrag sowie Texte und Layoutdaten entsperrter Ebenen aller Seiten, auch ausgeblendeter Seiten.',
+      ) +
       submitRow('Änderungen anwenden'),
     async (data) => {
       const doc = ctx.history.doc

@@ -89,6 +89,33 @@ test('hard line breaks and unfit content are reported, never dropped', () => {
   )
 })
 
+test('justification stretches soft lines only, preserving the original words', () => {
+  const sample = layout({ autoFit: false, text: 'one two three', width: 155, align: 'justify' })
+  assert.equal(sample.rows.length, 2)
+  const [first, last] = sample.rows
+  assert.equal(first.parts.map((p) => p.text).join(''), 'one two')
+  assert.equal(first.parts.at(-1).x + first.parts.at(-1).width, 155)
+  assert.equal(last.parts[0].x, 0)
+  assert.equal(last.width, 100)
+  const fitted = layout({ text: 'one two three', width: 155, height: 100, maxLines: 2, align: 'justify' })
+  assert.deepEqual(fitted.rows, sample.rows)
+})
+
+test('right-to-left lists put markers to the right of content and retain the requested font weight', () => {
+  const sample = layout({
+    text: 'abc',
+    autoFit: false,
+    fontWeight: 500,
+    align: 'right',
+    direction: 'rtl',
+    listStyle: 'bullet',
+  })
+  const [bullet, word] = sample.rows[0].parts
+  assert.equal(bullet.x + bullet.width, 150)
+  assert.ok(word.x + word.width < bullet.x)
+  assert.equal(word.style.fontStyle, '500')
+})
+
 test('project input validates list style, fitting and line limit and reads projects without them', async () => {
   const result = await build({
     alias: { '@/lib': process.cwd() + '/src/canvix' },
@@ -108,6 +135,9 @@ test('project input validates list style, fitting and line limit and reads proje
   doc.pages[0].elements.push(e)
   const read = () => api.parseProject(api.serialize(doc)).pages[0].elements[0]
   assert.equal(read().autoFit, undefined)
+  Object.assign(e, { align: 'justify', direction: 'rtl', fontWeight: 600 })
+  const styled = read()
+  assert.deepEqual([styled.align, styled.direction, styled.fontWeight], ['justify', 'rtl', 600])
   Object.assign(e, { autoFit: true, maxLines: 3, listStyle: 'bullet' })
   const saved = read()
   assert.deepEqual([saved.autoFit, saved.maxLines, saved.listStyle], [true, 3, 'bullet'])
@@ -117,6 +147,9 @@ test('project input validates list style, fitting and line limit and reads proje
     ['maxLines', 1.2],
     ['maxLines', 101],
     ['listStyle', 'script'],
+    ['direction', 'unknown'],
+    ['fontWeight', 550],
+    ['fontWeight', '600'],
     ['curve', 5],
   ]) {
     const was = e[key]

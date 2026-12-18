@@ -77,6 +77,43 @@ test('design check locates and corrects low contrast on plain backgrounds', () =
   Object.assign(e, issue.fix)
   assert.equal(api.checkDesign(d).length, 0)
 })
+test('design check fixes only visible, affected text styles and preserves overlapping styles', () => {
+  const d = api.blank(1000, 600)
+  const e = api.createTextElement({ text: 'Abc', fill: '#ffffff', fontSize: 5 })
+  const hidden = { start: 0, end: 1, fill: '#ffffff', fontSize: 2, bold: true, italic: false }
+  const tiny = { ...hidden, fontSize: 7, fill: '#dddddd', underline: true, italic: true }
+  const clear = { ...hidden, start: 1, end: 3, fontSize: 32, fill: '#112233', fontFamily: 'Inter' }
+  e.runs = structuredClone([hidden, tiny, clear])
+  d.pages[0].elements.push(e)
+  const issues = api.checkDesign(d)
+  assert.equal(issues.length, 2)
+  api.applyDesignFix(e, issues.find((i) => i.fix.fill))
+  assert.deepEqual(e.runs, [hidden, { ...tiny, fill: '#000000' }, clear])
+  assert.equal(api.checkDesign(d).length, 1)
+  api.applyDesignFix(e, issues.find((i) => i.fix.fontSize))
+  assert.deepEqual(e.runs, [hidden, { ...tiny, fontSize: 12, fill: '#000000' }, clear])
+  assert.equal(e.fontSize, 5)
+  assert.equal(e.fill, '#ffffff')
+  assert.deepEqual(api.checkDesign(d), [])
+})
+test('design check repairs inherited sizes, respects locks and keeps explicit run properties', () => {
+  const d = api.blank(1000, 600)
+  const e = api.createTextElement({ text: 'Ab', fill: '#ffffff', fontSize: 5 })
+  e.runs = [{ start: 1, end: 2, fill: '#ffffff', bold: true, italic: false }]
+  d.pages[0].elements.push(e)
+  const fixes = api.checkDesign(d)
+  const before = structuredClone(e)
+  e.locked = true
+  for (const issue of fixes) api.applyDesignFix(e, issue)
+  assert.ok(api.checkDesign(d).every((i) => !i.fix))
+  e.locked = false
+  assert.deepEqual(e, before)
+  for (const issue of fixes) api.applyDesignFix(e, issue)
+  assert.equal(e.fontSize, 12)
+  assert.equal(e.fill, '#000000')
+  assert.deepEqual(e.runs, [{ ...before.runs[0], fill: '#000000' }])
+  assert.deepEqual(api.checkDesign(d), [])
+})
 test('explicit format and accent override automatic keyword detection', () => {
   const draft = api.compose('Meine Story #112233', { format: 'square', accent: '#00986f' })
   const d = api.fromDraft(draft)

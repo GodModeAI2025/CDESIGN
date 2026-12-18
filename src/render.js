@@ -1,4 +1,4 @@
-import { textLayout, formattedText } from './text-layout.js'
+import { textLayout, formattedText, exportText } from './text-layout.js'
 import { annotations } from './pdf-links.js'
 import { loadFonts } from './fonts.js'
 import Konva from 'konva'
@@ -128,6 +128,7 @@ export function nodeFor(e, resolution, interactive = false) {
     case 'path':
       shape = new Konva.Path({
         ...colors,
+        ...(e.fill === 'transparent' ? { lineCap: 'round', lineJoin: 'round' } : {}),
         data: e.pathData,
         scaleX: w / 100,
         scaleY: h / 100,
@@ -164,7 +165,14 @@ export function nodeFor(e, resolution, interactive = false) {
         }
         for (const row of layout.rows) {
           for (const { text, x, y, style, base } of row.parts) {
-            const t = new Konva.Text({ x, y, text, lineHeight: e.lineHeight, ...style })
+            const t = new Konva.Text({
+              x,
+              y,
+              text,
+              lineHeight: e.lineHeight,
+              direction: e.direction || 'ltr',
+              ...style,
+            })
             if (base && e.fillGradient) {
               // Offset the field-wide gradient without recolouring marked words.
               const paint = {
@@ -193,7 +201,8 @@ export function nodeFor(e, resolution, interactive = false) {
         lineHeight: e.lineHeight,
         letterSpacing: e.letterSpacing,
         align: e.align,
-        fontStyle: [e.bold ? 'bold' : '', e.italic ? 'italic' : ''].join(' ').trim() || 'normal',
+        fontStyle:
+          [e.fontWeight || (e.bold ? 'bold' : ''), e.italic ? 'italic' : ''].join(' ').trim() || 'normal',
         textDecoration: [e.underline ? 'underline' : '', e.strike ? 'line-through' : ''].join(' ').trim(),
         ...colors,
       })
@@ -307,10 +316,15 @@ export async function pdf(doc, scale, onProgress) {
   const root = pdf.addObject(`<< /Type /Catalog /Pages ${pdf.ref(tree)} >>`)
   return new Blob([pdf.finalize(root)], { type: 'application/pdf' })
 }
-// Flatten only the layers whose appearance the target format cannot express.
-function printLayer(e, scale) {
-  if (!(
-    formattedText(e) ||
+// The export dialog and the writers use the same fallback decisions.
+export function rasterLayer(e, format) {
+  return (
+    (e.type === 'text' &&
+      (e.runs?.some((r) => r.fontFamily?.startsWith('Local ')) ||
+        (e.fillGradient && (format !== 'svg' || formattedText(e))) ||
+        (format === 'vectorpdf' &&
+          (e.direction === 'rtl' ||
+            /[\u0590-\u08ff\u3040-\u9fff\uac00-\ud7af\ud800-\udfff]/.test(e.text))))) ||
     e.fontFamily?.startsWith('Local ') ||
     (e.type === 'chart' && !['bar', 'line'].includes(e.kind)) ||
     e.type === 'sculpture' ||
@@ -327,8 +341,12 @@ function printLayer(e, scale) {
         e.contrast ||
         e.saturation ||
         (e.filter && e.filter !== 'none')))
-  ))
-    return e
+  )
+}
+export const flatBlend = (page) =>
+  page.elements.some((e) => e.visible && e.type !== 'audio' && e.blend && e.blend !== 'source-over')
+function printLayer(e, scale, format) {
+  if (!rasterLayer(e, format)) return formattedText(e) ? exportText(e, format) : e
   const g = nodeFor(e, scale)
   const bounds = g.getClientRect()
   const factor = Math.min(scale, 4096 / Math.max(bounds.width, bounds.height))
@@ -344,9 +362,9 @@ export async function office(doc, type, scale, progress) {
   const run = type === 'pptx' ? exportDesignToPptx : exportDesignToPdf
   const pages = doc.pages.map((page) => ({
     ...page,
-    elements: page.elements.some((e) => e.blend && e.blend !== 'source-over')
+    elements: flatBlend(page)
       ? [flatPage(doc, page, scale)]
-      : page.elements.filter((e) => e.visible && e.type !== 'audio').map((e) => printLayer(e, scale)),
+      : page.elements.filter((e) => e.visible && e.type !== 'audio').map((e) => printLayer(e, scale, type)),
   }))
   return (
     await run({
@@ -371,12 +389,11 @@ function flatPage(doc, p, scale) {
   })
 }
 export function vector(doc, page) {
-  if (page.elements.some((e) => e.blend && e.blend !== 'source-over'))
-    page = { ...page, elements: [flatPage(doc, page, 1)] }
+  if (flatBlend(page)) page = { ...page, elements: [flatPage(doc, page, 1)] }
   const elements = page.elements
     .filter((e) => e.visible && e.type !== 'audio')
     .map((e) => {
-      const printed = printLayer(e, 1.5)
+      const printed = printLayer(e, 1.5, 'svg')
       if (printed !== e) return printed
       if (e.type === 'text') {
         const node = nodeFor(e, 1)
@@ -401,7 +418,9 @@ export function vector(doc, page) {
       return e
     })
   const svg = exportPageToSVG({ ...page, elements }, doc.width, doc.height)
-  const fonts = new Set(elements.map((e) => e.fontFamily))
+  const fonts = new Set(
+    elements.flatMap((e) => [e.fontFamily, ...(e.printRuns || []).map((r) => r.fontFamily)]),
+  )
   const css = document
     .getElementById('fonts')
     .textContent.split('\n')

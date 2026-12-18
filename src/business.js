@@ -1,5 +1,6 @@
 import { createChartElement, createTableElement } from './canvix/types.ts'
 import { editText } from './text-edit.js'
+import { textRanges } from './text-layout.js'
 import { parseCsv, extractFieldKeys } from './canvix/templates/fields.ts'
 import { copyPage, layerName, parseProject, serialize } from './model.js'
 
@@ -15,6 +16,8 @@ export function luminance(c) {
 }
 // Keep the lightness order when assigning a palette, as in OpenDesign.
 export function applyBrand(doc, brand) {
+  if (new Set(brand.colors.map((c) => c.toLowerCase())).size < 2)
+    throw Error('Zum Anwenden brauchst du mindestens zwei verschiedene Farben.')
   const slots = []
   function collect(o) {
     if (!o) return
@@ -207,6 +210,7 @@ export function series(doc, text, pictures = new Map(), fit = () => {}) {
           Object.assign(e, { src: img.src, naturalWidth: img.width, naturalHeight: img.height })
           delete e.svg
           delete e.qr
+          delete e.retouch
           if (e.frame) e.frame = 'filled'
         }
       }
@@ -215,18 +219,28 @@ export function series(doc, text, pictures = new Map(), fit = () => {}) {
   })
   return parseProject(serialize({ ...doc, name: (doc.name + ' · Serie').slice(0, 150), pages }))
 }
+// Store indices rather than whole runs so separate size and contrast repairs
+// compose in a single undo step without replacing the other style properties.
+export function applyDesignFix(e, { fix, targets }) {
+  if (!e || e.locked || !fix) return
+  for (const index of targets) {
+    const style = index === -1 ? e : e.runs?.[index]
+    if (style) Object.assign(style, fix)
+  }
+}
 export function checkDesign(doc) {
   const issues = []
   doc.pages.forEach((p, page) => {
     p.elements.forEach((e, i) => {
       if (!e.visible || e.type === 'audio') return
-      function warn(reason, fix) {
+      function warn(reason, fix, styles = [e]) {
         issues.push({
           page,
           id: e.id,
           title: String(layerName(e)).slice(0, 48),
           reason,
           fix: e.locked ? null : fix,
+          targets: styles.map((style) => (style === e ? -1 : e.runs.indexOf(style))),
         })
       }
       if (e.x > doc.width || e.y > doc.height || e.x + e.width < 0 || e.y + e.height < 0)
@@ -241,8 +255,15 @@ export function checkDesign(doc) {
       }
       if (e.type !== 'text') return
       if (!e.text.trim()) warn('Leeres Textfeld')
-      if (e.fontSize < Math.max(10, doc.width * 0.012))
-        warn('Sehr kleine Schrift', { fontSize: Math.max(10, Math.ceil(doc.width * 0.012)) })
+      const styles = new Set()
+      if (e.curve || !e.runs?.length || (e.listStyle && e.listStyle !== 'none')) styles.add(e)
+      if (!e.curve && e.runs?.length)
+        for (const { start, end, style } of textRanges(e))
+          if (e.text.slice(start, end).trim()) styles.add(style)
+      const minimum = Math.max(10, doc.width * 0.012)
+      const sizes = new Set([...styles].map((style) => (style.fontSize == null ? e : style)))
+      const small = [...sizes].filter((style) => style.fontSize < minimum)
+      if (small.length) warn('Sehr kleine Schrift', { fontSize: Math.ceil(minimum) }, small)
       const x = e.x + e.width / 2,
         y = e.y + e.fontSize / 2
       const below = p.elements
@@ -260,12 +281,19 @@ export function checkDesign(doc) {
       const bg = below
         ? below.type === 'rect' && !below.fillGradient && below.opacity === 1 && below.fill
         : p.background.color
-      if (!hex(bg) || !hex(e.fill) || e.fillGradient) return
-      const l = luminance(bg) + 0.05,
-        t = luminance(e.fill) + 0.05,
-        ratio = Math.max(l / t, t / l)
-      if (ratio < (e.fontSize >= 24 ? 3 : 4.5))
-        warn('Wenig Kontrast · ' + ratio.toFixed(1) + ' ∶ 1', { fill: l > 0.229 ? '#000000' : '#ffffff' })
+      if (!hex(bg)) return
+      const l = luminance(bg) + 0.05
+      let lowest = Infinity
+      const faint = [...styles].filter((style) => {
+        if (!hex(style.fill) || (style === e && e.fillGradient)) return false
+        const t = luminance(style.fill) + 0.05
+        const ratio = Math.max(l / t, t / l)
+        if (ratio >= ((style.fontSize ?? e.fontSize) >= 24 ? 3 : 4.5)) return false
+        lowest = Math.min(lowest, ratio)
+        return true
+      })
+      if (faint.length)
+        warn('Wenig Kontrast · ' + lowest.toFixed(1) + ' ∶ 1', { fill: l > 0.229 ? '#000000' : '#ffffff' }, faint)
     })
   })
   return issues

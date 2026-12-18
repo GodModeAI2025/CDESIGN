@@ -48,7 +48,7 @@ async function setup(mobile = false) {
     return JSON.parse(await readFile(await download.path())).design
   }
   await at('body[data-ready]').waitFor()
-  assert.equal(await at('.release').textContent(), '5.0')
+  assert.equal(await at('.release').textContent(), '6.0')
   return { page, at, b, btn, modal, close, submit, field, cmd, search, save }
 }
 const { page, at, b, btn, modal, close, submit, field, cmd, search, save } = await setup()

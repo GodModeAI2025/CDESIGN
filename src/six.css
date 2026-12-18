@@ -1,0 +1,114 @@
+.filter-six {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin: 9px 0;
+}
+.filter-six select {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  font-size: 12px;
+  padding: 7px 4px;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+}
+.filter-six select:has(option:checked:not([value=''])) {
+  border-color: var(--accent);
+  background: var(--soft);
+}
+#brand-colors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(68px, 1fr));
+  gap: 8px;
+}
+#brand-colors input {
+  width: 100%;
+}
+.kit-tone {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+#kit-preview {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+#kit-preview img {
+  object-fit: contain;
+}
+#analysis-status:empty,
+#analysis-result:empty {
+  display: none;
+}
+#analysis-result canvas {
+  max-width: 100%;
+  max-height: 34vh;
+  object-fit: contain;
+  align-self: center;
+  background: repeating-conic-gradient(#eee 0% 25%, #fff 0% 50%) 0 0/24px 24px;
+}
+#analysis-result textarea {
+  min-height: 120px;
+}
+#model-url {
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.page-move {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 12px;
+}
+#move-targets {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr));
+  max-height: 42vh;
+  overflow: auto;
+}
+#move-targets button {
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: 9px;
+}
+.page-move canvas {
+  max-width: 100%;
+  max-height: 145px;
+  width: auto;
+  object-fit: contain;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+#move-source {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+#move-source canvas {
+  touch-action: none;
+  cursor: grab;
+  outline: 2px solid var(--accent);
+}
+#move-source canvas.dragging {
+  opacity: 0.55;
+  cursor: grabbing;
+}
+#move-targets .over,
+#move-targets [aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--soft);
+}
+@media (max-height: 550px) {
+  #library:has(.filter-six) .pad {
+    max-height: 42%;
+    overflow-y: auto;
+  }
+}

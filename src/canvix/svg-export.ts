@@ -351,6 +351,30 @@ function serializeElement(el: AnyElement, ctx: SvgContext): string {
       const t = el as TextElement
       const rendered = t.uppercase ? t.text.toUpperCase() : t.text
 
+      // CDESIGN precomputes the actual positions of all styled words and
+      // markers. Keep them editable, including distinct fonts in one line.
+      if (t.printRuns) {
+        const transform = t.rotation ? ` transform="rotate(${t.rotation} ${t.x} ${t.y})"` : ''
+        const rtl = t.direction === 'rtl'
+        const spans = t.printRuns.map(run => {
+          const attrs = [
+            `x="${(t.x + run.x).toFixed(3)}"`,
+            `y="${(t.y + run.y).toFixed(3)}"`,
+            `font-family="${esc(run.fontFamily)}"`,
+            `font-size="${run.fontSize}"`,
+            `font-weight="${run.weight}"`,
+            `fill="${esc(run.color)}"`,
+            run.italic ? 'font-style="italic"' : '',
+            run.letterSpacing ? `letter-spacing="${run.letterSpacing}"` : '',
+            rtl ? 'direction="rtl" text-anchor="end" unicode-bidi="isolate"' : '',
+          ]
+          const decor = [run.underline && 'underline', run.strike && 'line-through'].filter(Boolean).join(' ')
+          if (decor) attrs.push(`text-decoration="${decor}"`)
+          return `<tspan ${attrs.filter(Boolean).join(' ')}>${esc(run.text)}</tspan>`
+        }).join('')
+        return `  <text${transform}${opacityAttr(t)} xml:space="preserve">${spans}</text>`
+      }
+
       // v0.18 (Wave 3): list text — the shared layout (lib/list-text.ts)
       // positions marker + line tspans; flat path, single style (like
       // curved text — rich spans keep their own renderer)
@@ -525,7 +549,8 @@ function serializeElement(el: AnyElement, ctx: SvgContext): string {
       const sy = s.height / 100
       const gradFill = s.fillGradient ? gradientRefFor(s, ctx) : s.fill
       const sw = s.strokeWidth / Math.max(0.01, sx)
-      return `  <path d="${sanitizePathData(s.pathData)}" transform="translate(${s.x} ${s.y}) ${s.rotation ? `rotate(${s.rotation} 0 0) ` : ''}scale(${sx.toFixed(4)} ${sy.toFixed(4)})"${s.stroke && s.stroke !== 'transparent' && s.strokeWidth ? ` stroke="${s.stroke}" stroke-width="${sw}" vector-effect="non-scaling-stroke"` : ''} fill="${gradFill}"${opacityAttr(s)}${shadowAttrs(s, ctx)} />`
+      const caps = s.fill === 'transparent' ? ' stroke-linecap="round" stroke-linejoin="round"' : ''
+      return `  <path d="${sanitizePathData(s.pathData)}" transform="translate(${s.x} ${s.y}) ${s.rotation ? `rotate(${s.rotation} 0 0) ` : ''}scale(${sx.toFixed(4)} ${sy.toFixed(4)})"${s.stroke && s.stroke !== 'transparent' && s.strokeWidth ? ` stroke="${s.stroke}" stroke-width="${sw}"${caps}` : ''} fill="${gradFill}"${opacityAttr(s)}${shadowAttrs(s, ctx)} />`
     }
 
     case 'line': {

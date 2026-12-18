@@ -1,0 +1,194 @@
+#modal.retouch6 {
+  width: min(1120px, 96vw);
+  max-height: 96dvh;
+  padding: 18px;
+}
+#modal.retouch6 .modal-head {
+  margin-bottom: 14px;
+}
+#modal.retouch6 form {
+  gap: 10px;
+}
+#modal.retouch6 footer {
+  margin-top: 0;
+}
+#modal.retouch6 .rt-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 336px;
+  gap: 20px;
+}
+.rt-image,
+.rt-controls {
+  min-width: 0;
+}
+.rt-image {
+  align-self: center;
+}
+#rt-view {
+  display: grid;
+  width: 100%;
+  height: clamp(280px, 58dvh, 670px);
+  overflow: auto;
+  border-radius: 12px;
+  background: repeating-conic-gradient(#e9e9ee 0 25%, #f6f6f9 0 50%) 0 0/24px 24px;
+}
+#rt-area {
+  position: relative;
+  margin: auto;
+  overflow: hidden;
+  box-shadow: 0 2px 12px #271c441e;
+}
+#rt-area canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#rt-mask {
+  touch-action: none;
+  user-select: none;
+  opacity: 0.56;
+  outline-offset: -3px;
+}
+#rt-mask:focus-visible {
+  outline: 3px solid var(--accent);
+}
+#rt-brush {
+  pointer-events: none;
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid white;
+  box-shadow: 0 0 0 1px #171126;
+  transform: translate(-50%, -50%);
+}
+.rt-bar,
+.rt-tools,
+.rt-scales,
+.rt-history {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.rt-bar {
+  justify-content: space-between;
+  margin-top: 10px;
+}
+.rt-bar span,
+.rt-controls p,
+#modal .rt-privacy {
+  color: var(--muted);
+  font-size: 12px;
+}
+#modal .rt-controls p.danger {
+  color: #b31f3f;
+}
+#modal.retouch6 .rt-layout button {
+  font-size: 12px;
+  padding: 7px;
+  min-height: 36px;
+}
+.rt-history button,
+.rt-tools button {
+  flex: 1 0 auto;
+}
+.rt-bar #rt-plus,
+.rt-bar #rt-minus {
+  min-width: 36px;
+  font-size: 17px;
+}
+.rt-controls,
+.rt-controls #rt-tones {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+.rt-controls {
+  padding: 2px 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.rt-controls #rt-tones {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+#rt-tones .rt-history {
+  grid-column: 1/-1;
+}
+.rt-controls .check {
+  font-size: 14px;
+  font-weight: 720;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.rt-controls .rt-scales {
+  gap: 16px;
+}
+.rt-scales label {
+  flex: 1 0 128px;
+}
+.rt-scales label:has(:disabled) {
+  opacity: 0.53;
+}
+.rt-scales output {
+  font-size: 11px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+#rt-hint {
+  min-height: 3.1em;
+}
+@media (max-width: 860px) {
+  #modal.retouch6 .rt-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  #modal.retouch6 {
+    padding: 12px;
+  }
+  #modal.retouch6 .modal-head {
+    margin-bottom: 10px;
+  }
+  #modal.retouch6 .rt-controls {
+    gap: 8px;
+  }
+  #modal.retouch6 h2 {
+    font-size: 16px;
+  }
+  #modal.retouch6 .rt-layout button {
+    font-size: 11px;
+    padding: 6px;
+  }
+  #rt-view {
+    height: clamp(166px, 32dvh, 370px);
+  }
+  .rt-bar {
+    margin-top: 6px;
+  }
+  .rt-bar span {
+    font-size: 10px;
+  }
+  .rt-controls .check {
+    padding-top: 8px;
+  }
+}
+@media (max-width: 445px) {
+  .rt-bar span {
+    display: none;
+  }
+  .rt-scales label {
+    flex-basis: 108px;
+  }
+  .rt-scales .spread {
+    font-size: 11px;
+    gap: 3px;
+  }
+  .rt-scales output {
+    font-size: 10px;
+  }
+  .rt-controls .rt-scales {
+    gap: 10px;
+  }
+  #modal.retouch6 .rt-layout button {
+    padding: 4px;
+  }
+}

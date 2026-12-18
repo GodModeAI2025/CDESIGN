@@ -1,8 +1,8 @@
 import { $, esc, button, field, options, modal, submitRow, toast } from './ui.js'
-import { formats, parseProject, serialize, projectLimit } from './model.js'
+import { formats, parseProject, serialize, projectLimit, layerName } from './model.js'
 import { archive, gif, pickPages, printPDF } from './outputs.js'
 import { play, filmSize } from './movie.js'
-import { raster, vector, pdf, imageBlob, office } from './render.js'
+import { raster, vector, pdf, imageBlob, office, rasterLayer, flatBlend } from './render.js'
 import { library, instantiate, categories } from './designs.js'
 
 export function download(blob, name) {
@@ -23,6 +23,63 @@ export function saveProject(doc) {
   download(file, doc.name + '.cdesign.json')
   toast('Projektdatei zum Download erstellt.')
   return true
+}
+function exportNotice(doc, pages, format) {
+  const box = $('#export-preflight')
+  box.replaceChildren()
+  box.hidden = !['svg', 'vectorpdf', 'pptx'].includes(format)
+  if (box.hidden) return
+  const notes = []
+  let count = 0,
+    variable = false
+  const add = (index, label, named) => {
+    count++
+    if (notes.length < 20)
+      notes.push(
+        '<li>' +
+          index +
+          ' · <span' +
+          (named ? ' translate="no"' : '') +
+          '>' +
+          esc(label.slice(0, 80)) +
+          '</span></li>',
+      )
+  }
+  for (const page of pages) {
+    const index = doc.pages.indexOf(page) + 1
+    if (flatBlend(page)) {
+      add(index, 'Ganze Seite wegen Mischmodus')
+      continue
+    }
+    for (const e of page.elements) {
+      if (!e.visible || e.type === 'audio') continue
+      if (
+        rasterLayer(e, format) ||
+        (format === 'pptx' && ['chart', 'table', 'path', 'stroke'].includes(e.type)) ||
+        (format === 'vectorpdf' && e.type === 'sticker')
+      )
+        add(index, layerName(e) || e.type, !!(e.name || e.text))
+      else if (e.fontWeight && ![400, 700].includes(e.fontWeight)) variable = true
+    }
+  }
+  if (count)
+    box.innerHTML =
+      '<details><summary><strong>Ausgabe als Bild</strong> (' +
+      count +
+      ')</summary><ul style="overflow-wrap:anywhere;max-height:9rem;overflow:auto">' +
+      notes.join('') +
+      (count > notes.length ? '<li>… +' + (count - notes.length) + '</li>' : '') +
+      '</ul></details>'
+  if (format === 'pptx')
+    box.insertAdjacentHTML(
+      'beforeend',
+      '<p>Prüfe die Schriftarten auf dem Zielgerät. PowerPoint kann den Umbruch ändern.</p>',
+    )
+  if (variable && format !== 'svg')
+    box.insertAdjacentHTML(
+      'beforeend',
+      '<p>Die mittleren Schriftstärken werden im PDF und in PowerPoint auf Normal oder Fett abgebildet.</p>',
+    )
 }
 export function exportDialog(history) {
   const { doc: source, page, index } = history
@@ -57,7 +114,7 @@ export function exportDialog(history) {
     <div id="quality-box">${field('Bildqualität in % · JPG und WebP', '<input type="number" min="10" max="100" name="quality" value="96" required>')}</div>
     <div class="row" id="gif-box">${field('Längste Kante', '<select name="size"><option>360</option><option selected>540</option><option>720</option><option>900</option></select>')}${field('Bilder / Sekunde', '<select name="fps"><option>5</option><option selected>10</option><option>15</option><option>20</option></select>')}</div>
     <div class="row" id="print-box">${field('Breite in mm', '<input required type="number" min="10" max="800" name="mm" value="210">')}${field('Beschnitt in mm', '<input required type="number" name="bleed" min="0" max="12" value="3">')}</div>
-    <p id="export-hint"></p><p class="muted">Für die weitere Bearbeitung nutze „Datei → Projekt speichern“.</p>
+    <p id="export-hint"></p><div id="export-preflight" aria-live="polite"></div><p class="muted">Für die weitere Bearbeitung nutze „Datei → Projekt speichern“.</p>
     ${submitRow('Herunterladen')}`,
     async ({ type, scale, transparent, pages, format, quality, fps, size, mm, bleed }) => {
       const doc = {
@@ -178,9 +235,19 @@ export function exportDialog(history) {
                     doc.pages.length +
                     '.' +
                     (type === 'svg' ? ' 3D-Objekte werden als PNG eingebettet.' : '')
+    let pages = [page]
+    if (!singlePage.includes(type)) {
+      try {
+        pages = pickPages(source, $('#modal [name=pages]').value)
+      } catch {
+        pages = []
+      }
+    }
+    exportNotice(source, pages, effective)
   }
   $('[name=type]').onchange = change
   $('[name=format]').onchange = change
+  $('#modal [name=pages]').oninput = change
   change()
 }
 export function formatDialog(doc, isNew, apply) {
@@ -269,7 +336,8 @@ export function preview({ doc, index }, i = index) {
   )
   if (doc.pages[i].notes) {
     const details = document.createElement('details')
-    details.innerHTML = '<summary>Sprechnotizen</summary><p translate="no">' + esc(doc.pages[i].notes) + '</p>'
+    details.innerHTML =
+      '<summary>Sprechnotizen</summary><p translate="no">' + esc(doc.pages[i].notes) + '</p>'
     $('#modal form').append(details)
   }
   $('#modal form').insertAdjacentHTML(

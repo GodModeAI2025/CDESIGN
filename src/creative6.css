@@ -1,0 +1,207 @@
+#modal.c6 {
+  width: min(94vw, 840px);
+  overscroll-behavior: contain;
+}
+.c6 .c6-tabs,
+.c6 .c6-presets,
+.c6 .c6-pane,
+.c6 .c6-row {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.c6 .c6-tabs {
+  background: var(--bg);
+  border-radius: 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+}
+.c6 .c6-tabs button[aria-pressed='true'] {
+  background: white;
+  color: var(--accent);
+  box-shadow: 0 2px 6px #2319411f;
+}
+.c6 .c6-pane {
+  grid-template-columns: 1fr 1.14fr;
+  gap: 22px;
+  align-items: start;
+}
+.c6 .c6-side {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.c6 .c6-preview {
+  height: clamp(180px, 42vh, 360px);
+  padding: 20px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 75% 100%, #dcdff0, #f3f2fa 75%);
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+.c6 .c6-preview canvas {
+  width: auto;
+  height: auto;
+  max-height: 100%;
+  max-width: 100%;
+  box-shadow: 0 6px 26px #24194920;
+}
+#c6-screen canvas {
+  box-shadow: none;
+  filter: drop-shadow(0 6px 11px #24194928);
+}
+.c6 .c6-presets button {
+  border-color: var(--line);
+  padding: 8px;
+  gap: 4px;
+  font-size: 12px;
+  flex-direction: column;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.c6 .c6-presets button[aria-pressed='true'] {
+  background: var(--soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.c6 .c6-presets b {
+  font-size: 18px;
+  line-height: 1.15;
+}
+.c6 .c6-presets small {
+  font-size: 12px;
+  font-weight: 400;
+}
+.c6 .c6-presets svg {
+  width: 44px;
+  height: 44px;
+}
+.c6 .c6-swatches {
+  display: flex;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 4px;
+}
+.c6 .c6-swatches i {
+  flex: 1;
+  height: 18px;
+}
+#c6-palette {
+  grid-template-columns: repeat(auto-fit, minmax(32px, 1fr));
+  gap: 4px;
+}
+.c6 .c6-side p,
+#c6-icons p {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 0;
+}
+.c6 .c6-side h3 {
+  margin: 0;
+  font-size: 13px;
+}
+.c6 #c6-actions {
+  margin-top: 0;
+  position: sticky;
+  bottom: -24px;
+  background: white;
+  padding: 8px 0 12px;
+  border-top: 1px solid var(--line);
+}
+@media (min-width: 760px) {
+  #c6-styles .c6-presets,
+  #c6-pattern .c6-presets {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #c6-styles .c6-presets b {
+    font-size: 15px;
+  }
+}
+#c6-symbols.c6-dark button:not(:hover) {
+  background: var(--ink);
+}
+#c6-symbols.c6-dark button:not(:hover) span {
+  color: white;
+}
+#c6-icons .c6-row {
+  grid-template-columns: minmax(0, 3fr) minmax(92px, 1fr);
+}
+#c6-icons p {
+  margin: 12px 0;
+}
+#c6-count {
+  white-space: nowrap;
+}
+#c6-symbols {
+  max-height: min(48dvh, 445px);
+  overflow: auto;
+  padding: 4px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+  gap: 6px;
+  overscroll-behavior: contain;
+}
+#c6-symbols button {
+  flex-direction: column;
+  border: 1px solid var(--line);
+  font-size: 11px;
+  height: 88px;
+}
+#c6-symbols button span {
+  color: var(--ink);
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#c6-symbols svg {
+  width: 36px;
+  height: 36px;
+}
+#c6-symbols p {
+  grid-column: 1/-1;
+}
+html[lang='de'] #c6-symbols [lang='en'],
+html[lang='en'] #c6-symbols [lang='de'] {
+  display: none;
+}
+@media (max-width: 680px) {
+  #modal.c6 {
+    padding: 16px;
+  }
+  #modal.c6 .modal-head {
+    margin-bottom: 10px;
+  }
+  #modal.c6 .modal-head h2 {
+    font-size: clamp(14px, 4vw, 16px);
+    margin-right: 0;
+    overflow-wrap: anywhere;
+  }
+  .c6 .c6-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .c6 .c6-tabs button {
+    font-size: 12px;
+  }
+  .c6 .c6-pane {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .c6 .c6-preview {
+    height: min(24dvh, 198px);
+    padding: 12px;
+  }
+  .c6 #c6-actions {
+    bottom: -16px;
+  }
+  #c6-actions button {
+    padding: 8px 10px;
+  }
+  #c6-symbols {
+    grid-template-columns: repeat(auto-fill, minmax(75px, 1fr));
+  }
+}

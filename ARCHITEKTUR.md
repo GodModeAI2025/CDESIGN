@@ -16,6 +16,9 @@ flowchart LR
   F --> E
   G[Bilder und Projektdatei] -->|Dateiauswahl| E
   E --> H[Projekt im Arbeitsspeicher]
+  E -->|optional| W[Lokaler Web Worker]
+  M[Ausgewählte Modelldatei] --> W
+  W -->|Vorschau und Bestätigung| H
   H --> I[Konva und Three.js]
   I --> J[Zeichenfläche und Vorschau]
   I --> K[PNG, JPG, WebP, SVG, PDF, PPTX, Film]
@@ -87,10 +90,18 @@ Der optionale [Server](scripts/server.mjs) verwendet nur Node.js-Standardmodule.
 
 - [commands.js](src/commands.js) verbindet die Befehlssuche und das Kontextmenü mit den Aktionen des Editors. Verfügbarkeiten hängen von der Auswahl, den aktiven Eigenschaften und dem Dokument ab. Dialogwechsel berücksichtigen das asynchrone Schließereignis, damit laufende Medien und neue Fenster geöffnet bleiben.
 - [gestures.js](src/gestures.js) führt die Rahmenauswahl im Koordinatensystem der Zeichenfläche aus. Zwei Berührungspunkte steuern den Zoom. [arrange.js](src/arrange.js) berechnet die Anordnung anhand der sichtbaren Objektgrenzen. Vor dem Kopieren auf mehrere Seiten wird die gesamte Änderung gegen die Projektgrenzen geprüft. Jede Kopie erhält neue Ebenen- und Gruppenkennungen.
-- [text-layout.js](src/text-layout.js) leitet Zeilen, Einzüge und tatsächliche Schriftgrößen aus dem aktuellen Feld ab. Gespeichert werden die Ausgangsgrößen, `autoFit`, `maxLines` und `listStyle`. [render.js](src/render.js) nutzt diese Angaben für Arbeitsfläche, Vorschau und Export. Bei Vektor- und Büroformaten werden solche speziell gesetzten Ebenen als Bild eingebettet.
+- [text-layout.js](src/text-layout.js) leitet Zeilen, Einzüge und tatsächliche Schriftgrößen aus dem aktuellen Feld ab. Gespeichert werden die Ausgangsgrößen, `autoFit`, `maxLines` und `listStyle`. [render.js](src/render.js) nutzt diese Angaben für Arbeitsfläche, Vorschau und Export. Die Ausgabe dieser Felder wurde in Version 6 erweitert.
 - [crop.js](src/crop.js) verwendet eine Vorschau im bestehenden Bildknoten. Erst die Bestätigung übernimmt Zoom und Position in das Projekt. [ui.js](src/ui.js) bezieht Markenfarben aus der aktuellen Projektmarke.
 - [comments.js](src/comments.js) verwaltet Gesprächsverläufe mit Status und optionaler Verankerung. [team-overlay.js](src/team-overlay.js) zeichnet Markierungen, Zeiger und Auswahlrahmen außerhalb der Exportfläche. Die Sitzungen übertragen Zeiger und Auswahl über separate Nachrichten. Sie landen weder in `History` noch in Projektdateien.
 - [workspace.js](src/workspace.js) serialisiert den Ausgangsstand vor der Änderung. Die Warteschlange für IndexedDB hält die Reihenfolge der benannten und zeitgesteuerten Sicherungen ein. Beide folgen der Einstellung für automatische Speicherung.
+
+### Werkzeuge in Version 6.0
+
+- [text-layout.js](src/text-layout.js) ermittelt die Zeilen und die sichtbaren Stile je Textbereich. [render.js](src/render.js) und [dialogs.js](src/dialogs.js) verwenden die Regeln für native Textausgabe und Bildersatz. Der Vektor-PDF-Export bettet passende Schriftteile ein. PowerPoint erhält Absatz- und Zeichenformatierungen. SVG trennt unterschiedlich formatierte Abschnitte mit `tspan`.
+- [creative6.js](src/creative6.js) analysiert lokale Bildfarben im Browser, erzeugt bearbeitbare Muster und Geräterahmen und bindet die Symbolbibliothek ein. [arrange.js](src/arrange.js) verschiebt Ebenen und ihre Kommentarverläufe in einem gemeinsamen Verlaufsschritt. Bei Kollisionen trennt die Funktion Gruppen auf der Zielseite.
+- [retouch6.js](src/retouch6.js) und [retouch-pixels6.js](src/retouch-pixels6.js) berechnen das Ergebnis der Pinsel lokal. Das Projekt behält die ursprüngliche Bildquelle, Zweitonfarben und Pinselpfade sowie das Ergebnis für schnelle Vorschau und Export. [retouch-data6.js](src/retouch-data6.js) begrenzt die Daten pro Bild auf 150 Striche und 60.000 Punkte.
+- [build.mjs](scripts/build.mjs) komprimiert WebAssembly und Laufzeitcode von Tesseract und ONNX Runtime für die HTML-Datei. [local-models.js](src/local-models.js) prüft den SHA-256-Wert der vom Nutzer ausgewählten Datei und entpackt die benötigte Laufzeit bei Bedarf. Die Analyse läuft in einem kurzlebigen Web Worker. Weder der Build noch der Editor laden automatisch Modelle herunter. Modellinhalte landen weder in der Projektdatei noch im Teamspeicher. Bestätigte Ergebnisse und Originalfotos sind Teil des Projekts.
+- Die Sitzungskanäle für Version 6 sind von älteren Versionen getrennt. Die Direktverbindung verwendet weiterhin die WebRTC-API des Browsers mit `iceServers: []`. Es gibt keinen voreingestellten PeerJS-, STUN- oder TURN-Dienst. In getrennten Netzen kann die direkte Verbindung scheitern.
 
 ### Menüprüfung seit Version 4.0.1
 

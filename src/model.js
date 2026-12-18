@@ -174,7 +174,11 @@ const numberKeys =
   'fadeOut rotation x y width height fontSize strokeWidth cornerRadius radius naturalWidth naturalHeight sides numPoints innerRatio lineHeight letterSpacing opacity tilt turn roll brightness saturation contrast filterIntensity curve cropZoom cropX cropY cutout rows cols rowHeight borderWidth hole duration volume trimStart trimEnd'.split(
     ' ',
   )
+import { validRetouch } from './retouch-data6.js'
 const allowed = new Set([
+  'direction',
+  'fontWeight',
+  'retouch',
   'autoFit',
   'maxLines',
   'listStyle',
@@ -357,6 +361,17 @@ function validateElement(e) {
   if (e.points !== undefined) check(e.type === 'stroke')
   if (e.src !== undefined) check(['image', 'video', 'audio'].includes(e.type))
   if (e.text !== undefined) check(e.type === 'text')
+  if (e.retouch !== undefined) check(e.type === 'image' && !e.svg && !e.qr && validRetouch(e.retouch))
+  if (e.direction !== undefined) check(e.type === 'text' && ['rtl', 'ltr'].includes(e.direction))
+  if (e.fontWeight !== undefined)
+    check(
+      e.type === 'text' &&
+        Number.isInteger(e.fontWeight) &&
+        e.fontWeight >= 100 &&
+        e.fontWeight <= 900 &&
+        e.fontWeight % 100 === 0,
+    )
+  if (e.curve) check(e.direction !== 'rtl' && e.align !== 'justify')
   if (e.autoFit !== undefined) check(e.type === 'text' && typeof e.autoFit === 'boolean')
   if (e.maxLines !== undefined)
     check(e.type === 'text' && Number.isInteger(e.maxLines) && between(e.maxLines, 1, 100))
@@ -374,7 +389,7 @@ function validateElement(e) {
       string(e.text, 50000) &&
         string(e.fontFamily, 80) &&
         /^[\w -]+$/.test(e.fontFamily) &&
-        ['left', 'right', 'center'].includes(e.align) &&
+        ['left', 'right', 'center', 'justify'].includes(e.align) &&
         between(e.fontSize, 1, 4000) &&
         between(e.lineHeight, 0.1, 10),
     )
@@ -526,7 +541,8 @@ export function parseProject(json) {
         string(brand.font, 80) &&
         /^[\w -]+$/.test(brand.font) &&
         Array.isArray(brand.colors) &&
-        brand.colors.length === 4 &&
+        brand.colors.length >= 1 &&
+        brand.colors.length <= 24 &&
         brand.colors.every((c) => paint(c) && c !== 'transparent'),
     )
     result.brand = { name: brand.name, font: brand.font, colors: brand.colors }
@@ -543,6 +559,10 @@ export function parseProject(json) {
           ),
       )
       result.brand.logos = brand.logos
+    }
+    if (brand.logoIndex !== undefined) {
+      check(Number.isInteger(brand.logoIndex) && brand.logoIndex >= 0 && brand.logoIndex < (brand.logos?.length || 0))
+      result.brand.logoIndex = brand.logoIndex
     }
   }
   return result

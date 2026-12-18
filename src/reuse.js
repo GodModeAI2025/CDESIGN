@@ -195,7 +195,7 @@ export function frameAt(elements, point) {
   })
 }
 export function fillFrame(ctx) {
-  const e = ctx.current()
+  const e = ctx.chosen().find((item) => item.frame)
   if (!e?.frame || e.locked) return
   const input = document.createElement('input')
   input.type = 'file'

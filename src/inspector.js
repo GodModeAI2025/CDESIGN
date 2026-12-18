@@ -21,17 +21,31 @@ import { textLayout } from './text-layout.js'
 const block = (html) => '<div class="block">' + html + '</div>'
 const toggle = (e, key, ic, label) => button('toggle:' + key, ic, label, e[key] ? 'on' : '')
 const picker = (key, values, selected) => `<select data-prop="${key}">${options(values, selected)}</select>`
+function weights(e) {
+  const current = e.fontWeight || (e.bold ? 700 : 400)
+  const values = { 400: '400', 700: '700', [current]: String(current) }
+  for (const face of document.fonts) {
+    if (face.family.replace(/["']/g, '') !== e.fontFamily) continue
+    const [min, max] = face.weight.split(' ').map(Number)
+    if (!max) continue
+    for (let n = 100; n <= 900; n += 100) if (n >= min && n <= max) values[n] = String(n)
+  }
+  return picker('fontWeight', values, current)
+}
 export function refreshTextOptions(e) {
   const status = $('#fit-info')
   if (!status || !e || e.type !== 'text') return
   const fit = $('#inspector [data-act="toggle:autoFit"]')
   const list = $('#inspector [data-prop=listStyle]')
-  fit.disabled = list.disabled = !!e.curve
+  const direction = $('#inspector [data-prop=direction]')
+  const justify = $('#inspector [data-act="align:justify"]')
+  fit.disabled = list.disabled = direction.disabled = justify.disabled = !!e.curve
   fit.setAttribute('aria-pressed', String(!!e.autoFit))
   status.removeAttribute('data-size')
   status.removeAttribute('data-lines')
   if (e.curve) {
-    status.textContent = 'Stelle „Schrift biegen“ für Listen und automatisches Einpassen auf 0° zurück.'
+    status.textContent =
+      'Stelle „Schrift biegen“ für Listen, Einpassen, Blocksatz und Schreibrichtung auf 0° zurück.'
     return
   }
   const notes = []
@@ -141,11 +155,12 @@ function elementControls(e, list) {
   }
   if (e.type === 'text') {
     html +=
-      block(`<textarea data-prop="text" aria-label="Text bearbeiten" maxlength="50000">${esc(e.text)}</textarea>
+      block(`<textarea dir="${e.direction || 'ltr'}" data-prop="text" aria-label="Text bearbeiten" maxlength="50000">${esc(e.text)}</textarea>
     ${field('Schriftart', picker('fontFamily', Object.fromEntries([...__FONTS__, ...(activeFonts || []).map((f) => f.family)].map((f) => [f, f])), e.fontFamily))}
+    <div class="row">${field('Schriftstärke', weights(e))}${field('Schreibrichtung', picker('direction', { ltr: 'Links nach rechts', rtl: 'Rechts nach links' }, e.direction || 'ltr'))}</div>
     <div class="row">${numeric('fontSize', e.fontSize, 'Größe', 1, 4000)}${numeric('lineHeight', e.lineHeight, 'Zeilenhöhe', 0.1, 10, 0.05)}${numeric('letterSpacing', e.letterSpacing, 'Abstand', -200, 500)}</div>
     <div class="spread">${toggle(e, 'bold', 'Bold', 'Fett')}${toggle(e, 'italic', 'Italic', 'Kursiv')}${toggle(e, 'underline', 'Underline', 'Unterstrichen')}${toggle(e, 'strike', 'Strikethrough', 'Durchgestrichen')}${button('toggle:uppercase', null, 'AA', e.uppercase ? 'on' : '')}</div>
-    <small id="style-hint" hidden class="action-hint"></small><div class="segment">${['left', 'center', 'right'].map((a, i) => button('align:' + a, ['AlignLeft', 'AlignCenter', 'AlignRight'][i], ['Linksbündig', 'Zentriert', 'Rechtsbündig'][i], a === e.align ? 'on' : '')).join('')}</div>`)
+    <small id="style-hint" hidden class="action-hint"></small><div class="segment">${['left', 'center', 'right', 'justify'].map((a, i) => button('align:' + a, ['AlignLeft', 'AlignCenter', 'AlignRight', null][i], ['Linksbündig', 'Zentriert', 'Rechtsbündig', 'Blocksatz'][i], a === e.align ? 'on' : '')).join('')}</div>`)
   }
   if (e.type === 'text') {
     html += block(
@@ -315,6 +330,14 @@ function batch(items) {
     button('duplicate', 'Copy', 'Duplizieren', 'outline', true) +
     button('remove', 'Trash2', 'Löschen', 'danger', true, frozen) +
     '</div>'
+  if (!frozen && grouped && items.filter((e) => e.frame).length === 1)
+    html += button(
+      'pro:fillFrame',
+      'ImageIcon',
+      items.some((e) => e.frame === 'empty') ? 'Bild auswählen' : 'Bild austauschen',
+      'primary',
+      true,
+    )
   if (!frozen && !items.some((e) => !e.visible || e.type === 'audio')) {
     html +=
       button('arrange', 'PanelsTopLeft', 'Als Raster anordnen', 'outline', true) +
@@ -425,8 +448,12 @@ export function inspector(history, selected, items = []) {
               image:
                 selected.frame === 'empty'
                   ? ''
-                  : button('pro:photo', null, 'Foto bearbeiten', 'soft') +
-                    button('pro:vision', null, 'Motiv und Text trennen', 'outline'),
+                  : (selected.visible && !selected.qr && !selected.svg
+                      ? button('pro:retouch', null, 'Retusche & Zweiton', 'soft') +
+                        button('pro:onDevice', null, 'Lokale Bildmodelle', 'outline')
+                      : '') +
+                    button('pro:photo', null, 'Foto bearbeiten', 'soft') +
+                    button('pro:vision', null, 'Apple Vision · Mac', 'outline'),
               path: button('pro:path', null, 'Ankerpunkte bearbeiten', 'soft'),
               table: button('pro:cells', null, 'Zellen bearbeiten', 'soft'),
               audio: button('pro:timeline', null, 'Musik & Zeitleiste', 'soft'),

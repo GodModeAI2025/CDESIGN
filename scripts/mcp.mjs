@@ -21,7 +21,7 @@ const { outputFiles } = await build({
 const api = await import(
   'data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64')
 )
-const server = new McpServer({ name: 'cdesign', version: '5.0.0' })
+const server = new McpServer({ name: 'cdesign', version: '6.0.0' })
 function tool(name, description, inputSchema, run) {
   server.registerTool(
     name,

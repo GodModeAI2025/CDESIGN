@@ -452,7 +452,7 @@ function local(ctx, code) {
   if (!window.BroadcastChannel) throw Error('Dieser Browser unterstützt keine lokalen Räume.')
   const s = start(ctx, !code)
   s.room = code || crypto.randomUUID()
-  s.channel = new BroadcastChannel('cdesign5-' + s.room)
+  s.channel = new BroadcastChannel('cdesign6-' + s.room)
   s.label = s.host ? 'Warte auf zweiten Tab' : 'Warte auf Gastgeber'
   listen(s)
   badge()

@@ -1,4 +1,4 @@
-CDESIGN 5.0
+CDESIGN 6.0
 Grafikeditor für den Browser
 https://godmodeai2025.github.io/CDESIGN/
 
@@ -8,7 +8,7 @@ Switch between German and English using DE / EN. Your design stays unchanged.
 
 In der Fußzeile findest du Impressum, Datenschutz, KI-Hinweise und Lizenzen.
 CDESIGN ist ein nicht kommerzieller Grafikeditor. Für die normale Bearbeitung
-brauchst du weder ein Konto noch KI. Lokale Modelle stellt dein Browser bereit.
+brauchst du weder ein Konto noch KI. Sprachmodelle kann dein Browser bereitstellen.
 Für Gemini brauchst du einen eigenen Zugang. Dabei können Kosten anfallen.
 
 Zum Starten genügt die Datei index.html im Hauptverzeichnis.
@@ -23,7 +23,26 @@ Dein erstes Plakat
 5. Mit „Datei → Projekt speichern“ erhältst du eine bearbeitbare Projektdatei.
 6. Unter „Exportieren“ wählst du ein Bild, SVG, PDF, PowerPoint oder Video.
 
-Neu in CDESIGN 5.0
+Neu in CDESIGN 6.0
+• Im Exportdialog zeigt „Ausgabe als Bild“, wo Text als Bild ausgegeben wird.
+• Unter „Business → Markenpakete“ kannst du die mitgelieferten Schriften auswählen.
+• „Vorlagen“ bietet Stil- und Formatfilter. Unter „Elemente → Kreativwerkzeuge“
+  findest du Fotofarben, Schriftpaare, Symbole, Muster und Geräterahmen.
+• Wähle Ebenen und dann „Auf andere Seiten übertragen → Auf eine andere Seite
+  verschieben“. Ziehe die Auswahl in der Vorschau auf eine andere Seite.
+• Unter „Business → Designcheck“ kannst du Größe und Kontrast gemeinsam korrigieren.
+• Wähle ein Foto und dann „Bilder → Retusche & Zweiton“. Das Original bleibt
+  im Projekt und ist in Teamsitzungen sichtbar. Teile bei Bedarf ein geprüftes PNG.
+
+Offline freistellen oder Text erkennen
+1. Wähle ein Foto aus und öffne „Bilder → Lokale Bildmodelle“.
+2. Wähle die Aufgabe. Lade die verlinkte Datei einmal selbst von GitHub herunter.
+3. Wähle die gespeicherte Datei und klicke auf „Lokal ausführen“.
+4. Prüfe das Ergebnis und wähle „Als Ebene übernehmen“.
+Du brauchst keinen API-Schlüssel. Bewahre die Modelldatei auf deinem Gerät auf.
+Du wählst sie bei der nächsten Nutzung erneut aus. Mehr dazu in VERSION-6.md.
+
+Weitere Tipps
 • Drücke ⌘ K oder Strg K. Auf dem Handy wähle „Datei → Befehle suchen“.
 • Ein Rechtsklick oder langes Drücken zeigt passende Aktionen. Zwei Finger zoomen.
 • Ziehe auf freier Fläche einen Auswahlrahmen um mehrere Objekte.
@@ -75,7 +94,7 @@ lädst du die heruntergeladene Datei mit der Endung .cdesign.json wieder.
 Optional startet npm start im Projektordner einen lokalen Node.js-Server
 auf http://127.0.0.1:4173. Mit Strg+C beendest du ihn.
 
-VERSION-4.md erklärt die neuen Werkzeuge mit einem Beispiel.
+VERSION-4.md erklärt die Werkzeuge von Version 4 mit einem Beispiel.
 VERSION-3.md erläutert die KI-Optionen.
 README.md erklärt die Bedienung und die Exportformate.
 ARCHITEKTUR.md beschreibt Aufbau, Datenfluss und Herkunft.

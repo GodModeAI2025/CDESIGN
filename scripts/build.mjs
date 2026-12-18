@@ -1,13 +1,14 @@
 import { projects, projectCredits } from './credits.mjs'
+import { gzipSync } from 'node:zlib'
 import { build } from 'esbuild'
 import { readFileSync as read, writeFileSync, existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const load = (path) => read(path, 'utf8')
 const { dependencies } = JSON.parse(load('package.json'))
-const licenses = projects.filter((p) => p.file).map((p) =>
-  p.name + (p.rev ? ' · ' + p.rev : '') + '\n' + load(p.file),
-)
+const licenses = projects
+  .filter((p) => p.file)
+  .map((p) => p.name + (p.rev ? ' · ' + p.rev : '') + '\n' + load(p.file))
 const faces = [],
   fonts = []
 for (const [id, version] of Object.entries(dependencies).sort()) {
@@ -16,7 +17,9 @@ for (const [id, version] of Object.entries(dependencies).sort()) {
   const terms =
     id === 'qrcode-generator'
       ? load('src/canvix/LICENSE').replace('2026 Ashiq Hussain Mir', '2009 Kazuhiko Arase')
-      : load(dir + '/' + license)
+      : id === 'onnxruntime-web'
+        ? load('src/licenses/onnxruntime.txt')
+        : load(dir + '/' + license)
   licenses.push(id + ' ' + version + '\n' + terms)
   if (!id.startsWith('@fontsource')) continue
   const meta = JSON.parse(load(dir + '/metadata.json'))
@@ -48,7 +51,29 @@ const {
 const {
   outputFiles: [css],
 } = await build({ ...shared, entryPoints: ['src/style.css'] })
+// Inert compressed resources. Only the opt-in local tools expand the two engines.
+// User model data is never added to the build, storage or document.
+const engines = {
+  ocr: 'tesseract.js-core/tesseract-core-lstm.js',
+  ocrWasm: 'tesseract.js-core/tesseract-core-lstm.wasm',
+  segment: 'onnxruntime-web/dist/ort.wasm.min.js',
+  segmentModule: 'onnxruntime-web/dist/ort-wasm-simd-threaded.mjs',
+  segmentWasm: 'onnxruntime-web/dist/ort-wasm-simd-threaded.wasm',
+}
+const resources = Object.entries(engines)
+  .map(([id, path]) => {
+    const compressed = gzipSync(read('node_modules/' + path), { level: 6 })
+    return (
+      '<script type="application/octet-stream" id="engine-' +
+      id +
+      '">' +
+      compressed.toString('base64') +
+      '</script>'
+    )
+  })
+  .join('\n')
 const html = load('src/index.html')
+  .replace('</body>', () => resources + '\n</body>')
   .replace('<!--LEGAL-->', () => load('src/legal.html'))
   .replace('<!--LEGAL-EN-->', () => load('src/legal-en.html'))
   .replace('<!--CREDITS-DE-->', () => projectCredits('de', dependencies))

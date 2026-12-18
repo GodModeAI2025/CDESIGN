@@ -227,7 +227,7 @@ function brandTones(key, value, label) {
 export function setProjectColors(colors = []) {
   const valid = [
     ...new Set(colors.filter((c) => /^#[a-f\d]{6}$/i.test(c)).map((c) => c.toLowerCase())),
-  ].slice(0, 4)
+  ].slice(0, 24)
   if (valid.join() === projectColors.join()) return
   projectColors = valid
   // The drawing panel can stay open while undoing or loading a different brand.

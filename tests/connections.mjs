@@ -40,9 +40,16 @@ const a = (q) => p.locator(q).first(),
   btn = (k) => a('[data-act="' + k + '"]:visible').click(),
   field = (k) => a('#modal [name="' + k + '"]'),
   submit = () => a('#modal button[type=submit]').click()
-async function accept() {
+async function accept(timeout = 45000) {
   await submit()
-  await a('#modal').waitFor({ state: 'hidden', timeout: 45000 })
+  await p.waitForFunction(
+    () =>
+      !document.querySelector('#modal[open]') ||
+      !!document.querySelector('#modal [role=alert]:not([hidden])')?.innerText.trim(),
+    null,
+    { timeout },
+  )
+  if (await a('#modal').isVisible()) throw Error(await a('#modal [role=alert]').innerText())
 }
 async function verifyText(text) {
   const [download] = await Promise.all([p.waitForEvent('download'), btn('save')])
@@ -101,7 +108,9 @@ try {
       await btn('pro:vision')
       await field('mode').selectOption(mode)
       await field('code').fill(token)
-      await accept()
+      // The local companion allows up to two minutes for a cold Swift start.
+      await accept(130000)
+      console.log('✓ Apple Vision · ' + mode)
     }
     await p.getByText('Motiv', { exact: true }).first().waitFor()
     console.log('✓ Lokaler Vision-Dienst mit Texterkennung und Motivtrennung')

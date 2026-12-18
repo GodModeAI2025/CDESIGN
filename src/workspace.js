@@ -477,11 +477,49 @@ export async function typography(ctx) {
 }
 export function kits(ctx) {
   const { doc } = ctx.history
+  const brand = doc.brand
+  const families = brand
+    ? [...new Set([brand.font, brand.heading].filter((s) => s?.startsWith('Local ')))]
+    : []
+  const used = families.map((name) => doc.fonts?.find((f) => f.family === name))
+  const preview = brand
+    ? '<h3>Inhalt des Downloads</h3><div id="kit-preview"><strong translate="no">' +
+      esc(brand.name) +
+      '</strong><p translate="no">' +
+      esc(brand.heading || brand.font) +
+      ' · ' +
+      esc(brand.font) +
+      '</p><div class="row wrap">' +
+      brand.colors.map((c) => '<i class="kit-tone" style="background:' + c + '"></i>').join('') +
+      (brand.logos || [])
+        .map((src, index) => {
+          const image = '<img alt="Markenlogo" width="38" height="38" src="' + esc(src) + '">'
+          return index === (brand.logoIndex ?? 0)
+            ? '<span class="row" data-active-logo>' + image + '<small>Aktives Logo</small></span>'
+            : image
+        })
+        .join('') +
+      '</div></div><small>Nur ausgewählte Markenschriften werden eingebettet. Prüfe vor dem Teilen die Nutzungsrechte.</small>' +
+      used
+        .map((f, i) =>
+          f
+            ? '<label class="check"><input type="checkbox" data-kitfont="' +
+              i +
+              '" checked><span translate="no">' +
+              esc(f.family) +
+              '</span></label>'
+            : '<p class="danger">Schriftdatei fehlt · <span translate="no">' +
+              esc(families[i]) +
+              '</span></p>',
+        )
+        .join('')
+    : ''
   modal(
     'Markenpakete',
     field('Paket importieren', '<input name="kit" required type="file" accept=".json">') +
       '<p>Übernimmt Farben, Schriften und Logos in dieses Projekt. Unter „Marken verwalten“ kannst du sie anwenden.</p>' +
       submitRow('Importieren') +
+      preview +
       (doc.brand ? button('pack', null, 'Markenpaket herunterladen', 'soft') : ''),
     async ({ kit }) => {
       if (kit.size > projectLimit) throw Error('Paket zu groß.')
@@ -506,9 +544,18 @@ export function kits(ctx) {
   if (doc.brand)
     $('[data-act=pack]').onclick = () =>
       download(
-        new Blob([JSON.stringify({ format: 'CDESIGN-brand', brand: doc.brand, fonts: doc.fonts || [] })], {
-          type: 'application/json',
-        }),
+        new Blob(
+          [
+            JSON.stringify({
+              format: 'CDESIGN-brand',
+              brand,
+              fonts: used.filter((f, i) => f && $('#modal [data-kitfont="' + i + '"]')?.checked),
+            }),
+          ],
+          {
+            type: 'application/json',
+          },
+        ),
         doc.brand.name + '.brand.json',
       )
 }

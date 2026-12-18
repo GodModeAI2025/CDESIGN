@@ -25,14 +25,17 @@ const hotkeys = {
   'pro:find': 'F',
 }
 const synonyms = {
+  'pro:creative': 'symbol icon vector muster pattern mockup rahmen palette schriftpaar farben',
+  'pro:retouch': 'retusche entfernen reparieren radierer restore duotone verpixeln pixelate inpaint',
+  'pro:onDevice': 'ocr texterkennung freistellen hintergrund remove background offline tesseract',
   export: 'herunterladen jpg png pdf pptx powerpoint gif film video zip svg druck webp',
   save: 'datei speichern projekt sicherung',
   'pro:team': 'pins kommentieren erledigt zusammenarbeit teilen live sitzung',
   'pro:aiSettings': 'api key schlüssel gemini konto',
   'pro:projects': 'ablage versionsverlauf wiederherstellen papierkorb sicherung',
   'studio:brand': 'markenfarben logo',
-  'pro:vision': 'freistellen ocr',
-  distribute: 'alle seiten kopieren auswahl verteilen',
+  'pro:vision': 'freistellen ocr apple vision mac',
+  distribute: 'alle seiten kopieren auswahl verteilen verschieben move between pages',
   arrange: 'gitter spalten abstand anordnen',
   crop: 'ausschnitt zuschnitt bild foto',
   'pro:variants': 'story quadrat folie kopien',
@@ -187,6 +190,7 @@ function catalog({ history, items, context }) {
     [
       'Einfügen',
       {
+        'pro:creative': 'Kreativwerkzeuge',
         'add:text': 'Text hinzufügen',
         image: 'Bild einfügen',
         'pro:frame': 'Bildrahmen einfügen',
@@ -255,6 +259,16 @@ function catalog({ history, items, context }) {
     'Wähle sichtbare Ebenen in einem mehrseitigen Projekt.',
   )
   inspector('crop', 'Bild zuschneiden', pic)
+  const bitmap =
+    single?.type === 'image' &&
+    !single.locked &&
+    single.visible &&
+    single.frame !== 'empty' &&
+    !single.qr &&
+    !single.svg
+  const reason = bitmap ? '' : 'Wähle ein sichtbares, entsperrtes Foto ohne SVG oder QR-Code.'
+  add('pro:retouch', 'Retusche & Zweiton', 'Bilder', reason)
+  add('pro:onDevice', 'Lokale Bildmodelle', 'Bilder', reason)
   inspector('pro:photo', 'Fotowerkzeuge', pic)
   inspector('pro:vision', 'Motiv und Text trennen', pic)
   inspector(

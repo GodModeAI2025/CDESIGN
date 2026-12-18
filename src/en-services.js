@@ -179,8 +179,8 @@ const labels = {
   Kommentar: 'Comment',
   Kommentieren: 'Post comment',
   'Gemeinsam bearbeiten': 'Edit together',
-  'Beide Seiten teilen das ganze Projekt einschließlich Medien und Kommentaren. Name, Mauszeiger und Auswahl sind während der Sitzung sichtbar. Nur mit vertrauten Personen verbinden. Beide benötigen CDESIGN 5.0. Vor dem Beitritt die eigene Arbeit sichern. Bei Konflikten entscheidet der Gastgeber.':
-    'Both participants share the entire project, including media and comments. Your name, pointer and selection are visible during the session. Connect only with people you trust. Both participants need CDESIGN 5.0. Save your work before joining. The host resolves conflicts.',
+  'Beide Seiten teilen das ganze Projekt einschließlich Medien und Kommentaren. Name, Mauszeiger und Auswahl sind während der Sitzung sichtbar. Nur mit vertrauten Personen verbinden. Beide benötigen CDESIGN 6.0. Vor dem Beitritt die eigene Arbeit sichern. Bei Konflikten entscheidet der Gastgeber.':
+    'Both participants share the entire project, including media and comments. Your name, pointer and selection are visible during the session. Connect only with people you trust. Both participants need CDESIGN 6.0. Save your work before joining. The host resolves conflicts.',
   'Kommentar fehlt.': 'Enter a comment.',
   'Maximal 1.000 Kommentare.': 'Up to 1,000 comments allowed.',
   'Diese Ebene ist nicht mehr sichtbar. Wähle einen Punkt oder die Seite.':

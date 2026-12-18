@@ -138,6 +138,7 @@ const dialogs = {
   'pro:fonts': 'Eigene Schriften',
   'studio:brand': 'Marken verwalten',
   'pro:kits': 'Markenpakete',
+  'pro:creative': 'Kreativwerkzeuge',
   'studio:series': 'Serie aus CSV',
   'pro:timeline': 'Zeitleiste & Musik',
   'studio:timing': 'Dauer & Übergang',
@@ -163,7 +164,7 @@ try {
   await page.goto(url, { timeout: 60000 })
   await at('body[data-ready]').waitFor()
   const initial = await search()
-  assert.equal(initial.length, 100)
+  assert.equal(initial.length, 103)
   assert.equal(initial.find((c) => c.id === 'crop').disabled, true)
   await close()
   assert.match((await save(true)).name, /NOVA/)
@@ -314,6 +315,8 @@ try {
   await at('#modal[open] #crop-box').waitFor()
   await close()
   await dialog('pro:photo', 'Fotowerkzeuge')
+  await dialog('pro:retouch', 'Retusche & Zweiton')
+  await dialog('pro:onDevice', 'Lokale Bildmodelle')
   await dialog('pro:vision', 'Motiv und Text trennen')
   // Half a second of silence in a mono 8 kHz 16-bit WAV container.
   const wav = Buffer.alloc(8044)

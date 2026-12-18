@@ -29,7 +29,9 @@ const names = {
 }
 const groups = [
   ['text', 'runs'],
-  ['src', 'naturalWidth', 'naturalHeight', 'qr', 'svg', 'frame'],
+  ['src', 'naturalWidth', 'naturalHeight', 'qr', 'svg', 'frame', 'retouch'],
+  ['bold', 'fontWeight'],
+  ['direction', 'align'],
 ]
 const object = (v) => v && typeof v === 'object' && !Array.isArray(v)
 export function merge(base, mine, theirs, choices = []) {

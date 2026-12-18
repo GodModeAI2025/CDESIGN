@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src data: blob:; connect-src http://127.0.0.1:4174 https://generativelanguage.googleapis.com/v1beta/interactions blob: data:; worker-src blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src data: blob:; connect-src http://127.0.0.1:4174 https://generativelanguage.googleapis.com/v1beta/interactions blob: data:; worker-src blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>CDESIGN · Grafikeditor</title>
 <meta name="description" content="Nicht kommerzieller Grafikeditor. Gestalte lokal in deinem Browser, ohne Konto und ohne KI. Zusammenarbeit und KI-Dienste sind optional.">
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,{{SMALL_ICON}}">
@@ -18,7 +18,7 @@
 <body>
 <header>
   <div class="row brand-side">
-    <div class="logo"><img width="37" height="37" alt="" src="data:image/svg+xml;base64,{{APP_ICON}}">CDESIGN<sup class="release">5.0</sup></div>
+    <div class="logo"><img width="37" height="37" alt="" src="data:image/svg+xml;base64,{{APP_ICON}}">CDESIGN<sup class="release">6.0</sup></div>
     <div id="file-area">
       <button data-act="file" aria-label="Datei" aria-expanded="false" aria-controls="file-menu"><i data-icon="Menu" class="small-only"></i><span>Datei</span><i data-icon="ChevronDown"></i></button>
       <div id="file-menu" class="menu" hidden></div>

@@ -1,6 +1,6 @@
 {
   "name": "cdesign",
-  "version": "5.0.0",
+  "version": "6.0.0",
   "private": true,
   "description": "Lokaler Grafikeditor mit Canvix-Vorlagen und Three.js",
   "type": "module",
@@ -12,7 +12,8 @@
     "start": "node scripts/server.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:browser": "node tests/browser.mjs",
-    "check": "npm run build && npm test && npm run test:browser && npm run test:studio && npm run test:pro && npm run test:settings && npm run test:legal && npm run test:four && npm run test:menus && npm run test:five",
+    "check": "npm run build && npm test && npm run test:browser && npm run test:studio && npm run test:pro && npm run test:settings && npm run test:legal && npm run test:four && npm run test:menus && npm run test:five && npm run test:six",
+    "test:six": "node tests/export6.mjs && node tests/creative6.mjs && node tests/retouch6.mjs && node tests/local-models6.mjs && node tests/workflows6.mjs && node tests/brand6.mjs",
     "test:five": "node tests/five.mjs && node tests/text5.mjs && node tests/images5.mjs && node tests/team5.mjs && node tests/insert5.mjs && node tests/selection5.mjs && node tests/library5.mjs && node tests/commands5.mjs",
     "test:menus": "node tests/menu-sections.mjs && node tests/menu-actions.mjs && node tests/menu-text-check.mjs",
     "test:four": "node tests/four.mjs && node tests/sync.mjs",
@@ -81,9 +82,11 @@
     "gifenc": "1.0.3",
     "konva": "10.11.0",
     "lucide": "1.94.0",
+    "onnxruntime-web": "1.22.0",
     "paper": "0.17.0",
     "pdfjs-dist": "6.5.438",
     "qrcode-generator": "2.0.4",
+    "tesseract.js-core": "6.0.0",
     "three": "0.180.0"
   },
   "devDependencies": {

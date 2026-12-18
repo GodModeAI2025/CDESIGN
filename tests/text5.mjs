@@ -299,13 +299,19 @@ try {
     'PNG-Text weicht von der Vorschau ab',
   )
   const svg = (await output('svg')).toString('utf8')
-  assert.match(svg, /data:image\/png;base64,/)
+  assert.doesNotMatch(svg, /data:image\/png;base64,/)
+  assert.match(svg, /<tspan [^>]+>Rot<\/tspan>/)
+  assert.match(svg, />3\.<\/tspan>/)
   const pdf = await output('vectorpdf')
-  assert.ok(pdf.includes('/Subtype /Image'))
+  assert.ok(pdf.includes('/ToUnicode'))
+  assert.ok(!pdf.includes('/Subtype /Image'))
   const pptx = unzipSync(await output('pptx'))
-  assert.ok(Object.keys(pptx).some((n) => n.startsWith('ppt/media/')))
+  const xml = Buffer.from(pptx['ppt/slides/slide1.xml']).toString('utf8')
+  assert.match(xml, /<a:buAutoNum/)
+  assert.match(xml, /<a:t>Rot<\/a:t>/)
+  assert.doesNotMatch(xml, /<p:pic>/)
   console.log(
-    '✓ PNG und Vorschau zeigen das markierte Wort an gleicher Stelle. SVG, Vektor-PDF und PPTX enthalten die gerenderte Ebene.',
+    '✓ PNG und Vorschau stimmen überein. SVG, Vektor-PDF und PPTX enthalten echten Text einschließlich Nummerierung.',
   )
   await click('pro:rich')
   await click('plain')

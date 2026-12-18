@@ -1,4 +1,4 @@
-# <img src="icons/cdesign.svg" width="38" alt=""> CDESIGN 5.0
+# <img src="icons/cdesign.svg" width="38" alt=""> CDESIGN 6.0
 
 **[CDESIGN öffnen](https://godmodeai2025.github.io/CDESIGN/) · [Einzeldatei](index.html) · [Schnellstart](START-HIER.txt) · [Architektur](ARCHITEKTUR.md) · [Tests](TESTS.md)**
 
@@ -12,7 +12,13 @@ CDESIGN ist ein nicht kommerzielles Forschungs- und Schulungsprojekt. Unten rech
 
 ![CDESIGN mit dem Festivalplakat NOVA, Vorlagen und Ebenen](CDESIGN-Vorschau.png)
 
-## [Neu in CDESIGN 5.0](VERSION-5.md)
+## [Neu in CDESIGN 6.0](VERSION-6.md)
+
+- **Text und Export.** Listen, eingepasste Texte und einzelne Hervorhebungen bleiben in unterstützten PowerPoint- und SVG-Textfeldern bearbeitbar. Das Vektor-PDF enthält durchsuchbaren Text. Vor der Ausgabe siehst du, welche Ebenen als Bild exportiert werden. Im Markenpaket bestimmst du, welche eigenen Markenschriften du mitgibst.
+- **Gestaltung.** Filtere die Vorlagen nach Stil und Seitenformat. Unter **Elemente → Kreativwerkzeuge** findest du Fotopaletten, Schriftpaare, 562 Symbole, Muster und Geräterahmen. Ziehe eine Auswahl über **Auf andere Seiten übertragen** auf eine Zielseite. Unter **Business → Designcheck** lassen sich Schriftgröße und Kontrast zusammen korrigieren.
+- **Fotos.** Unter **Bilder → Retusche & Zweiton** kannst du störende Stellen entfernen, verpixeln und wiederherstellen. Das Original bleibt im Projekt und ist für andere in der Teamsitzung zugänglich. Unter **Bilder → Lokale Bildmodelle** kannst du ein Motiv freistellen und Texte erkennen. Die [drei optionalen Modelldateien](VERSION-6.md) lädst du einmal selbst herunter und wählst sie bei Bedarf auf deinem Gerät aus.
+
+## [Weitere Funktionen aus Version 5](VERSION-5.md)
 
 - **Befehle finden und Arbeit sichern.** Drücke **⌘ K** oder **Strg K** und gib etwa „Zuschneiden“ ein. Bei gesperrten Treffern erklärt CDESIGN den nächsten Schritt. Die Autosicherung legt auch direkt vor Vorlagenwechseln, Größenänderungen des Dokuments, Seitenlöschungen und Übersetzungen einen Stand an.
 - **Text und Layout gestalten.** Wähle am Textfeld „Automatisch einpassen“, begrenze die Zeilenzahl und füge bei Bedarf eine Aufzählung oder Nummerierung hinzu. Verwende Markenfarben am Farbfeld, passe den Fotoausschnitt auf der Seite an oder ordne eine Auswahl im Raster an. Du kannst dieselbe Auswahl auf beliebige weitere Seiten kopieren.
@@ -62,10 +68,10 @@ Der Browser speichert nach Änderungen automatisch lokale Arbeitskopien. Unter *
 | --- | --- | --- |
 | CDESIGN-Projekt | Alle Seiten | Bearbeitbare JSON-Datei mit eingebetteten Bildern. Eigenes Dateiformat für CDESIGN. |
 | PNG, JPG, WebP | Aktuelle Seite | Bis zu 3× Auflösung je nach Seitenformat. PNG und WebP erlauben einen transparenten Seitenhintergrund. |
-| SVG | Aktuelle Seite | Text und Formen bleiben vektorbasiert. Die verwendeten Schriften und Bilder werden eingebettet. 3D-Objekte erscheinen als PNG. |
+| SVG | Aktuelle Seite | Unterstützte Texte und Formen bleiben vektorbasiert. Die verwendeten Schriften und Bilder werden eingebettet. 3D-Objekte erscheinen als PNG. |
 | Bild-PDF | Alle Seiten | Eine JPEG-Abbildung pro Seite. Texte und Formen sind Teil des Bildes. Die Seitengröße folgt 96 Pixeln pro Zoll. |
 | Vektor-PDF | Alle Seiten | Durchsuchbarer Text mit eingebetteten Schriftteilen und Vektorformen, soweit darstellbar. |
-| PowerPoint | Alle Seiten | Bearbeitbare Standardtexte und Formen, Sprechnotizen und unterstützte Animationen. Tabellen, Diagramme und komplexe Effekte können als Bilder erscheinen. |
+| PowerPoint | Alle Seiten | Bearbeitbare Textfelder, Listen und Formen, Sprechnotizen und unterstützte Animationen. Tabellen, Diagramme und komplexe Effekte können als Bilder erscheinen. |
 | ZIP | Sichtbare Seiten nach Wahl | Einzeldateien als PNG, JPG, WebP oder SVG. |
 | Druck-PDF | Sichtbare Seiten nach Wahl | 300 dpi, Beschnitt und Schnittmarken in RGB. |
 | Animiertes GIF | Sichtbare Seiten nach Wahl | Abmessungen und Bildrate wählbar. |

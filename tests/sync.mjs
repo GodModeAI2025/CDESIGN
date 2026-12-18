@@ -31,7 +31,7 @@ try {
   }
   const a = await tab(),
     { at, btn, field, submit, close, save, p } = a
-  assert.equal(await at('.release').innerText(), '5.0')
+  assert.equal(await at('.release').innerText(), '6.0')
   await btn('file')
   await btn('new')
   await submit()

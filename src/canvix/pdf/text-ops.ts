@@ -163,13 +163,12 @@ function konvaBaseline(io: TextIo, style: SpanMeasureStyle, lineHeightPx: number
 /** Is this text element beyond the vector path (curve / gradient /
  * text effects) and bound for the raster-strip fallback? */
 export function textElementIsRaster(el: TextElement): boolean {
+  if (el.printRuns) return false
   const curved = el.curve != null && Math.abs(el.curve) >= 2 && el.width >= 12
   const gradient = !!el.fillGradient
   const effect = !!el.effect && el.effect !== 'none' && el.effect !== 'background'
-  // v0.18 (Wave 3): list markers + RTL direction ride the raster strip
-  // — the vector text path lays LTR plain runs only (documented
-  // approximation v1: pixel-perfect via the strip, no selectable text
-  // for these two styles yet; the canvas/SVG/video exports are exact)
+  // Without CDESIGN's precomputed runs this legacy layout does not
+  // position list markers or handle right-to-left text.
   const listed = !!el.listStyle && el.listStyle !== 'none'
   const rtl = el.direction === 'rtl'
   return curved || gradient || effect || listed || rtl
@@ -230,6 +229,12 @@ const noteText = (map: Map<string, FaceNotes>, face: FontFaceRequest, text: stri
 }
 
 const textFacesOf = (map: Map<string, FaceNotes>, el: TextElement): void => {
+  if (el.printRuns) {
+    for (const run of el.printRuns) {
+      noteText(map, { family: run.fontFamily, bold: run.weight >= 600, italic: run.italic }, run.text)
+    }
+    return
+  }
   if (el.spans) {
     const spans = normalizeSpans(el.spans, el.text)
     if (spans) {
@@ -552,6 +557,22 @@ export function drawTextElement(
   io: TextIo,
 ): string | null {
   if (textElementIsRaster(el)) return null
+  if (el.printRuns) {
+    const out: string[] = []
+    for (const run of el.printRuns) {
+      const style = {
+        bold: run.weight >= 600, italic: run.italic, fontFamily: run.fontFamily,
+        fontSize: run.fontSize, letterSpacing: run.letterSpacing,
+      }
+      const entry = fonts.get({ family: run.fontFamily, bold: style.bold, italic: run.italic })
+      if (entry?.subset && Array.from(run.text).some(c => !entry.subset!.codepointToGid.has(c.codePointAt(0)!))) return null
+      out.push(fonts.drawRun({
+        ...run, ...style, x: el.x + run.x, y: el.y + run.y, pageH,
+        positions: io.glyphPositions(run.text, style),
+      }))
+    }
+    return out.join('\n')
+  }
   // v0.18 (Wave 3): auto-fit — the effective size is derived here with
   // the SAME binary search the canvas/SVG/video renderers run
   // (lib/text-fit), laid out at that size. Rich spans keep the authored

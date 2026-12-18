@@ -15,7 +15,7 @@ import {
   round,
 } from './model.js'
 import { originals, instantiate, newSculpture } from './designs.js'
-import { filter, refreshGallery, toolPanel, nav, textStyles, brushes } from './library.js'
+import { filter, refreshGallery, setTemplateSize, toolPanel, nav, textStyles, brushes } from './library.js'
 import { initTeam } from './sharing.js'
 import { cropImage } from './crop.js'
 import { showCommands } from './commands.js'
@@ -115,6 +115,8 @@ function select(id, open = false, multi = false) {
   }
 }
 function curveReason(t) {
+  if (t?.direction === 'rtl' || t?.align === 'justify')
+    return 'Schalte vor dem Biegen Blocksatz und Rechts-nach-links aus.'
   if (t?.runs?.length) return 'Entferne vor dem Biegen die Einzelstile unter „Textstellen formatieren“.'
   if (t?.autoFit || (t?.listStyle && t.listStyle !== 'none'))
     return 'Schalte vor dem Biegen das automatische Einpassen und die Liste aus.'
@@ -155,6 +157,13 @@ function refreshActions() {
       ? 'Fülle zuerst den Bildrahmen.'
       : 'Wähle ein einzelnes, entsperrtes Bild auf der Seite.'
   state('#library [data-act="pro:photo"]', imageHint)
+  const photoHint =
+    imageHint ||
+    (!items[0].visible || items[0].svg || items[0].qr
+      ? 'Wähle ein sichtbares Foto ohne SVG oder QR-Code.'
+      : '')
+  state('#library [data-act="pro:retouch"]', photoHint)
+  state('#library [data-act="pro:onDevice"]', photoHint, !!photoHint && !imageHint)
   state('#library [data-act="pro:vision"]', imageHint, true)
   state(
     '#library [data-act="studio:auto"]',
@@ -220,6 +229,7 @@ function refreshActions() {
       ? 'Alle Wörter haben Einzelstile. Ändere Farbe und Schriftschnitt unter „Textstellen formatieren“.'
       : ''
     state('#inspector [data-act="toggle:bold"]', reason)
+    state('#inspector [data-prop=fontWeight]', reason)
     state('#inspector [data-act="toggle:italic"]', reason)
     const styleHint = $('#style-hint')
     if (styleHint) {
@@ -248,6 +258,7 @@ function controls() {
     button('prev', 'ChevronLeft', 'Vorherige Seite', '', false, !index) +
     button('pages', 'GalleryVerticalEnd', index + 1 + ' / ' + doc.pages.length, '', true) +
     button('next', 'ChevronRight', 'Nächste Seite', '', false, index === doc.pages.length - 1)
+  setTemplateSize(doc.width, doc.height)
   refreshGallery(doc.slug ?? '')
 }
 function render({ fit = false, live = false } = {}) {
@@ -404,6 +415,19 @@ function updateProp(key, value, live = false) {
     ;(e ? e.fillGradient : bg)[key] = value
   } else if (e) {
     switch (key) {
+      case 'fontWeight':
+        e.fontWeight = +value
+        e.bold = e.fontWeight >= 600
+        break
+      case 'bold':
+        delete e.fontWeight
+        e.bold = value
+        break
+      case 'direction':
+        if (value !== (e.direction || 'ltr') && ['left', 'right'].includes(e.align))
+          e.align = e.align === 'left' ? 'right' : 'left'
+        e.direction = value
+        break
       case 'effect':
         if (value === 'none') delete e.effect
         else e.effect = value
@@ -892,6 +916,7 @@ async function readFile(file, point, target) {
         cropX: 50,
         cropY: 50,
       })
+      delete destination.retouch
       if (svg) destination.svg = svg
       else delete destination.svg
       select(destination.id)

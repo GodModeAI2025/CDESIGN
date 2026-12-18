@@ -149,6 +149,27 @@ export interface TextSpan {
 
 export interface TextElement extends BaseElement {
   type: 'text'
+  fontWeight?: number
+  /** CDESIGN export copies only. Never persisted in project files. */
+  printParagraphs?: {
+    spans: (TextSpan & { fontFamily: string; fontSize: number })[]
+    size: number
+    indent: number
+  }
+  printRuns?: {
+    text: string
+    x: number
+    y: number
+    width: number
+    fontSize: number
+    fontFamily: string
+    letterSpacing: number
+    weight: number
+    color: string
+    italic: boolean
+    underline: boolean
+    strike: boolean
+  }[]
   text: string
   fontSize: number
   fontFamily: string

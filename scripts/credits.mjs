@@ -14,8 +14,8 @@ export const projects = [
     author: 'Ashiq Hussain Mir',
     rev: 'f9ea9caf96d91226b4049f6e168d8aaa1ef2d0fa',
     file: 'src/canvix/LICENSE',
-    de: 'Vorlagen und Varianten, Grafikobjekte, Hilfslinien, Bildfilter, Animationen und Teile des SVG-, PDF- und PowerPoint-Exports. Module wurden für CDESIGN angepasst.',
-    en: 'Templates and variants, drawing objects, snapping, image filters, animations and parts of SVG, PDF and PowerPoint export. Modules were adapted for CDESIGN.',
+    de: 'Vorlagen und Varianten, Grafikobjekte, 562 Lucide-Symbole, Hilfslinien, Bildfilter, Animationen und Teile des SVG-, PDF- und PowerPoint-Exports. Module wurden für CDESIGN angepasst.',
+    en: 'Templates and variants, drawing objects, 562 Lucide icons, snapping, image filters, animations and parts of SVG, PDF and PowerPoint export. Modules were adapted for CDESIGN.',
   },
   {
     name: 'OpenTempl',
@@ -45,6 +45,22 @@ export const projects = [
 ]
 
 const libraries = [
+  [
+    'onnxruntime-web',
+    'ONNX Runtime Web',
+    'microsoft/onnxruntime',
+    'MIT',
+    'Lokale Motivtrennung',
+    'Local subject separation',
+  ],
+  [
+    'tesseract.js-core',
+    'Tesseract.js Core',
+    'naptha/tesseract.js-core',
+    'Apache-2.0',
+    'Lokale Texterkennung',
+    'Local text recognition',
+  ],
   ['three', 'Three.js', 'mrdoob/three.js', 'MIT', '3D-Modelle', '3D models'],
   ['konva', 'Konva', 'konvajs/konva', 'MIT', 'Zeichenfläche und Auswahl', 'Canvas and selection'],
   ['paper', 'Paper.js', 'paperjs/paper.js', 'MIT', 'Formoperationen', 'Shape operations'],
