@@ -1,12 +1,65 @@
-import { $, esc, icon, button, field, color, slider, numeric, options, swatches, segment } from './ui.js'
+import {
+  setProjectColors,
+  $,
+  esc,
+  icon,
+  button,
+  field,
+  color,
+  slider,
+  numeric,
+  options,
+  swatches,
+  segment,
+} from './ui.js'
 import { types, layerName, formats, blends } from './model.js'
 import { forms, palettes, sculpture } from './sculpture.js'
 import { IMAGE_FILTER_PRESETS } from './canvix/image-filters.ts'
 import { nodeFor } from './render.js'
+import { textLayout } from './text-layout.js'
 
 const block = (html) => '<div class="block">' + html + '</div>'
 const toggle = (e, key, ic, label) => button('toggle:' + key, ic, label, e[key] ? 'on' : '')
 const picker = (key, values, selected) => `<select data-prop="${key}">${options(values, selected)}</select>`
+export function refreshTextOptions(e) {
+  const status = $('#fit-info')
+  if (!status || !e || e.type !== 'text') return
+  const fit = $('#inspector [data-act="toggle:autoFit"]')
+  const list = $('#inspector [data-prop=listStyle]')
+  fit.disabled = list.disabled = !!e.curve
+  fit.setAttribute('aria-pressed', String(!!e.autoFit))
+  status.removeAttribute('data-size')
+  status.removeAttribute('data-lines')
+  if (e.curve) {
+    status.textContent = 'Stelle „Schrift biegen“ für Listen und automatisches Einpassen auf 0° zurück.'
+    return
+  }
+  const notes = []
+  if (e.listStyle && e.listStyle !== 'none') notes.push('Jeder Absatz beginnt einen neuen Listenpunkt.')
+  if (e.autoFit) {
+    const layout = textLayout(e)
+    status.dataset.size = layout.fontSize
+    status.dataset.lines = layout.rows.length
+    notes.push(
+      'Aktuell ' +
+        layout.fontSize.toLocaleString('de-DE') +
+        ' px von ' +
+        e.fontSize.toLocaleString('de-DE') +
+        ' px · ' +
+        layout.rows.length +
+        (layout.rows.length === 1 ? ' Zeile.' : ' Zeilen.'),
+    )
+    if (layout.extraBreaks)
+      notes.push('Mehr Absätze als erlaubte Zeilen. Entferne Umbrüche oder erhöhe das Zeilenlimit.')
+    if (layout.overflow)
+      notes.push('Text passt auch bei 1 px nicht. Vergrößere das Feld oder kürze den Text.')
+    else if (layout.fontSize < 10)
+      notes.push('Sehr kleine Schrift. Vergrößere das Feld für bessere Lesbarkeit.')
+  }
+  if (!notes.length) notes.push('Beim Einpassen bleibt die eingestellte Schriftgröße die Obergrenze.')
+  status.textContent = notes.join(' ')
+}
+
 function fillPanel(bg, e) {
   const gradient = bg ? bg.type === 'gradient' && bg : e.fillGradient
   const key = bg ? 'background' : 'fill',
@@ -97,6 +150,24 @@ function elementControls(e, list) {
   if (e.type === 'text') {
     html += block(
       field(
+        'Liste',
+        picker(
+          'listStyle',
+          { none: 'Ohne Liste', bullet: '• Aufzählung', number: '1. Nummerierung' },
+          e.listStyle || 'none',
+        ),
+      ) +
+        button(
+          'toggle:autoFit',
+          null,
+          e.autoFit ? 'Einpassen ausschalten' : 'Automatisch einpassen',
+          e.autoFit ? 'soft' : 'outline',
+        ) +
+        (e.autoFit ? numeric('maxLines', e.maxLines ?? 1, 'Maximale Zeilen', 1, 100, 1) : '') +
+        '<small id="fit-info" class="action-hint" aria-live="polite"></small>',
+    )
+    html += block(
+      field(
         'Texteffekt',
         picker(
           'effect',
@@ -112,6 +183,9 @@ function elementControls(e, list) {
   if (e.type === 'image') {
     html += block(
       '<h3>Zuschnitt & Maske</h3>' +
+        (e.frame !== 'empty' && e.visible && !e.qr
+          ? button('crop', 'Crop', 'Bild zuschneiden', 'soft', true)
+          : '') +
         field(
           'Maske',
           picker(
@@ -243,6 +317,7 @@ function batch(items) {
     '</div>'
   if (!frozen && !items.some((e) => !e.visible || e.type === 'audio')) {
     html +=
+      button('arrange', 'PanelsTopLeft', 'Als Raster anordnen', 'outline', true) +
       '<h3>Ausrichten</h3><div class="row wrap">' +
       [
         'HorizontalJustifyStart',
@@ -278,6 +353,7 @@ function batch(items) {
 let activeFonts
 export function inspector(history, selected, items = []) {
   const { doc, page } = history
+  setProjectColors(doc.brand?.colors)
   activeFonts = doc.fonts
   const { width: w, height: h } = doc
   const format = formats.find(([, x, y]) => x === w && y === h)?.[0] ?? 'Eigene Größe'
@@ -355,6 +431,21 @@ export function inspector(history, selected, items = []) {
               table: button('pro:cells', null, 'Zellen bearbeiten', 'soft'),
               audio: button('pro:timeline', null, 'Musik & Zeitleiste', 'soft'),
             }[selected.type] || ''),
+        )
+      : '') +
+    (items.length && items.every((e) => e.type !== 'audio' && e.visible)
+      ? block(
+          button(
+            'distribute',
+            'Copy',
+            'Auf andere Seiten übertragen',
+            'outline',
+            true,
+            doc.pages.length === 1,
+          ) +
+            (doc.pages.length === 1
+              ? '<small class="action-hint">Füge zuerst eine zweite Seite hinzu.</small>'
+              : ''),
         )
       : '') +
     `<section id="layers"><div class="spread"><h3>Ebenen <span class="count">${list.length}</span></h3>${button('selectAll', 'Layers', 'Alle auswählen')}</div>

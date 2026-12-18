@@ -83,7 +83,16 @@ export async function saveVariants(variants) {
   }
   await storeItem('batch', records)
 }
-export function flush() {
+// Capture the pre-edit bytes synchronously. The same queue writes the new project
+// afterwards, even when two edits happen inside the normal save delay.
+export function checkpoint(doc, reason) {
+  if (!enabled) return
+  schedule(doc)
+  clearTimeout(timer)
+  return flush(reason)
+}
+export function flush(reason) {
+  if (typeof reason !== 'string') reason = ''
   if (!pending) return queue
   const doc = pending,
     key = doc[slot]
@@ -110,7 +119,13 @@ export function flush() {
       let checkpoint = old?.checkpoint || old?.time || item.time
       const versions = old?.versions || []
       const records = []
-      if (old && item.time - checkpoint >= 600000) {
+      if (reason) {
+        const version = { key: 'version:' + key + ':' + id(), time: item.time, reason }
+        versions.unshift(version)
+        records.push([version.key, json])
+        for (const stale of versions.splice(12)) records.push([stale.key, undefined])
+        checkpoint = item.time
+      } else if (old && item.time - checkpoint >= 600000) {
         const previous = await get('body:' + key)
         if (previous && previous !== json) {
           const version = { key: 'version:' + key + ':' + id(), time: old.time }
@@ -178,7 +193,7 @@ export async function projects(ctx, folder = '*') {
       field('Projekt suchen', '<input type="search" id="query">') +
       '</div><label class="check"><input id="auto" type="checkbox" ' +
       (enabled ? 'checked' : '') +
-      '>Änderungen in diesem Browser automatisch sichern</label><p>Lokale Arbeitskopien. Für eine unabhängige Sicherung speichere eine Projektdatei.</p><div id="recent" class="cards"></div>' +
+      '>Änderungen in diesem Browser automatisch sichern</label><p>Bei aktiver Sicherung findest du frühere Stände über das Uhrsymbol am Projekt. Speichere zusätzlich eine Projektdatei.</p><div id="recent" class="cards"></div>' +
       button('snapshot', 'Save', 'Aktuelles Projekt als Kopie sichern', 'soft', true),
     null,
     'wide',
@@ -252,7 +267,7 @@ export async function projects(ctx, folder = '*') {
             'Versionsverlauf',
             '<strong>' +
               esc(item.name) +
-              '</strong><p>Bei Änderungen wird nach zehn Minuten die vorherige Fassung gesichert. Die letzten zwölf lassen sich als eigene Kopie öffnen.</p>' +
+              '</strong><p>Bei aktiver Sicherung merkt sich CDESIGN bis zu zwölf Stände. Das geschieht nach zehn Minuten bei Änderungen und direkt vor größeren Eingriffen. Öffne einen Stand als eigene Kopie.</p>' +
               field(
                 'Stand auswählen',
                 '<select name="version">' +
@@ -260,7 +275,9 @@ export async function projects(ctx, folder = '*') {
                     Object.fromEntries(
                       versions.map((v, i) => [
                         i,
-                        v.time ? new Date(v.time).toLocaleString('de-DE') : 'Älterer Stand aus CDESIGN 3',
+                        v.time
+                          ? (v.reason ? v.reason + ' · ' : '') + new Date(v.time).toLocaleString('de-DE')
+                          : 'Älterer Stand aus CDESIGN 3',
                       ]),
                     ),
                     '0',

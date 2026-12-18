@@ -7,6 +7,7 @@ import assert from 'node:assert/strict'
 const source = process.env.CDESIGN_URL || new URL('../index.html', import.meta.url).href
 const url = /^(https?:|file:)\/\//i.test(source) ? source : pathToFileURL(source).href
 const entries = [
+  ['commands', /^Befehle suchen$/, '#command-query'],
   ['save'],
   ['new', /^Neues Design$/, '[name=preset]'],
   ['open'],
@@ -236,5 +237,6 @@ try {
 } finally {
   await browser.close()
 }
-console.log(passed + '/48 Menüs und Bereiche bestanden. Fehler ' + failures.length)
-if (failures.length || passed !== 48) process.exitCode = 1
+const total = (entries.length + areas.length) * 2
+console.log(passed + '/' + total + ' Menüs und Bereiche bestanden. Fehler ' + failures.length)
+if (failures.length || passed !== total) process.exitCode = 1

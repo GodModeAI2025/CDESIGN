@@ -111,7 +111,7 @@ export function adapt(doc, width, height, smart = true) {
 }
 const shapes = ['rect', 'ellipse', 'triangle', 'star', 'polygon', 'path']
 const keys = {
-  text: 'fontFamily fontSize bold italic underline strike uppercase align letterSpacing lineHeight fill fillGradient effect effectColor',
+  text: 'fontFamily fontSize bold italic underline strike uppercase align letterSpacing lineHeight fill fillGradient effect effectColor autoFit maxLines listStyle',
   shape: 'fill fillGradient stroke strokeWidth',
   line: 'stroke strokeWidth dashed arrowStart arrowEnd',
   stroke: 'stroke strokeWidth',
@@ -132,6 +132,11 @@ export function transferStyle(source, target) {
     if (source[key] === undefined) delete target[key]
     else target[key] = structuredClone(source[key])
   }
-  if (type === 'text' && target.curve && source.effect) delete target.effect
+  if (type === 'text' && target.curve) {
+    delete target.autoFit
+    delete target.maxLines
+    delete target.listStyle
+    if (source.effect) delete target.effect
+  }
   return true
 }

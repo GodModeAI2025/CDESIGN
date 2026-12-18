@@ -1,4 +1,5 @@
 import Konva from 'konva'
+import { beginSelection, enableGestures } from './gestures.js'
 import { computeSnap } from './canvix/editor-utils.ts'
 import { createStrokeElement } from './canvix/types.ts'
 import { paint } from './render.js'
@@ -34,9 +35,16 @@ export class Board {
     })
     this.grid = new Konva.Group({ listening: false })
     this.overlay.add(this.grid, this.guides, this.handles)
+    enableGestures(this)
     this.stage.on('mousedown touchstart', (e) => {
+      if (e.evt.button === 2) {
+        if (e.target === this.stage) this.events.select(null)
+        return
+      }
       if (this.brush) return this.beginStroke()
-      if (e.target === this.stage) this.events.select(null)
+      if (e.target !== this.stage) return
+      if (e.type === 'mousedown' && e.evt.button === 0) beginSelection(this, e.evt)
+      else this.events.select(null)
     })
     this.stage.on('mousemove touchmove', () => this.moveStroke())
     this.stage.on('mouseup touchend mouseleave touchcancel', () => this.finishStroke())
@@ -67,8 +75,12 @@ export class Board {
     this.design.scale({ x: this.scale, y: this.scale })
     this.layout()
     this.handles.forceUpdate()
+    this.onTeamChange?.()
     $('#percent').textContent = Math.round(this.scale * 100) + ' %'
-    $('#magnify').value = Math.round(this.scale * 100)
+    const zoomPercent = Math.round(this.scale * 100)
+    $('#magnify').min = Math.min(10, zoomPercent)
+    $('#magnify').max = Math.max(200, zoomPercent)
+    $('#magnify').value = zoomPercent
   }
   layout() {
     this.grid.destroyChildren()
@@ -90,8 +102,7 @@ export class Board {
         )
       }
       if (l.grid)
-        for (let n = l.spacing; n < size; n += l.spacing)
-          mark(n, pad, pad + other * this.scale, '#563bb837')
+        for (let n = l.spacing; n < size; n += l.spacing) mark(n, pad, pad + other * this.scale, '#563bb837')
       if (l.rulers) {
         const step =
           [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find((v) => v * this.scale >= 42) || 5000
@@ -205,16 +216,19 @@ export class Board {
             .map((n) => ({ element: page.elements.find((el) => el.id === n.id()), n }))
           if (
             !changed.length ||
-            changed.some(
-              ({ element: t, n }) => t.width * n.scaleX() > 50000 || t.height * n.scaleY() > 50000,
-            )
+            changed.some(({ element: t, n }) => t.width * n.scaleX() > 50000 || t.height * n.scaleY() > 50000)
           )
             return this.draw(e.id)
           this.history.record()
           for (const { element: t, n } of changed) {
             const sx = n.scaleX(),
               sy = n.scaleY()
-            if (ev.type === 'transformend') resizeElement(t, t.width * sx, t.height * sy)
+            if (ev.type === 'transformend') {
+              if (changed.length === 1 && t.type === 'text' && t.autoFit) {
+                t.width = Math.max(1, round(t.width * sx))
+                t.height = Math.max(1, round(t.height * sy))
+              } else resizeElement(t, t.width * sx, t.height * sy)
+            }
             t.x = round(n.x() - n.offsetX() * sx)
             t.y = round(n.y() - n.offsetY() * sy)
             t.rotation = round(n.rotation())
@@ -252,6 +266,7 @@ export class Board {
           ]
     this.handles.enabledAnchors(anchors)
     this.handles.nodes(selected)
+    this.onTeamChange?.()
     this.handles.keepRatio(true)
     if (selected.length > 1)
       this.handles.enabledAnchors(['top-left', 'top-right', 'bottom-left', 'bottom-right'])

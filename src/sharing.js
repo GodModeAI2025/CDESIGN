@@ -1,5 +1,7 @@
 import { $, esc, button, field, modal, submitRow, toast, options } from './ui.js'
 import { parseProject, serialize } from './model.js'
+import { teamOverlay } from './team-overlay.js'
+import { commentDialog } from './comments.js'
 import { merge } from './merge.js'
 import { preserveSlot } from './workspace.js'
 import { storeItem } from './business.js'
@@ -102,6 +104,20 @@ let session,
   quiet = false,
   timeout,
   author = 'Ich'
+let overlay
+export function initTeam(ctx) {
+  overlay = teamOverlay(
+    ctx,
+    (id) => team(ctx, id),
+    (state) => {
+      const s = session
+      if (!s?.synced || s.doc !== s.ctx.history.doc) return
+      if (s.room ? !s.joined : s.channel?.readyState !== 'open' || s.channel.bufferedAmount > 64000) return
+      const name = author === 'Ich' ? (s.host ? 'Gastgeber' : 'Gast') : author
+      transmit(s, { presence: { ...state, name }, actor })
+    },
+  )
+}
 const actor = crypto.randomUUID()
 const limit = 12000000
 function notice(message) {
@@ -118,6 +134,7 @@ function disconnect(notify = true) {
   clearTimeout(timeout)
   const s = session
   session = null
+  overlay?.clear()
   // BroadcastChannel has no close event on the other tab.
   if (s?.room && s.channel && notify) transmit(s, { actor, bye: true })
   s?.peer?.close()
@@ -129,7 +146,7 @@ function disconnect(notify = true) {
   }
 }
 window.addEventListener('pagehide', () => {
-  if (session?.room) disconnect()
+  if (session) disconnect()
 })
 function badge() {
   if (!session) return
@@ -143,6 +160,13 @@ function badge() {
   }
   b.textContent = session.label + ' · Verwalten'
   updateTeam(session.ctx)
+  if (
+    session.synced &&
+    (session.room
+      ? session.joined
+      : session.channel?.readyState === 'open' && session.peer.connectionState !== 'disconnected')
+  )
+    overlay.connect()
 }
 function transmit(s, payload) {
   const text = JSON.stringify(payload)
@@ -326,7 +350,7 @@ async function receive(s, text) {
     s.rev = msg.revision
     s.label = s.peer ? 'Direkt verbunden' : 'Lokale Sitzung'
   }
-  const previous = s.synced ? ctx.current()?.id : null
+  const previous = s.synced ? ctx.board.events.ids() : []
   const pageId = ctx.history.page.id
   quiet = true
   try {
@@ -339,11 +363,12 @@ async function receive(s, text) {
         ctx.history.doc = s.doc = doc
         const page = doc.pages.findIndex((p) => p.id === pageId)
         ctx.history.index = page >= 0 ? page : Math.min(ctx.history.index, doc.pages.length - 1)
-        ctx.select(ctx.history.page.elements.some((e) => e.id === previous) ? previous : null)
+        const available = new Set(ctx.history.page.elements.map((e) => e.id))
+        ctx.board.events.range(previous.filter((id) => available.has(id)))
       },
       { fit },
     )
-    if ($('#messages')) showMessages(ctx)
+    if ($('#modal[open] #messages')) refreshComments?.()
   } finally {
     quiet = false
   }
@@ -370,6 +395,15 @@ function listen(s) {
       }
       text = buf
       buf = ''
+    }
+    // Cursor traffic must not queue behind project merges or open edit dialogs.
+    if (text.startsWith('{"presence":')) {
+      if (text.length > 200000) return
+      try {
+        const { actor: sender, presence } = JSON.parse(text)
+        if (sender !== actor) overlay.receive(sender, presence)
+      } catch {}
+      return
     }
     chain = chain
       .then(() => receive(s, text))
@@ -417,7 +451,7 @@ function local(ctx, code) {
   if (!window.BroadcastChannel) throw Error('Dieser Browser unterstützt keine lokalen Räume.')
   const s = start(ctx, !code)
   s.room = code || crypto.randomUUID()
-  s.channel = new BroadcastChannel('cdesign4-' + s.room)
+  s.channel = new BroadcastChannel('cdesign5-' + s.room)
   s.label = s.host ? 'Warte auf zweiten Tab' : 'Warte auf Gastgeber'
   listen(s)
   badge()
@@ -434,6 +468,7 @@ async function direct(ctx, remote) {
         disconnect()
         notice('Direktverbindung beendet. Bitte bei Bedarf neu verbinden.')
       } else if (peer.connectionState === 'disconnected') {
+        overlay.clear()
         s.label = 'Verbindung unterbrochen'
         badge()
       } else if (peer.connectionState === 'connected' && s.channel?.readyState === 'open' && s.synced) {
@@ -469,69 +504,12 @@ async function direct(ctx, remote) {
     throw error
   }
 }
-function showMessages(ctx) {
-  const box = $('#messages'),
-    page = ctx.history.page,
-    comments = (ctx.history.doc.comments || []).filter((c) => c.page === page.id)
-  box.innerHTML =
-    comments
-      .map(
-        (c, i) =>
-          '<div class="chat"><small>' +
-          esc(c.author) +
-          ' · ' +
-          new Date(c.time).toLocaleString('de-DE') +
-          '</small>' +
-          (c.reply
-            ? '<small>↪ ' + esc(comments.find((v) => v.id === c.reply)?.message.slice(0, 55)) + '</small>'
-            : '') +
-          '<span>' +
-          esc(c.message) +
-          '</span>' +
-          button('reply:' + i, null, 'Antworten', 'outline') +
-          '</div>',
-      )
-      .join('') || '<p>Noch keine Kommentare auf dieser Seite.</p>'
-  for (const btn of box.querySelectorAll('button'))
-    btn.onclick = () => {
-      const c = comments[+btn.dataset.act.split(':')[1]]
-      $('#comment').dataset.reply = c.id
-      $('#comment').placeholder = 'Antwort an ' + c.author
-      $('#comment').focus()
-    }
-}
-export function team(ctx) {
-  modal(
-    'Team & Kommentare',
-    '<p>Kommentare gehören zur aktuellen Seite und werden mit der Projektdatei gespeichert.</p><div class="stack" id="messages"></div>' +
-      field('Dein Name', '<input name="name" maxlength="64" required value="' + esc(author) + '">') +
-      field('Kommentar', '<textarea name="comment" id="comment" required maxlength="2000"></textarea>') +
-      submitRow('Kommentieren') +
-      '<h3>Gemeinsam bearbeiten</h3><p>Beide Seiten teilen das ganze Projekt einschließlich Medien. Nur mit vertrauten Personen verbinden. Gemeinsam mit CDESIGN 4.0 bearbeiten. Unabhängige Änderungen werden zusammengeführt. Bei einem Konflikt wählt der Gastgeber aus. Vor dem Beitritt die eigene Arbeit sichern.</p>' +
-      '<div id="team-controls" class="stack"></div><p id="team-status" role="status" hidden></p>',
-    (data) => {
-      if (!data.comment.trim()) throw Error('Kommentar fehlt.')
-      const doc = ctx.history.doc
-      if (doc.comments?.length >= 1000) throw Error('Maximal 1.000 Kommentare.')
-      author = data.name
-      const entry = {
-        id: crypto.randomUUID(),
-        time: Date.now(),
-        author,
-        message: data.comment,
-        page: ctx.history.page.id,
-        reply: $('#comment').dataset.reply,
-      }
-      ctx.change(() => (doc.comments = [...(doc.comments || []), entry]))
-      $('#comment').value = ''
-      delete $('#comment').dataset.reply
-      $('#comment').placeholder = ''
-      showMessages(ctx)
-      return false
-    },
-    'wide',
-  )
-  showMessages(ctx)
+let refreshComments
+export function team(ctx, thread) {
+  refreshComments = commentDialog(ctx, overlay, thread, author, (value) => {
+    author = value
+    overlay.schedule()
+  })
   updateTeam(ctx)
 }
 // Refresh only the connection controls. Leave the comment, author and reply target intact.

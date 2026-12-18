@@ -175,6 +175,9 @@ const numberKeys =
     ' ',
   )
 const allowed = new Set([
+  'autoFit',
+  'maxLines',
+  'listStyle',
   ...booleanKeys,
   ...numberKeys,
   ...'frame qr svg link blend runs type id shadow name text char pathData fontFamily fill stroke align kind palette finish fillGradient points src filter mask groupId effect effectColor fieldName alt animation labels series cells colWidths borderColor headerFill headerTextColor textColor barMode'.split(
@@ -354,6 +357,12 @@ function validateElement(e) {
   if (e.points !== undefined) check(e.type === 'stroke')
   if (e.src !== undefined) check(['image', 'video', 'audio'].includes(e.type))
   if (e.text !== undefined) check(e.type === 'text')
+  if (e.autoFit !== undefined) check(e.type === 'text' && typeof e.autoFit === 'boolean')
+  if (e.maxLines !== undefined)
+    check(e.type === 'text' && Number.isInteger(e.maxLines) && between(e.maxLines, 1, 100))
+  if (e.listStyle !== undefined)
+    check(e.type === 'text' && ['none', 'bullet', 'number'].includes(e.listStyle))
+  if (e.curve) check(!e.autoFit && (!e.listStyle || e.listStyle === 'none'))
   if (e.char !== undefined) check(e.type === 'sticker')
   if (['rect', 'star', 'polygon', 'ellipse', 'triangle', 'text', 'path'].includes(e.type))
     check(paint(e.fill))
@@ -477,16 +486,24 @@ export function parseProject(json) {
             string(c.page, 128) &&
             string(c.id, 128) &&
             Number.isFinite(c.time) &&
-            (!c.reply || string(c.reply, 128)),
+            (!c.reply || string(c.reply, 128)) &&
+            (c.resolved === undefined || typeof c.resolved === 'boolean') &&
+            (c.anchor === undefined ||
+              (c.anchor &&
+                between(c.anchor.x, 0, 1) &&
+                between(c.anchor.y, 0, 1) &&
+                (c.anchor.element === undefined || string(c.anchor.element, 128)))),
         ),
     )
-    result.comments = comments.map(({ author, message, page, id, time, reply }) => ({
+    result.comments = comments.map(({ author, message, page, id, time, reply, anchor, resolved }) => ({
       author,
       message,
       page,
       id,
       time,
       reply,
+      ...(anchor && { anchor: { x: anchor.x, y: anchor.y, element: anchor.element } }),
+      ...(resolved !== undefined && { resolved }),
     }))
   }
   if (fonts !== undefined) {

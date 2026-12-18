@@ -1,13 +1,13 @@
 # Prüfbericht
 
-Geprüft am 17. Dezember 2026 unter macOS mit Node.js 24.19.0, npm 11.17.0, Playwright 1.66.0 und lokal installiertem Google Chrome.
+Geprüft am 18. Dezember 2026 unter macOS mit Node.js 24.19.0, npm 11.17.0, Playwright 1.66.0 und lokal installiertem Google Chrome.
 
 ## Ergebnisse
 
 | Prüfung | Beobachtung |
 | --- | --- |
 | Build | Die erzeugte Einzeldatei enthält 52 Schriftfamilien sowie die Lizenzhinweise. |
-| Modell, lokaler Server und MCP | 31 Tests einschließlich [v3.test.mjs](tests/v3.test.mjs) und [v4.test.mjs](tests/v4.test.mjs) bestanden. |
+| Modell, lokaler Server und MCP | 38 Tests einschließlich [v3.test.mjs](tests/v3.test.mjs) und [v4.test.mjs](tests/v4.test.mjs) bestanden. |
 | Vorlagen | 374 eindeutige Entwürfe mit 434 Seiten und 5.155 Elementen durchliefen den Speichern-Öffnen-Vergleich. |
 | Galerie | Der Test hat die Liste im Browser durchlaufen und für alle 374 Vorlagen ein Canvas mit positiver Breite und Höhe festgestellt. |
 | Bearbeitung | Ziehen und Vergrößern mit der Maus, Farbfeld und Hex-Eingabe, Ebenen, Sperren, Sichtbarkeit, Text, Freihandzeichnung, Größenwechsel und Platzhalter funktionierten. |
@@ -20,6 +20,25 @@ Geprüft am 17. Dezember 2026 unter macOS mit Node.js 24.19.0, npm 11.17.0, Play
 | Dokumentexport | Der Test liest das PPTX-Paket, prüft die Beziehungsziele und löst die Verweise auf eingebettete Bilder und Notizen auf. Das Vektor-PDF enthält Textoperatoren und eingebettete Schriftteile. |
 | Entwürfe | Die lokale Variante des Designassistenten und ein OpenTempl-Beispiel wurden in bearbeitbare Projekte übernommen. Der MCP-Test verwendet eine stdio-Verbindung mit dem offiziellen SDK und ruft mit `MCP_RENDER=1` alle neun Werkzeuge einschließlich PNG-Vorschau und PPTX-Export auf. |
 | Film | FFmpeg erzeugte ein Testvideo und eine Sinus-Tonspur. Import, Zuschnitt, Speichern, Öffnen, Animation, Wiedergabe und Export liefen in Chrome. FFmpeg erkannte VP9 und Opus mit einem messbaren Audiosignal. |
+
+## Version 5.0
+
+Der lokale Build enthält 10.781.572 Bytes. Die SHA-256-Prüfsumme der eigenständigen HTML-Datei lautet `34daae42368b86d2ad3d820f82ddf4cd24adbc69589403d05065724fe03ef519`.
+
+| Prüfung | Umfang und Prüfkriterium |
+| --- | --- |
+| [Datei und Bereiche](tests/menu-sections.mjs) | Jeder der 16 Dateibefehle und jeder der neun Werkzeugbereiche wird mit der Maus und in der mobilen Touch-Emulation geöffnet. Der Abgleich mit dem ausgelesenen Menü erkennt fehlende und zusätzliche Einträge. 50 von 50 Aufrufen bestanden. |
+| [Befehlssuche](tests/commands5.mjs) | 100 feste Befehle und drei zusätzliche Befehle der Auswahl. Die Menge der ausgeführten Aktionen wird mit dem ausgelesenen Inventar verglichen. 36 Befehle waren in mindestens einem geprüften Zustand gesperrt und zeigten einen Hinweis. Geprüft werden unter anderem der Zeitfortschritt im Film, das Präsentationsfenster nach dem Start und das Beenden der simulierten Audioaufnahme. |
+| [Werkzeuge](tests/menu-actions.mjs) | 34 unterschiedliche Befehle mit Dialog, Fenster, Dateiauswahl oder Projektänderung. Der Test prüft auch die Abhängigkeiten der ZIP-Formate und beide Wiedergabe- und Exportbefehle bei ausgeblendeten Seiten. |
+| [Einfügen](tests/insert5.mjs) | Alle 137 Kacheln für sieben Formen, 21 Grafiken, 96 Sticker, sieben Textstile und sechs 3D-Modelle werden über den Editor angeklickt und mit gespeicherten Werten verglichen. Hinzu kommen sechs 3D-Paletten und drei Oberflächen. |
+| [Auswahl und Pfade](tests/selection5.mjs) | Acht Ausrichtungen und Verteilungen, vier Formoperationen, Linien und Anker, gesperrte und ausgeblendete Ebenen, Ebenenreihenfolge, acht Filter, neun Masken und beide Spiegelungen. Der erste Projektvergleich liest die heruntergeladene Datei, Folgevergleiche lesen direkt die erzeugten Download-Daten. |
+| [Bibliothek](tests/library5.mjs) | Vorlagenfilter, Suche, eigene Schrift, gespeicherte Vorlagen, Medien, Projektsicherung, Ordner, Papierkorb, Wiederherstellen und Löschen eigener Testkopien im isolierten Profil. |
+| [Bedienung und Sicherung](tests/five.mjs) | Tastatur, Rechtsklick, langes Drücken, Zwei-Finger-Zoom, Auswahlrahmen, Raster, einzelne und alle Zielseiten. Drei unmittelbar aufeinanderfolgende Sicherungen werden als Kopien geöffnet und mit dem Ausgangszustand verglichen. [KI-Einstellungen](tests/ai-settings.mjs) prüft den Eintrag vor der Übersetzung. |
+| [Text](tests/text5.mjs) | Ein langer Name schrumpft auch bei geänderter Feldbreite, nach dem Kürzen kehrt die Ausgangsgröße zurück. Listen, Textstile, Marken im Text, Speichern, Öffnen und Export werden geprüft. Dazu kommen [fünf Modelltests](tests/text5.test.mjs) und [14 Vergleiche der Text- und Grafikwirkung](tests/menu-text-check.mjs). |
+| [Bilder](tests/images5.mjs) | Markenfarben in Farbfeldern und QR-Dialog, runder Rahmen, Eckgriff, Verschieben, Zoom, Zurücksetzen, Abbruch, Übernahme, Rückgängig und Wiederholen. Der PNG-Test misst einen Farbwechsel im tatsächlichen Bild. |
+| [Team](tests/team5.mjs) | Kommentare an Ebene und Punkt, Antworten, Filter, Status, Live-Auswahl und Zeiger in zwei Tabs. [Direktverbindung](tests/direct.mjs) verwendet getrennte Profile auf demselben Rechner. [Modelltests](tests/team5.test.mjs) kontrollieren alte Kommentare, Anker und gleichzeitige Änderungen. |
+
+Die Prüfgruppen überschneiden sich. Die Zahlen lassen sich daher nicht zu einer Gesamtzahl unabhängiger Funktionen addieren. Ein Dialogtest prüft die richtige Zielansicht. Die weitergehenden Daten- und Bildvergleiche sind in der Tabelle einzeln angegeben. Die mobile Bedienung ist in Chrome emuliert. Tests für Gemini verwenden einen Testschlüssel und simulierte Antworten. Die Verbindung wurde auf einem Rechner getestet.
 
 ## Version 4.0.1
 
@@ -70,6 +89,7 @@ Für den [Stand vor dem neuen Entwurfsdialog](https://github.com/GodModeAI2025/C
 
 ```sh
 CDESIGN_URL=https://godmodeai2025.github.io/CDESIGN/ npm run test:menus
+CDESIGN_URL=https://godmodeai2025.github.io/CDESIGN/ npm run test:five
 CDESIGN_URL=https://godmodeai2025.github.io/CDESIGN/ npm run test:four
 CDESIGN_URL=https://godmodeai2025.github.io/CDESIGN/ npm run test:pro
 CDESIGN_URL=https://godmodeai2025.github.io/CDESIGN/ npm run test:settings

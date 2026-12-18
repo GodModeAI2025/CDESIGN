@@ -1,3 +1,7 @@
+@import './team.css';
+@import './images5.css';
+@import './commands.css';
+
 * {
   box-sizing: border-box;
 }

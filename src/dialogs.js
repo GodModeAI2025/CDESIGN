@@ -284,13 +284,15 @@ export function preview({ doc, index }, i = index) {
 export function help() {
   modal(
     'Arbeiten mit CDESIGN',
-    `<p>Wähle eine Vorlage oder beginne mit <b>Datei → Neues Design</b>. Ein Vorlagenwechsel lässt sich rückgängig machen.</p>
+    `<p>Wähle eine Vorlage oder beginne mit <b>Datei → Neues Design</b>. Zum Suchen eines Befehls drücke <b>⌘ K</b> oder <b>Strg K</b>. Du siehst bei gesperrten Befehlen, was noch fehlt.</p>
     <h3>Bearbeiten</h3><p>Ziehe Elemente auf der Seite. Die Eckpunkte ändern die Größe, der obere Griff dreht. Halte Alt gedrückt, um ohne Einrasten zu verschieben. Ein Doppelklick öffnet das Textfeld oder die Eigenschaften.</p>
     <p>Ziehe Ebenen in der Liste, um die Reihenfolge zu ändern. Auf kleinen Bildschirmen findest du dieselben Befehle unter „Eigenschaften“.</p>
-    <h3>Gruppen & Layout</h3><p>Mit Umschalt und Klick oder dem Plus in der Ebenenliste wählst du mehrere Objekte aus. Gruppiere sie mit ⌘/Strg G und löse die Gruppe mit ⇧ ⌘/Strg G. Unter „Business“ findest du Lineale, Hilfslinien und den Designcheck.</p>
+    <h3>Gruppen & Layout</h3><p>Ziehe auf einer freien Stelle einen Auswahlrahmen oder wähle mehrere Ebenen mit Umschalt und Klick aus. Ein Rechtsklick oder langes Drücken öffnet passende Befehle. Mit zwei Fingern zoomst du. In den Eigenschaften kannst du deine Auswahl als Raster anordnen oder auf andere Seiten übertragen. Gruppiere sie mit ⌘/Strg G und löse die Gruppe mit ⇧ ⌘/Strg G. Unter „Business“ findest du Lineale, Hilfslinien und den Designcheck.</p>
+    <h3>Text und Bild</h3><p>Wähle ein Textfeld. Stelle die Liste und das automatische Einpassen in den Eigenschaften ein. Für einen Zuschnitt wähle ein Foto und dann „Bild zuschneiden“.</p>
+    <h3>Rückmeldungen</h3><p>Öffne „Datei → Team & Kommentare“. Verankere einen Kommentar auf der Seite oder an deiner Auswahl. In der gemeinsamen Sitzung siehst du auch Zeiger und Auswahl der anderen Person.</p>
     <h3>Serien & Medien</h3><p>Lege Vorlagenfelder in Text- oder Bildebenen an und wähle „Business → Serie aus CSV“. Unter „Medien“ kannst du die Seitendauer, Übergänge und Sprechnotizen anpassen.</p>
     <h3>Tastatur</h3><p>⌘ oder Strg mit Z für Rückgängig, ⇧ Z für Wiederholen, D zum Duplizieren, S zum Speichern und O zum Öffnen. Pfeiltasten verschieben um einen Pixel, mit ⇧ um zehn. Entf löscht die Auswahl.</p>
-    <h3>Lokal speichern</h3><p>Speichere dein Projekt als Datei, bevor du den Tab schließt. Unter „Meine Projekte“ kannst du die lokale Autosicherung ein- oder ausschalten. „Versionen & Vorlagen“ sichert auf Wunsch lokale Kopien im Browserprofil.</p>
+    <h3>Lokal speichern</h3><p>Speichere dein Projekt als Datei, bevor du den Tab schließt. Unter „Meine Projekte“ kannst du die Autosicherung ein- oder ausschalten. Bei aktiver Sicherung findest du am bisherigen Projekt über das Uhrsymbol auch den Stand vor einem Vorlagenwechsel, einer Formatänderung, Seitenlöschung oder Übersetzung. „Versionen & Vorlagen“ sichert auf Wunsch lokale Kopien im Browserprofil.</p>
     ${button('licenses', null, 'Quellen und Lizenzen', 'outline')}`,
   )
 }

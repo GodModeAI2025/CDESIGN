@@ -1,7 +1,7 @@
 import { directGemini, hasGemini } from './ai-settings.js'
 import { parseGeminiJSON } from './gemini.js'
 import { visibleDoc } from './model.js'
-import { $, esc, button, field, options, modal, submitRow, toast } from './ui.js'
+import { $, esc, button, field, options, modal, submitRow, toast, getProjectColors } from './ui.js'
 import { parseProject, serialize, projectLimit } from './model.js'
 import { createImageElement, createShapeElement } from './canvix/types.ts'
 import { magicAnimatePage, clearPageAnimations } from './canvix/animations.ts'
@@ -101,6 +101,8 @@ export async function readMedia(file, history, insert) {
   toast('Medienebene hinzugefügt. Die Seitendauer legst du unter „Medien“ fest.')
 }
 function shrink(e, before) {
+  // The text layout engine fits these fields at draw time and keeps their authored size.
+  if (e.autoFit || (e.listStyle && e.listStyle !== 'none')) return
   const measure = () => {
     const g = nodeFor({ ...e, curve: 0 }, 1)
     const t = g.getChildren()[0]
@@ -312,7 +314,11 @@ async function brandKit(doc, change) {
     del.hidden = !saved.value
     form.elements.namedItem('name').value = brand.name
     form.elements.font.value = brand.font
-    brand.colors.forEach((c, i) => (form.elements['c' + i].value = c))
+    brand.colors.forEach((c, i) => {
+      const input = form.elements['c' + i]
+      input.value = c
+      input.dispatchEvent(new Event('change', { bubbles: true }))
+    })
   }
   del.onclick = () => {
     if (!saved.value || !confirm('Gespeicherte Marke löschen?')) return
@@ -491,7 +497,16 @@ async function assistant(replace, state = {}) {
         pick(
           'Akzentfarbe',
           'accent',
-          { '': 'Automatisch', '#2864fa': 'Blau', '#00986f': 'Grün', '#f04436': 'Rot', '#8352fa': 'Violett' },
+          {
+            '': 'Automatisch',
+            '#2864fa': 'Blau',
+            '#00986f': 'Grün',
+            '#f04436': 'Rot',
+            '#8352fa': 'Violett',
+            ...Object.fromEntries(
+              getProjectColors().map((c, i) => [c, 'Marke ' + (i + 1) + ' · ' + c.toUpperCase()]),
+            ),
+          },
           state.accent,
         ),
       ) +
@@ -618,6 +633,7 @@ async function assistant(replace, state = {}) {
     subtitle.value = 'Berlin · 18. Mai · 19 Uhr'
     format.value = 'story'
     accent.value = '#2864fa'
+    accent.dispatchEvent(new Event('change', { bubbles: true }))
     if (ai) ai.checked = false
     if (gemini) gemini.checked = false
     form.querySelector('[role=alert]').hidden = true

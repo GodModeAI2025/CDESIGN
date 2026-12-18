@@ -73,7 +73,16 @@ Der optionale [Server](scripts/server.mjs) verwendet nur Node.js-Standardmodule.
 - Das bestehende Projektformat erhält optionale Felder für QR-Daten, bereinigte SVG-Quellen, Rahmen, Textstile und Weblinks. Die Pixelvorschau bleibt in den Bilddaten. Eine erneut bearbeitete SVG wird vor der Rasterung nochmals geprüft. Der Editor fügt die SVG-Knoten nicht in seine Oberfläche ein.
 - [import-styles.js](src/import-styles.js) verfolgt PDF-Schrift- und Farbwechsel und wertet PowerPoint-Zeichenstile und Platzhalter aus. [pdf-links.js](src/pdf-links.js) erzeugt Link-Annotationen für HTTP- und HTTPS-Adressen. Die Koordinaten berücksichtigen Drehung, Seitenrand und den Versatz des Druckbereichs.
 
-### Menüprüfung in Version 4.0.1
+### Werkzeuge in Version 5.0
+
+- [commands.js](src/commands.js) verbindet die Befehlssuche und das Kontextmenü mit den Aktionen des Editors. Verfügbarkeiten hängen von der Auswahl, den aktiven Eigenschaften und dem Dokument ab. Dialogwechsel berücksichtigen das asynchrone Schließereignis, damit laufende Medien und neue Fenster geöffnet bleiben.
+- [gestures.js](src/gestures.js) führt die Rahmenauswahl im Koordinatensystem der Zeichenfläche aus. Zwei Berührungspunkte steuern den Zoom. [arrange.js](src/arrange.js) berechnet die Anordnung anhand der sichtbaren Objektgrenzen. Vor dem Kopieren auf mehrere Seiten wird die gesamte Änderung gegen die Projektgrenzen geprüft. Jede Kopie erhält neue Ebenen- und Gruppenkennungen.
+- [text-layout.js](src/text-layout.js) leitet Zeilen, Einzüge und tatsächliche Schriftgrößen aus dem aktuellen Feld ab. Gespeichert werden die Ausgangsgrößen, `autoFit`, `maxLines` und `listStyle`. [render.js](src/render.js) nutzt diese Angaben für Arbeitsfläche, Vorschau und Export. Bei Vektor- und Büroformaten werden solche speziell gesetzten Ebenen als Bild eingebettet.
+- [crop.js](src/crop.js) verwendet eine Vorschau im bestehenden Bildknoten. Erst die Bestätigung übernimmt Zoom und Position in das Projekt. [ui.js](src/ui.js) bezieht Markenfarben aus der aktuellen Projektmarke.
+- [comments.js](src/comments.js) verwaltet Gesprächsverläufe mit Status und optionaler Verankerung. [team-overlay.js](src/team-overlay.js) zeichnet Markierungen, Zeiger und Auswahlrahmen außerhalb der Exportfläche. Die Sitzungen übertragen Zeiger und Auswahl über separate Nachrichten. Sie landen weder in `History` noch in Projektdateien.
+- [workspace.js](src/workspace.js) serialisiert den Ausgangsstand vor der Änderung. Die Warteschlange für IndexedDB hält die Reihenfolge der benannten und zeitgesteuerten Sicherungen ein. Beide folgen der Einstellung für automatische Speicherung.
+
+### Menüprüfung seit Version 4.0.1
 
 [app.js](src/app.js) aktualisiert die verfügbaren Befehle bei Werkzeug-, Auswahl- und Projektwechseln. Die einzelnen Dialoge steuern ihre lokalen Aktionen anhand der ausgewählten Dateien, Verbindungszustände und Eingabewerte. Ein lokal behandelter Klick wird nicht zusätzlich als globaler Befehl ausgeführt. Die [Menütests](TESTS.md) prüfen die Zuordnung und ausgewählte Ergebnisse einschließlich der Bildwirkung.
 

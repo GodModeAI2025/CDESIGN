@@ -1,3 +1,4 @@
+import { textLayout, formattedText } from './text-layout.js'
 import { annotations } from './pdf-links.js'
 import { loadFonts } from './fonts.js'
 import Konva from 'konva'
@@ -155,71 +156,30 @@ export function nodeFor(e, resolution, interactive = false) {
       break
     }
     case 'text': {
-      if (e.runs?.length && !e.curve) {
-        const base = new Konva.Text({
-          text: e.text,
-          width: w,
-          fontSize: e.fontSize,
-          fontFamily: e.fontFamily,
-          fontStyle: e.bold ? 'bold' : 'normal',
-          letterSpacing: e.letterSpacing,
-        })
-        let offset = 0,
-          y = 0
-        for (const line of base.textArr) {
-          offset = Math.max(offset, e.text.indexOf(line.text, offset))
-          let x = 0,
-            maxSize = e.fontSize
-          const parts = []
-          for (let i = 0; i < line.text.length;) {
-            const styleAt = (k) => e.runs.findLast((r) => offset + k >= r.start && offset + k < r.end) || e
-            const style = styleAt(i)
-            let j = i + 1
-            while (j < line.text.length && styleAt(j) === style) j++
-            const text = line.text.slice(i, j)
-            const t = new Konva.Text({
-              x,
-              y,
-              text: e.uppercase ? text.toUpperCase() : text,
-              fontFamily: style.fontFamily || e.fontFamily,
-              fontSize: style.fontSize || e.fontSize,
-              lineHeight: e.lineHeight,
-              letterSpacing: e.letterSpacing,
-              fill: style.fill,
-              fontStyle: (style.bold ? 'bold ' : '') + (style.italic ? 'italic' : '') || 'normal',
-              textDecoration: [
-                (style.underline ?? e.underline) ? 'underline' : '',
-                (style.strike ?? e.strike) ? 'line-through' : '',
-              ]
-                .join(' ')
-                .trim(),
-            })
-            parts.push({ t, gradient: style === e && e.fillGradient })
-            maxSize = Math.max(maxSize, t.fontSize())
-            x += t.width()
-            i = j
-          }
-          for (const { t, gradient } of parts) {
-            t.y(y + (maxSize - t.fontSize()) * 0.87)
-            t.x(t.x() + (w - x) * (e.align === 'center' ? 0.5 : e.align === 'right' ? 1 : 0))
-            if (gradient) {
-              // Keep a single gradient across the text box. Explicit word colours take precedence.
+      if (formattedText(e)) {
+        const layout = textLayout(e)
+        if ((interactive && e.autoFit) || !e.text.trim()) {
+          // Keep the box selectable and give empty formatted layers valid export bounds.
+          group.add(new Konva.Rect({ ...box, fill: 'transparent' }))
+        }
+        for (const row of layout.rows) {
+          for (const { text, x, y, style, base } of row.parts) {
+            const t = new Konva.Text({ x, y, text, lineHeight: e.lineHeight, ...style })
+            if (base && e.fillGradient) {
+              // Offset the field-wide gradient without recolouring marked words.
               const paint = {
                 ...colors,
-                fillPriority: gradient.type === 'radial' ? 'radial-gradient' : 'linear-gradient',
+                fillPriority: e.fillGradient.type === 'radial' ? 'radial-gradient' : 'linear-gradient',
               }
               for (const key of Object.keys(colors)) {
-                if (key.endsWith('Point')) paint[key] = { x: colors[key].x - t.x(), y: colors[key].y - t.y() }
+                if (key.endsWith('Point')) paint[key] = { x: colors[key].x - x, y: colors[key].y - y }
               }
               t.setAttrs(paint)
             }
             addShape(group, t, e)
           }
-          y += e.lineHeight * maxSize
-          offset += line.text.length
         }
-        group.height(y)
-        base.destroy()
+        group.height(e.autoFit ? Math.max(e.height, layout.height) : layout.height)
         return group
       }
       const arc = arcForCurve(e.curve || 0, w)
@@ -350,7 +310,7 @@ export async function pdf(doc, scale, onProgress) {
 // Flatten only the layers whose appearance the target format cannot express.
 function printLayer(e, scale) {
   if (!(
-    e.runs?.length ||
+    formattedText(e) ||
     e.fontFamily?.startsWith('Local ') ||
     (e.type === 'chart' && !['bar', 'line'].includes(e.kind)) ||
     e.type === 'sculpture' ||

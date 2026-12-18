@@ -24,6 +24,8 @@ const names = {
   background: 'Hintergrund',
   order: 'Reihenfolge',
   link: 'Link',
+  resolved: 'Erledigt',
+  anchor: 'Markierung',
 }
 const groups = [
   ['text', 'runs'],
@@ -79,6 +81,19 @@ export function merge(base, mine, theirs, choices = []) {
             : v.name || v.text?.slice(0, 30) || 'Ebene ' + (result.length + 1)
       const item = pick(prev.get(id), x, y, label + ' · ' + title, 'entry')
       if (item !== undefined) result.push(item)
+    }
+    // A reply written concurrently with "resolve" must remain visible for review.
+    if (key === 'comments') {
+      const unseen = new Set()
+      for (const item of result) {
+        if (!item.reply || prev.has(item.id)) continue
+        if (
+          (!left.has(item.id) && left.get(item.reply)?.resolved) ||
+          (!right.has(item.id) && right.get(item.reply)?.resolved)
+        )
+          unseen.add(item.reply)
+      }
+      return result.map((c) => (c.resolved && unseen.has(c.id) ? { ...c, resolved: false } : c))
     }
     return result
   }

@@ -48,9 +48,10 @@ try {
   await a.locator('#comment').fill('NOVA läuft')
   await a.locator('#modal [type=submit]').click()
   await c.getByText('NOVA läuft', { exact: true }).waitFor()
+  await c.locator('.chat .reply').click()
   await c.locator('#comment').fill('Antwort')
   await c.locator('#modal [type=submit]').click()
-  await a.getByText('Antwort', { exact: true }).waitFor()
+  await a.locator('.chat-reply').getByText('Antwort', { exact: true }).waitFor()
   for (const p of [a, c]) await p.keyboard.press('Escape')
   const positions = async (p) => {
     const [download] = await Promise.all([p.waitForEvent('download'), click(p, 'save')])
@@ -60,6 +61,10 @@ try {
   const moved = original.filter((e) => !e.locked && e.visible).slice(0, 2)
   assert.equal(moved.length, 2)
   for (const [i, p] of [a, c].entries()) await click(p, 'select:' + moved[i].id)
+  for (const p of [a, c]) await p.locator('.peer-selection').first().waitFor()
+  const sheet = await a.locator('#sheet').boundingBox()
+  await a.mouse.move(sheet.x + 30, sheet.y + 35)
+  await c.locator('.peer-cursor').waitFor()
   await Promise.all([a, c].map((p) => p.keyboard.press('ArrowRight')))
   await a.waitForTimeout(1000)
   for (const p of [a, c]) {
@@ -68,6 +73,7 @@ try {
   }
   await click(a, 'pro:team')
   await click(a, 'leave')
+  await c.locator('.peer-selection,.peer-cursor').first().waitFor({ state: 'detached' })
   console.log('✓ Direkte WebRTC-Sitzung zwischen getrennten Browserprofilen')
 } finally {
   await b.close()

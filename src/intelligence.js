@@ -281,11 +281,12 @@ export function vision(ctx) {
     },
   )
 }
-async function apply(ctx, doc) {
+async function apply(ctx, doc, checkpointReason) {
   const json = serialize(doc)
   if (new Blob([json]).size > projectLimit) throw Error('Projekt zu groß.')
   const next = parseProject(json)
   await prepareImages(next)
+  if (checkpointReason) ctx.checkpoint(ctx.history.doc, checkpointReason)
   ctx.change(() => {
     Object.assign(ctx.history.doc, next)
     ctx.select(null)
@@ -365,7 +366,7 @@ export function translate(ctx) {
             o[k] = out[j]
           })
         }
-        await apply(ctx, next)
+        await apply(ctx, next, 'Vor Übersetzung')
       } finally {
         translator?.destroy()
       }

@@ -1,4 +1,4 @@
-CDESIGN 4.0.1
+CDESIGN 5.0
 Grafikeditor für den Browser
 https://godmodeai2025.github.io/CDESIGN/
 
@@ -14,13 +14,26 @@ Dein erstes Plakat
 5. Mit „Datei → Projekt speichern“ erhältst du eine bearbeitbare Projektdatei.
 6. Unter „Exportieren“ wählst du ein Bild, SVG, PDF, PowerPoint oder Video.
 
+Neu in CDESIGN 5.0
+• Drücke ⌘ K oder Strg K. Auf dem Handy wähle „Datei → Befehle suchen“.
+• Ein Rechtsklick oder langes Drücken zeigt passende Aktionen. Zwei Finger zoomen.
+• Ziehe auf freier Fläche einen Auswahlrahmen um mehrere Objekte.
+• Im Textfeld findest du „Liste“ und „Automatisch einpassen“ mit Zeilenlimit.
+• Wähle ein Foto und dann „Bild zuschneiden“. Ziehe eine Ecke nach innen.
+• Unter „Business → Marken verwalten“ kannst du die Farben für das Projekt festlegen.
+• Wähle mehrere Ebenen und dann „Als Raster anordnen“.
+• Über „Auf andere Seiten übertragen“ kopierst du die Auswahl auf weitere Seiten.
+• Öffne „Datei → Team & Kommentare“. Kommentiere eine Ebene oder wähle einen Punkt.
+• „Datei → Meine Projekte“ zeigt bei aktiver Autosicherung am Uhrsymbol auch den
+  Stand vor Vorlagenwechsel, Formatänderung, Seitenlöschung und Übersetzung.
+
 Wenn eine Schaltfläche grau ist
 • Für „Fotowerkzeuge“ wähle ein entsperrtes Bild aus. Fülle leere Rahmen zuerst.
 • Wähle „Format kopieren“ und dann eine passende Ebene mit anderem Format.
-• Für „Schrift biegen“ müssen Einzelstile zuvor ausdrücklich entfernt werden.
+• Zum Biegen musst du Listen und Einpassen ausschalten und Einzelstile entfernen.
 • In „Team & Kommentare“ wird das Senden nach erfolgreichem Beitritt aktiv.
 
-Neu in CDESIGN 4.0
+Projekte und Formate
 • „Datei → Team & Kommentare“ gleicht Änderungen ab. Bei einem Konflikt wählst du den Wert aus.
 • Unter „Datei → Meine Projekte“ öffnet das Uhrsymbol ältere Stände als Kopie.
 • „Datei → Formatvarianten“ erstellt Story, Quadrat und Folie aus einem Entwurf.

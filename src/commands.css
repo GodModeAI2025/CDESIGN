@@ -1,0 +1,157 @@
+#modal.commands {
+  width: min(580px, 94vw);
+  padding: 20px;
+  overflow: hidden;
+}
+#modal.quick-menu {
+  width: min(380px, 94vw);
+  padding: 18px;
+}
+#modal:is(.commands, .quick-menu) .modal-head {
+  margin-bottom: 14px;
+}
+#modal .command-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 0 12px;
+  color: var(--muted);
+}
+#modal .command-field:focus-within {
+  box-shadow: 0 0 0 3px var(--soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+#modal #command-query {
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+  padding: 12px 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 16px;
+  flex: 1;
+}
+#command-list {
+  max-height: min(390px, 52dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  scrollbar-width: thin;
+}
+#command-list button {
+  justify-content: start;
+  padding: 10px;
+  gap: 12px;
+  min-height: 42px;
+  text-align: left;
+}
+#command-list button > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#command-list svg {
+  flex: none;
+  color: var(--accent);
+}
+#command-list button small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 520;
+  display: block;
+}
+#command-list button span small {
+  margin-top: 3px;
+  color: #625b72;
+}
+#command-list button:disabled {
+  opacity: 1;
+  color: #77718a;
+  background: #faf9fc;
+}
+#command-list button:disabled svg {
+  color: #837e94;
+}
+#command-list button.current {
+  background: var(--soft);
+  color: var(--accent);
+}
+#command-list button.current:before {
+  content: '';
+  position: absolute;
+  width: 3px;
+  height: 18px;
+  border-radius: 3px;
+  margin-left: -8px;
+  background: var(--accent);
+}
+.command-footer {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+#modal .arrange-preview {
+  padding: 10px;
+  background: #f4f4fa;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+}
+.arrange-preview canvas {
+  display: block;
+  max-height: 30dvh;
+  max-width: 100%;
+  height: auto;
+  width: auto;
+  box-shadow: 0 2px 6px #140a371a;
+}
+#modal .target-pages {
+  display: grid;
+  gap: 4px;
+  max-height: 38dvh;
+  overflow: auto;
+}
+.target-pages label {
+  overflow-wrap: anywhere;
+  padding: 10px;
+  background: #faf9fe;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.target-pages label:has(:checked) {
+  background: var(--soft);
+}
+#command-search {
+  color: var(--accent);
+}
+@media (max-width: 1150px) {
+  header #command-search {
+    display: none;
+  }
+}
+@media (min-width: 761px) and (max-width: 1280px) {
+  header #project {
+    max-width: 21vw;
+  }
+}
+@media (max-width: 760px) {
+  .command-footer span:last-child {
+    display: none;
+  }
+}
+@media (max-height: 520px) {
+  #modal.commands {
+    overflow-y: auto;
+  }
+  #command-list {
+    max-height: 38dvh;
+  }
+}

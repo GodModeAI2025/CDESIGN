@@ -15,7 +15,11 @@ import {
 } from './model.js'
 import { originals, instantiate, newSculpture } from './designs.js'
 import { filter, refreshGallery, toolPanel, nav, textStyles, brushes } from './library.js'
-import { inspector } from './inspector.js'
+import { initTeam } from './sharing.js'
+import { cropImage } from './crop.js'
+import { showCommands } from './commands.js'
+import { arrangeDialog, distributeDialog } from './arrange.js'
+import { inspector, refreshTextOptions } from './inspector.js'
 import {
   saveProject,
   exportDialog,
@@ -40,7 +44,7 @@ import { uid } from './canvix/types.ts'
 import { GRAPHICS } from './canvix/editor-utils.ts'
 
 import { importDocument, svgDialog, urlOf, canvasOf } from './imports.js'
-import { schedule, recovery } from './workspace.js'
+import { schedule, recovery, checkpoint } from './workspace.js'
 import { appendTemplate, frameAt, formatHint } from './reuse.js'
 import { pro, broadcast } from './pro.js'
 init()
@@ -55,12 +59,22 @@ const current = () => history.page.elements.find((e) => e.id === selected)
 const board = new Board(history, {
   select,
   ids,
+  range: (range) => {
+    selection = range
+    selected = range.at(-1) ?? null
+    board.select(selected)
+    inspector(history, current(), chosen())
+    refreshActions()
+    right.scrollTop = 0
+  },
+  context: () => act('context'),
   edit: (id) => select(id, true),
   commit: () => commit(),
   stroke: (e) => insert(e, false),
 })
 const right = $('#inspector'),
   left = $('#tools')
+initTeam({ history, board, change, select, current, chosen, run, endPen, closeTools, closeRight })
 function closeTools() {
   left.classList.remove('open')
   nav()
@@ -98,6 +112,12 @@ function select(id, open = false, multi = false) {
       area.select()
     }
   }
+}
+function curveReason(t) {
+  if (t?.runs?.length) return 'Entferne vor dem Biegen die Einzelstile unter „Textstellen formatieren“.'
+  if (t?.autoFit || (t?.listStyle && t.listStyle !== 'none'))
+    return 'Schalte vor dem Biegen das automatische Einpassen und die Liste aus.'
+  return ''
 }
 function refreshActions() {
   const { page, doc } = history,
@@ -177,20 +197,24 @@ function refreshActions() {
   }
   const curve = $('#inspector [data-prop=curve]')
   if (curve) {
-    const disabled = !!current()?.runs?.length
+    const disabled = !!curveReason(current())
     curve.disabled = disabled
-    curve.title = disabled ? 'Entferne vor dem Biegen die Einzelstile unter „Textstellen formatieren“.' : ''
+    curve.title = curveReason(current())
     curve.closest('label').classList.toggle('inactive', disabled)
     const note = $('#curve-hint')
-    if (note) note.hidden = !disabled
+    if (note) {
+      note.hidden = !disabled
+      note.textContent = curve.title
+    }
     const text = current()
+    refreshTextOptions(text)
     const ranges = [...(text.runs || [])].sort((a, b) => a.start - b.start)
     let end = 0
     for (const r of ranges) {
       if (text.text.slice(end, r.start).trim()) break
       end = Math.max(end, r.end)
     }
-    const fullyStyled = disabled && !text.text.slice(end).trim()
+    const fullyStyled = !!text.runs?.length && !text.text.slice(end).trim()
     const reason = fullyStyled
       ? 'Alle Wörter haben Einzelstile. Ändere Farbe und Schriftschnitt unter „Textstellen formatieren“.'
       : ''
@@ -369,7 +393,7 @@ function updateProp(key, value, live = false) {
     return
   }
   if (e?.locked) return
-  if (key === 'curve' && value && e?.runs?.length) return
+  if (key === 'curve' && value && curveReason(e)) return
   history.record(live ? key : null)
   if (key === 'text' && e?.runs) updateText(e, value)
   if (key === 'background') {
@@ -389,7 +413,8 @@ function updateProp(key, value, live = false) {
         resizeElement(e, value, e.height)
         break
       case 'height':
-        resizeElement(e, e.width, value)
+        if (e.type === 'text' && e.autoFit) e.height = value
+        else resizeElement(e, e.width, value)
         break
       case 'strokeWidth':
         if (value && e.stroke === 'transparent') e.stroke = '#211d32'
@@ -400,7 +425,7 @@ function updateProp(key, value, live = false) {
         e.strokeWidth ||= 3
         break
       case 'fontSize':
-        if (e.type === 'text') e.height *= value / e.fontSize
+        if (e.type === 'text' && !e.autoFit) e.height *= value / e.fontSize
         e.fontSize = value
         break
       default:
@@ -425,6 +450,7 @@ function pageAction(cmd, arg) {
   if (cmd === 'pages') return pagesDialog(history, change)
   if (cmd === 'delpage' && count === 1) return
   if (['copypage', 'blankpage'].includes(cmd) && count >= 100) return toast('Maximal 100 Seiten pro Projekt.')
+  if (cmd === 'delpage') checkpoint(doc, 'Vor Seitenlöschung')
   $('#modal').close()
   selection = []
   selected = null
@@ -435,6 +461,7 @@ function pageAction(cmd, arg) {
   } else {
     change(() => {
       if (cmd === 'delpage') {
+        if (doc.comments) doc.comments = doc.comments.filter((c) => c.page !== page.id)
         doc.pages.splice(index, 1)
         history.index = Math.min(count - 2, index)
       } else {
@@ -456,9 +483,21 @@ function run(action, multi = false) {
   const target = list.find((x) => x.id === arg)
   if (cmd !== 'file') fileMenu(false)
   switch (cmd) {
+    case 'commands':
+    case 'context':
+      return showCommands({ history, board, items: chosen(), act, openRight, context: cmd === 'context' })
+    case 'crop':
+      closeRight()
+      closeTools()
+      return cropImage({ history, board, current, change })
+    case 'arrange':
+      return arrangeDialog({ history, board, items: chosen(), change })
+    case 'distribute':
+      return distributeDialog({ history, items: chosen(), change })
     case 'pro':
       return pro(arg, {
         history,
+        checkpoint,
         previewIndex: arg === 'present' && value !== undefined ? Number(value) : undefined,
         change,
         insert,
@@ -570,7 +609,10 @@ function run(action, multi = false) {
     case 'resize':
       formatDialog(doc, cmd === 'new', (w, h, scale) => {
         if (cmd === 'new') replace(blank(w, h))
-        else change(() => resizeDoc(doc, w, h, scale), { fit: true })
+        else if (w !== doc.width || h !== doc.height) {
+          checkpoint(doc, 'Vor Formatänderung')
+          change(() => resizeDoc(doc, w, h, scale), { fit: true })
+        }
       })
       break
     case 'save':
@@ -647,7 +689,7 @@ function run(action, multi = false) {
       break
     case 'template':
       const append = $('#append-template')?.checked
-      chooseTemplate(
+      return chooseTemplate(
         arg,
         append
           ? (t) => {
@@ -655,9 +697,11 @@ function run(action, multi = false) {
               closeTools()
               closeRight()
             }
-          : replace,
+          : (next) => {
+              checkpoint(doc, 'Vor Vorlagenwechsel')
+              replace(next)
+            },
       )
-      break
     case 'add':
       add(arg)
       break
@@ -782,7 +826,7 @@ document.addEventListener('click', (ev) => {
 $('#view').addEventListener('pointerdown', (ev) => {
   closeTools()
   closeRight()
-  if (!ev.target.closest('#stage,.page-title')) select(null)
+  if (!ev.target.closest('#stage,.page-title,#team-layer')) select(null)
 })
 $('#magnify').oninput = (e) => board.magnify(e.target.value / 100)
 document.addEventListener('input', (ev) => {
@@ -933,7 +977,7 @@ document.addEventListener('paste', (ev) => {
   else if (clipboard) duplicate(clipboard)
 })
 document.addEventListener('keydown', (ev) => {
-  if ($('#modal').open) {
+  if (document.querySelector('dialog[open]')) {
     if ($('#modal').classList.contains('preview') && ['ArrowLeft', 'ArrowRight'].includes(ev.key))
       $$('.preview form button')[ev.key === 'ArrowLeft' ? 0 : 1]?.click()
     return
@@ -941,6 +985,18 @@ document.addEventListener('keydown', (ev) => {
   const meta = ev.ctrlKey || ev.metaKey,
     key = ev.key.toLowerCase(),
     e = current()
+  if (ev.key === 'ContextMenu' || (ev.shiftKey && ev.key === 'F10')) {
+    if (!typing(ev.target)) {
+      ev.preventDefault()
+      act('context')
+    }
+    return
+  }
+  if (meta && key === 'k') {
+    ev.preventDefault()
+    if (!ev.repeat) act('commands')
+    return
+  }
   if (meta && key === 's') {
     ev.preventDefault()
     ev.target.blur()

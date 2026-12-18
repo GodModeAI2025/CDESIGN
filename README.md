@@ -1,4 +1,4 @@
-# <img src="icons/cdesign.svg" width="38" alt=""> CDESIGN 4.0.1
+# <img src="icons/cdesign.svg" width="38" alt=""> CDESIGN 5.0
 
 **[CDESIGN öffnen](https://godmodeai2025.github.io/CDESIGN/) · [Einzeldatei](index.html) · [Schnellstart](START-HIER.txt) · [Architektur](ARCHITEKTUR.md) · [Tests](TESTS.md)**
 
@@ -6,9 +6,15 @@
 
 ![CDESIGN mit dem Festivalplakat NOVA, Vorlagen und Ebenen](CDESIGN-Vorschau.png)
 
-**[Anleitung für CDESIGN 4.0.1](VERSION-4.md)**
+## [Neu in CDESIGN 5.0](VERSION-5.md)
 
-Die Korrektur 4.0.1 zeigt, wann eine Aktion verfügbar ist. Wähle zum Beispiel zuerst ein Foto für die Bildwerkzeuge oder kopiere ein Format, bevor du es anwendest. Bei Text mit einzeln formatierten Wörtern funktionieren jetzt auch Verläufe, Konturen, Neon und Schatten. Vor dem Biegen bleibt die Formatierung geschützt.
+- **Befehle finden und Arbeit sichern.** Drücke **⌘ K** oder **Strg K** und gib etwa „Zuschneiden“ ein. Bei gesperrten Treffern erklärt CDESIGN den nächsten Schritt. Die Autosicherung legt auch direkt vor Vorlagenwechseln, Größenänderungen des Dokuments, Seitenlöschungen und Übersetzungen einen Stand an.
+- **Text und Layout gestalten.** Wähle am Textfeld „Automatisch einpassen“, begrenze die Zeilenzahl und füge bei Bedarf eine Aufzählung oder Nummerierung hinzu. Verwende Markenfarben am Farbfeld, passe den Fotoausschnitt auf der Seite an oder ordne eine Auswahl im Raster an. Du kannst dieselbe Auswahl auf beliebige weitere Seiten kopieren.
+- **Rückmeldungen anheften.** Öffne „Datei → Team & Kommentare“. Verankere einen Kommentar an einer Ebene oder einem Punkt, antworte und markiere den Vorgang als erledigt. In der laufenden Sitzung siehst du die Zeiger und Auswahlrahmen der anderen Person auf derselben Seite.
+
+![Befehlssuche mit Erklärungen zu gesperrten Aktionen](CDESIGN-Suche.png)
+
+## [Weitere Funktionen aus Version 4](VERSION-4.md)
 
 - **Datei → Team & Kommentare** führt unabhängige Änderungen zusammen. Bei Konflikten wählt der Gastgeber den passenden Wert. Unter **Meine Projekte** lassen sich bis zu zwölf automatische Stände wieder öffnen. Die CSV-Serie erhält Hervorhebungen auch bei unterschiedlich langen Namen.
 - **Datei → Formatvarianten** erstellt aus einem Motiv eine Story, ein Quadrat und eine Folie. Alle Kopien bleiben bearbeitbar. Bildrahmen, Vorlagen als zusätzliche Seiten und die Formatübertragung erleichtern die Wiederverwendung.
@@ -33,8 +39,8 @@ Der Browser speichert nach Änderungen automatisch lokale Arbeitskopien. Unter *
 | Bereich | Möglichkeiten |
 | --- | --- |
 | Vorlagen | Suche, sechs Kategorien und Platzhalter zum Ausfüllen. Die 366 Canvix-Entwürfe bestehen aus 122 Grundentwürfen und je zwei Varianten. Acht weitere Motive stammen aus CDESIGN. |
-| Elemente | Mehrfachauswahl mit Umschalt oder dem Plus in der Ebenenliste. Gruppieren, ausrichten, verteilen und Ebenen umbenennen. Formen, Linien, Pfeile, Grafiken und Sticker. Farbe, Verlauf, Kontur und Deckkraft lassen sich anpassen. |
-| Text | Eigene Texte, sieben Stilvorlagen, Schriften, Ausrichtung, Zeilenhöhe, Zeichenabstand, Schatten, Kontur, Neon, Hohlschrift und gebogene Schrift. |
+| Elemente | Mehrfachauswahl mit Auswahlrahmen, Umschalt oder dem Plus in der Ebenenliste. Gruppieren, ausrichten, verteilen und Ebenen umbenennen. Formen, Linien, Pfeile, Grafiken und Sticker. Farbe, Verlauf, Kontur und Deckkraft lassen sich anpassen. |
+| Text | Einpassen, Zeilenlimit, Aufzählungen, Nummerierung, sieben Stilvorlagen, Schriften, Ausrichtung, Zeilenhöhe, Zeichenabstand, Schatten, Kontur, Neon, Hohlschrift und gebogene Schrift. |
 | Bilder | PNG, JPEG oder WebP einfügen, auf die Seite ziehen oder aus der Zwischenablage übernehmen. Filter, Helligkeit, Kontrast, Sättigung, Rundung, Spiegelung, Zuschnitt per Zoom und Position sowie Formmasken. Die Farbtoleranz unter **Hintergrund entfernen** entfernt ähnlich gefärbte, zusammenhängende Bereiche vom Bildrand aus. Das Original bleibt erhalten. |
 | 3D-Objekte | Knoten, Schleife, Ring, Blüte, Kugel oder Spirale. Wähle Farbwelt, Oberfläche und drei Drehwinkel. |
 | Zeichnen | Zeichne mit Maus oder Finger. Jeder Strich erhält eine eigene Ebene. Mit Esc oder **Zeichnen beenden** wechselst du zurück. |
