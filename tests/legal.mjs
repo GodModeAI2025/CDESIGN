@@ -24,7 +24,17 @@ const pages = {
   },
   datenschutz: {
     title: 'Datenschutzerklärung',
-    terms: ['GitHub Pages', 'Gemini', 'WebRTC', 'IndexedDB', 'Widerspruch'],
+    terms: [
+      'GitHub Pages',
+      'Gemini',
+      'WebRTC',
+      'IndexedDB',
+      'Widerspruch',
+      'Google Fonts',
+      'Fontsource',
+      '52',
+      'fonts.gstatic.com',
+    ],
   },
 }
 
@@ -133,6 +143,18 @@ async function exercise(width, height, javaScriptEnabled) {
 
     if (javaScriptEnabled) {
       const page = await context.newPage()
+      const external = []
+      page.on('request', (request) => {
+        if (!/^https?:/.test(request.url())) return
+        if (
+          request.isNavigationRequest() &&
+          request.frame() === page.mainFrame() &&
+          [url.href, url.href + '?ki'].includes(request.url())
+        )
+          return
+        external.push(request.resourceType() + ' · ' + new URL(request.url()).origin)
+      })
+      page.on('websocket', () => external.push('WebSocket'))
       const first = (selector) => page.locator(selector).first()
       const press = async (selector) => (mobile ? first(selector).tap() : first(selector).click())
       const dialog = first('#legal-dialog[open]')
@@ -150,6 +172,30 @@ async function exercise(width, height, javaScriptEnabled) {
       }
       await page.goto(url.href, { timeout: 60000 })
       await first('body[data-ready]').waitFor()
+      const fonts = await page.evaluate(async () => {
+        await document.fonts.ready
+        const faces = [...document.fonts]
+        const rules = [...document.getElementById('fonts').sheet.cssRules]
+        const families = new Set(faces.map((face) => face.family.replaceAll('"', '')))
+        return {
+          families: families.size,
+          total: faces.length,
+          local: rules.filter((r) => r.style.getPropertyValue('src').includes('data:font/woff2;base64,'))
+            .length,
+          loaded: faces.filter((face) => face.status === 'loaded').length,
+          names: ['Manrope', 'Inter'].every((name) => families.has(name)),
+          preconnect: document.querySelectorAll(
+            'link[rel="preconnect"],link[rel="dns-prefetch"],link[rel="stylesheet"],script[src]',
+          ).length,
+          policy: document.querySelector('meta[http-equiv="Content-Security-Policy"]').content,
+        }
+      })
+      assert.equal(fonts.families, 52)
+      assert.ok(fonts.names)
+      assert.equal(fonts.loaded, fonts.total)
+      assert.equal(fonts.local, fonts.total)
+      assert.equal(fonts.preconnect, 0)
+      assert.match(fonts.policy, /font-src data:;/)
       for (const key of Object.keys(pages)) {
         const item = first(link('#legal-links', key))
         await item.waitFor()
@@ -179,6 +225,20 @@ async function exercise(width, height, javaScriptEnabled) {
       await close(true)
       assert.ok(await settings.isVisible(), 'Escape hat auch die KI-Einstellungen geschlossen')
       assert.equal(await settings.innerText(), 'KI einrichten')
+      await page.waitForLoadState('networkidle')
+      assert.deepEqual(
+        external,
+        [],
+        'Zusätzliche Anfragen beim Editorstart oder beim Öffnen der KI-Einstellungen',
+      )
+      console.log(
+        '✓',
+        width,
+        fonts.families,
+        'Schriftfamilien mit',
+        fonts.loaded,
+        'eingebetteten Schriftschnitten, keine zusätzlichen Netzwerkanfragen',
+      )
       console.log('✓', width, 'Editorlinks, Wechsel, Zurück, Escape und KI-Einstellungen')
     }
     assert.deepEqual(errors, [])

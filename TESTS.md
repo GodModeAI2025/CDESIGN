@@ -7,6 +7,7 @@ Geprüft am 18. Dezember 2026 unter macOS mit Node.js 24.19.0, npm 11.17.0, Play
 `npm run test:legal` startet [die Prüfung der Direktlinks](tests/legal.mjs) und [den Sprachtest](tests/language.mjs). Mit `CDESIGN_URL` laufen dieselben Prüfungen gegen die veröffentlichte Website. Der Test nutzt isolierte Chrome-Profile für Desktop und Touch-Emulation.
 
 - Der Direktaufruf von Impressum, Datenschutz, KI-Hinweisen und Lizenzen wird mit und ohne JavaScript geprüft. Die vier Texte dürfen keine zusätzliche Anfrage auslösen. Bei aktivem JavaScript wird auch geprüft, dass der Direktaufruf keine Projektdatenbank öffnet.
+- Beim Start des Editors prüft der Test die geladenen 52 Schriftfamilien, sämtliche eingebetteten WOFF2-Quellen und die Beschränkung der erlaubten Schriftquellen. Beim Öffnen des Editors, der Rechtstexte und der KI-Einstellungen werden zusätzliche Netzwerkanfragen erfasst. Externe Links und aktiv beauftragte Gemini-Aufrufe sind davon ausgenommen.
 - Der Test prüft die GitHub-Verweise und die eingebetteten Lizenztexte. Er wechselt in geöffneten Artikeln und Dialogen zwischen DE und EN, vergleicht die Menütexte und zugänglichen Beschriftungen und öffnet alle neun Werkzeugbereiche auf Englisch.
 - Ein Testprojekt erhält den Namen „Datei“ und den Ebenentext „Impressum“. Der Test prüft beide nach dem Sprachwechsel auch in der heruntergeladenen Datei. Die englische Befehlssuche, die Rückkehr zur deutschen Beschriftung sowie Rückgängig und Wiederholen sind abgedeckt.
 - Die Prüfung belegt technische Eigenschaften der getesteten Fassung. Sie umfasst keine rechtliche Freigabe und keine live abgerechneten KI-Aufträge.
@@ -32,7 +33,7 @@ Geprüft am 18. Dezember 2026 unter macOS mit Node.js 24.19.0, npm 11.17.0, Play
 
 ## Version 5.0
 
-Der zweisprachige Build enthält 10.917.225 Bytes. Die SHA-256-Prüfsumme der eigenständigen HTML-Datei lautet `92ee3b21d30c7f353dc296da2cb3cb69651a46b73885fd410d4bd0eda42b54f7`.
+Der zweisprachige Build enthält 10.920.466 Bytes. Die SHA-256-Prüfsumme der eigenständigen HTML-Datei lautet `ed7edda6a0e8245b21cd199505fa6daa51712125a9810e2bbb3acf39a5bf00ca`.
 
 | Prüfung | Umfang und Prüfkriterium |
 | --- | --- |

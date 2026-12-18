@@ -185,7 +185,7 @@ async function exercise(width, height) {
     for (const [key, en, de, term] of [
       ['lizenzen', 'Sources and licenses', 'Quellen und Lizenzen', 'OpenDesign'],
       ['impressum', 'Legal notice', 'Impressum', 'Karlsruhe'],
-      ['datenschutz', 'Privacy policy', 'Datenschutzerklärung', 'WebRTC'],
+      ['datenschutz', 'Privacy policy', 'Datenschutzerklärung', 'Google Fonts'],
       ['ki-hinweise', 'AI information', 'KI-Hinweise', 'API key'],
     ]) {
       await click('#legal-links a[href="#' + key + '"]')
